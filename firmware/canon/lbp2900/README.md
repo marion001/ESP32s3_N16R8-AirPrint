@@ -144,23 +144,33 @@ python tools/flash.py --port COM20 --build-dir firmware/canon/lbp2900
 
 ## Bảng điều khiển trên board & trang quản trị
 
-### Nút nhấn `BOOT` (sau khi ESP đã khởi động xong)
+### Cách sử dụng nút nhấn (`BOOT` / `GPIO0` hoặc nút ngoài `GPIO4`)
 
-| Thao tác | Tác dụng |
-|---|---|
-| Nhấn nhanh 1 lần | In trang kiểm tra (test page) |
-| Giữ **2 giây** | Hủy lệnh in đang chạy |
-| Giữ **5 giây** | Mở cửa sổ thiết lập Wi-Fi / chế độ bảo trì (hiệu lực 2 phút) |
-| Giữ **10 giây** | Khôi phục chế độ IP động (DHCP), giữ nguyên Wi-Fi đã lưu |
+Mạch hỗ trợ thao tác trực tiếp bằng nút **`BOOT` (`GPIO0`)** có sẵn trên board hoặc nối thêm 1 nút nhấn ngoài giữa **`GPIO4` và `GND`** (kích mức thấp, tiện khi đóng vỏ hộp).
 
-### Đèn RGB trạng thái (mặc định GPIO48)
+| Thao tác nút nhấn | Điều kiện | Tác dụng |
+|---|---|---|
+| **Nhấn nhanh 1 lần** | Máy đang rảnh | **In trang kiểm tra** (trên Canon LBP2900 và các máy chỉ in). *Nếu gắn máy đa năng PIXMA có scan: bấm 1 lần sẽ quét tài liệu đẩy lên trình duyệt. Nếu có màn hình OLED đang ngủ: lần bấm đầu chỉ đánh thức màn hình.* |
+| **Nhấn đúp 2 lần nhanh** | Máy đang rảnh | **In trang kiểm tra** (áp dụng cho mọi dòng máy; nếu chưa cắm máy in thì chạy mô phỏng dry-run và ghi CRC vào log). |
+| **Giữ 2 giây** | Khi đang in / quét | **Hủy lệnh in hoặc lệnh quét đang chạy** ngay lập tức. |
+| **Giữ 5 giây** | Bất kỳ lúc nào | Mở Wi-Fi thiết lập **`AirPrint-ESP-XXXX`** (`http://192.168.4.1/setup`) và mở khóa quyền **Xóa Wi-Fi bàn giao thiết bị** (hiệu lực **2 phút**). |
+| **Giữ 10 giây** | Khi máy đang rảnh | **Khôi phục chế độ IP động (DHCP)** và khởi động lại *(hữu ích khi đặt nhầm IP tĩnh không truy cập được; vẫn giữ nguyên Wi-Fi đã lưu)*. |
+| **Giữ `BOOT` + bấm `RST`** | Khi nạp firmware | Đưa ESP32-S3 vào chế độ **Download Mode** thủ công nếu nạp qua cổng COM không tự đồng bộ được. |
 
-| Trạng thái đèn | Ý nghĩa |
-|---|---|
-| Xanh đứng | Sẵn sàng nhận lệnh |
-| Xanh nháy | Đang in |
-| Đỏ nháy nhanh | Lỗi tạm thời khi in trang kiểm tra |
-| Đỏ nháy 5 lần → nghỉ 2 giây (lặp) | Lỗi giao thức chưa phục hồi được — tắt bật máy in hoặc rút cắm lại USB |
+*(Ngoài ra chân **`GPIO5`** là nút phụ dự phòng để người dùng tự lập trình thêm trong `on_user_button()` của `src/main.c`; màn hình OLED I2C tùy chọn nối `SDA GPIO42 / SCL GPIO41`.)*
+
+### Bảng màu đèn LED RGB trạng thái (WS2812 trên `GPIO48`)
+
+| Màu & nhịp đèn | Trạng thái | Ý nghĩa |
+|---|---|---|
+| **Vàng sáng đứng** *(R=255, G=180)* | `LED_WAITING` | Đang chờ — chưa cắm máy in hỗ trợ vào cổng USB OTG |
+| **Xanh lá sáng đứng** *(G=255)* | `LED_READY` | Đã nhận máy in (Canon LBP2900) và sẵn sàng nhận lệnh in |
+| **Xanh lá nhấp nháy đều** *(250 ms/nhịp)* | `LED_BUSY` | Đang in tài liệu hoặc đang in trang kiểm tra |
+| **Xanh dương nháy 5 lần** *(150 ms/nhịp)* | `Identify` | Phản hồi khi bấm nút **Nháy LED** trên Web UI để nhận diện đúng mạch |
+| **Đỏ nháy rất nhanh** *(100 ms/nhịp, vài giây)* | `LED_ERROR` | Lỗi tạm thời khi in trang kiểm tra từ nút BOOT |
+| **Đỏ nháy 5 lần → nghỉ 2 giây (lặp lại)** *(150 ms/nhịp)* | `LED_RECOVERY_REQUIRED` | **Lỗi giao thức USB / CAPT treo cần khôi phục** *(ưu tiên cao nhất)* — tắt rồi bật lại máy in Canon hoặc rút cắm lại cáp USB |
+
+*(Lưu ý: nếu trên board ESP32-S3 thực tế thấy màu **xanh lá** và **đỏ** đổi chỗ cho nhau thì do chip LED WS2812 hàn trên board dùng thứ tự kênh `RGB` thay vì `GRB`; nhịp nháy và ý nghĩa vẫn giữ nguyên như bảng trên.)*
 
 ### Các trang quản trị tích hợp trên ESP
 
