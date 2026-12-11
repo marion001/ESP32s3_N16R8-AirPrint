@@ -37,14 +37,21 @@ static const esp_partition_t *partition(void) {
 #ifdef PRINTSERVER_PROFILE_HP_P1008
 #define HP_DISPLAY_MODEL "HP LaserJet P1008"
 #else
-#define HP_DISPLAY_MODEL "HP LaserJet P1006"
+#define HP_DISPLAY_MODEL "HP LaserJet XQX (P1005–P1505 / M1005 / M1120)"
 #endif
 static const char page[]=
 "<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-"<title>" HP_DISPLAY_MODEL " firmware</title><style>body{font:18px system-ui;max-width:680px;margin:40px auto;padding:20px}button,input{font:inherit;margin:12px 0}a{color:teal}</style>"
-"<h1>" HP_DISPLAY_MODEL "</h1><p>Chọn file <b>sihpP1006.dl</b> từ bộ driver của bạn. ESP lưu một lần và gửi lại vào máy in khi bắt đầu in sau mỗi lần kết nối USB.</p>"
-"<p>Không dùng firmware ESP (.bin), file .img hay file của máy in khác. Bản thử nghiệm chưa được kiểm chứng trên máy in thật.</p>"
-"<input type=file id=f accept=.dl><br><button id=b>Lưu firmware HP</button><p id=s></p><a href='/'>Về trang in</a>"
+"<title>" HP_DISPLAY_MODEL " · Nạp file .dl</title>"
+"<style>*{box-sizing:border-box}html{color-scheme:dark}body{font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;max-width:680px;margin:0 auto;padding:28px 18px;background:#070b14;color:#f1f5f9}"
+".card{padding:22px;border-radius:18px;background:rgba(15,23,42,.82);border:1px solid rgba(148,163,184,.2)}"
+"h1{font-size:22px;margin:0 0 10px;color:#38bdf8}p{color:#94a3b8;margin:8px 0 12px}b{color:#f8fafc}"
+"input,button{width:100%;min-height:44px;padding:10px 12px;border-radius:11px;font:inherit;margin:10px 0}"
+"input{border:1px solid rgba(148,163,184,.28);background:#020617;color:#f1f5f9}"
+"button{background:linear-gradient(135deg,#06b6d4,#6366f1);color:#fff;border:0;font-weight:600;cursor:pointer}a{color:#38bdf8;font-weight:600}</style>"
+"<div class=card><h1>" HP_DISPLAY_MODEL "</h1>"
+"<p>Chọn đúng tệp firmware <b>.dl</b> của máy in (ví dụ <b>sihpP1006.dl</b>, <b>sihpP1005.dl</b>, <b>sihpP1008.dl</b>, <b>sihpP1505.dl</b>, <b>sihpM1005.dl</b>, <b>sihpM1120.dl</b>). ESP32 lưu một lần vào bộ nhớ flash và tự gửi vào máy in mỗi lần kết nối USB.</p>"
+"<p>Không chọn nhầm tệp firmware ESP (.bin) hay file của dòng máy khác.</p>"
+"<input type=file id=f accept=.dl><button id=b>Lưu tệp .dl vào ESP32</button><p id=s></p><p><a href='/'>← Về trang Máy in</a></p></div>"
 "<script>b.onclick=async()=>{if(!f.files.length)return;s.textContent='Đang lưu…';b.disabled=true;try{let r=await fetch('/hp-firmware',{method:'POST',body:f.files[0]});s.textContent=await r.text()}catch(e){s.textContent=e.message}finally{b.disabled=false}}</script></html>";
 bool hp_firmware_http(airprint_http_t *h,const char *method,const char *path) {
     if (strcmp(path,"/hp-firmware")) return false;
@@ -73,6 +80,7 @@ bool hp_firmware_http(airprint_http_t *h,const char *method,const char *path) {
     }
     airprint_http_send(h,status,"text/plain; charset=utf-8",msg,strlen(msg)); return true;
 }
+#ifdef PRINTSERVER_HP_EMBEDDED_BLOB
 extern const uint8_t hp_p1006_blob[];
 extern const size_t hp_p1006_blob_size;
 static esp_err_t load_embedded_hpdl(const esp_partition_t *p) {
@@ -92,6 +100,13 @@ static esp_err_t load_embedded_hpdl(const esp_partition_t *p) {
     ESP_LOGI("hp_firmware","Embedded HP P1006 firmware verified and cached; Internet not required");
     return ESP_OK;
 }
+#else
+static esp_err_t load_embedded_hpdl(const esp_partition_t *p) {
+    (void)p;
+    ESP_LOGW("hp_firmware","No embedded HP .dl blob; upload your model's .dl file once at /hp-firmware");
+    return ESP_ERR_NOT_FOUND;
+}
+#endif
 esp_err_t hp_firmware_load(void) {
     SemaphoreHandle_t m=lock(); if (!m || xSemaphoreTake(m,pdMS_TO_TICKS(1000))!=pdTRUE) return ESP_ERR_TIMEOUT;
     const esp_partition_t *p=partition(); uint32_t hdr[3]; esp_err_t rc=ESP_FAIL;

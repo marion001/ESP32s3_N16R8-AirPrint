@@ -1,12 +1,16 @@
 set(HP_EXTRA_SOURCES "")
 if(PRINTSERVER_PROFILE STREQUAL "hp" OR PRINTSERVER_PROFILE STREQUAL "hp_p1008" OR PRINTSERVER_PROFILE STREQUAL "all")
-    execute_process(COMMAND "${PYTHON}" "${CMAKE_CURRENT_LIST_DIR}/../tools/prepare_hp_firmware.py"
-                    --out "${CMAKE_CURRENT_LIST_DIR}/hp_p1006.dl"
-                    RESULT_VARIABLE HP_PREPARE_RESULT)
-    if(NOT HP_PREPARE_RESULT EQUAL 0)
-        message(FATAL_ERROR "Cannot prepare verified HP P1006 embedded firmware")
+    if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/hp_p1006.dl")
+        execute_process(COMMAND "${PYTHON}" "${CMAKE_CURRENT_LIST_DIR}/../tools/prepare_hp_firmware.py"
+                        --out "${CMAKE_CURRENT_LIST_DIR}/hp_p1006.dl"
+                        RESULT_VARIABLE HP_PREPARE_RESULT)
+        if(HP_PREPARE_RESULT EQUAL 0 AND EXISTS "${CMAKE_CURRENT_LIST_DIR}/hp_p1006_blob.c")
+            list(APPEND HP_EXTRA_SOURCES "hp_p1006_blob.c")
+            add_compile_definitions(PRINTSERVER_HP_EMBEDDED_BLOB=1)
+        endif()
+    else()
+        message(STATUS "No local src/hp_p1006.dl: building clean open-source HP firmware (upload .dl once at /hp-firmware)")
     endif()
-    list(APPEND HP_EXTRA_SOURCES "hp_p1006_blob.c")
 endif()
 if(PRINTSERVER_PROFILE STREQUAL "hp" AND PRINTSERVER_HP_RAW_BRIDGE)
     list(APPEND HP_EXTRA_SOURCES "hp_raw_bridge.c")

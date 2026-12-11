@@ -1,0 +1,10 @@
+{
+  "profile": "pixma",
+  "model": "pixma",
+  "name": "Canon PIXMA USB ESP 32",
+  "version": "11/12/2026",
+  "file": "firmware.bin",
+  "size": 2151411,
+  "sha256": "06fb1fc25c3ee27c69f2b12eb0864c978a7a384496e64e038f104f421419d5ca",
+  "notes": "Bản phát hành 11/12/2026 cho Canon PIXMA USB ESP 32"
+}

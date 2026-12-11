@@ -1,0 +1,10 @@
+{
+  "profile": "hp",
+  "model": "p1006",
+  "name": "HP LaserJet P1006 ESP 32",
+  "version": "11/12/2026",
+  "file": "firmware.bin",
+  "size": 2178842,
+  "sha256": "ad8c9ad407b47b231f59ef851ccdfe6f76da5e0843cc8a3260fed6fdc92f6525",
+  "notes": "Bản phát hành 11/12/2026 cho HP LaserJet P1006 ESP 32"
+}

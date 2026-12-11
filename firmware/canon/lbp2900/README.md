@@ -57,38 +57,46 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 
 ---
 
-## Danh sách máy in được hỗ trợ
+## Danh sách máy in được hỗ trợ & Tải nhanh Firmware
 
-Dự án hiện tích hợp **51 driver** (bao phủ hơn **100 dòng máy in USB**) chia thành **6 profile firmware** riêng biệt (`canon`, `hp`, `hp_p1008`, `pixma`, `standard`, `thermal`) hoặc gộp chung trong profile `esp32s3` khi phát triển.
+Dự án hiện tích hợp **51 driver** (bao phủ hơn **100 dòng máy in USB**) chia thành **6 profile firmware** riêng biệt. Bạn chỉ cần **bấm trực tiếp vào thư mục firmware tương ứng với dòng máy của mình** bên dưới để tải sẵn bộ 4 file `.bin` (`bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin`) + `version.json` và nạp ngay (không cần tự cài môi trường build):
 
-| Profile (`pio run -e ...`) | Nhóm máy in | Số driver | Giao thức chính |
-|---|---|---:|---|
-| **`canon`** *(mặc định phát hành)* | Canon Laser Shot / i-SENSYS CAPT | **8** *(14 mã)* | CAPT / Hi-SCoA (13 khổ giấy) |
-| **`hp`** / **`hp_p1008`** | HP LaserJet XQX (P1005–P1505, M1005, M1120) | **7** | XQX / JBIG1 (nạp `.dl` qua `/hp-firmware`) |
-| **`pixma`** | Canon PIXMA phun màu & đa năng (in + scan) | **23** | BJL / BJRaster3 + PIXMA Scanner / eSCL |
-| **`standard`** | Máy in văn phòng đa hãng & máy in kim hóa đơn | **5** | PCL 5/5e/5c, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster (`RaS2`), Epson ESC/P 24-pin |
-| **`thermal`** | Máy in tem nhãn vận đơn, công nghiệp & bill nhiệt | **8** | TSPL/TSPL2, Zebra ZPL II, EPL2, CPCL, Godex EZPL, Brother QL, ESC/POS 80 mm & 58 mm |
+| Profile (`-e`) | Dòng máy in áp dụng | Số driver | Giao thức chính | Thư mục Firmware & OTA |
+|---|---|---:|---|---|
+| **`canon`** *(mặc định)* | Canon Laser Shot / i-SENSYS CAPT (`LBP2900`, `3000`, `3300`, `3010–3150`, `6000/6018`, `6020`) | **8** *(14 mã)* | CAPT / Hi-SCoA (13 khổ giấy) | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) |
+| **`hp`** | HP LaserJet XQX (`P1006`, `P1005`, `P1007`, `P1008`, `P1505`, `M1005`, `M1120`) | **7** | XQX / JBIG1 *(tải `.dl` 1 lần tại `/hp-firmware`)* | [firmware/hp/p1006/](firmware/hp/p1006/) |
+| **`hp_p1008`** | HP LaserJet `P1008` *(bản chuyên biệt riêng)* | **1** | XQX / JBIG1 | [firmware/hp/p1008/](firmware/hp/p1008/) |
+| **`pixma`** | Canon PIXMA phun màu & đa năng (`MG`, `MP`, `MX`, `E`, `TS`, `iP`, `P200`) | **23** | BJL / BJRaster3 + Scanner eSCL | [firmware/canon/pixma/](firmware/canon/pixma/) |
+| **`standard`** | Máy in văn phòng đa hãng (HP, Brother, Kyocera, Ricoh, Lexmark, Pantum...) & máy in kim Epson `LQ` | **5** | PCL 5, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster, Epson ESC/P 24-pin | [firmware/standard/generic/](firmware/standard/generic/) |
+| **`thermal`** | Máy in tem nhãn vận đơn, công nghiệp & hóa đơn nhiệt (Xprinter, Zebra, Brother QL, Godex, TSC, HPRT, Epson TM...) | **8** | TSPL/TSPL2, ZPL II, EPL2, CPCL, Godex EZPL, Brother QL, ESC/POS 80/58 mm | [firmware/thermal/tspl-escpos/](firmware/thermal/tspl-escpos/) |
+
+> **Cách chọn nhanh bản nạp:**
+> 1. Xác định dòng máy in của bạn trong bảng trên và mở đúng thư mục `firmware/<hãng>/<mã-máy>/`.
+> 2. Tải 4 file `bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin` trong thư mục đó.
+> 3. Nạp vào ESP32-S3 theo **Bước 2** bên dưới (dùng `tools/flash.py` hoặc **Espressif `flash_download_tool`** — cả 6 bản đều dùng **chung 4 địa chỉ offset `0x0000`, `0x8000`, `0xf000`, `0x20000`**).
+> 4. Các lần cập nhật về sau, ESP32 tự đối chiếu `version.json` đúng thư mục đó trên GitHub để cập nhật qua Wi-Fi OTA.
 
 ### 1. Máy in Laser đơn sắc Canon CAPT (`pio run -e canon` — 8 driver / 14 mã máy, 13 khổ giấy)
 
-| Driver ID | Model máy in | USB VID:PID | Engine CAPT | Thư mục OTA Git | Trạng thái |
+| Driver ID | Model máy in | USB VID:PID | Engine CAPT | Thư mục Firmware / OTA | Trạng thái |
 |---|---|---|---|---|---|
-| `canon-lbp2900` | **Canon LBP2900 / LBP2900B** | `04a9:2676` | `lbp2900_ops` | `firmware/canon/lbp2900/` | Trọng tâm *(đã nhận USB thật `04a9:2676`; các khổ mới cần thử giấy thật)* |
-| `canon-lbp3000` | **Canon LBP3000** | `04a9:266a` | `lbp2900_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
-| `canon-lbp3300` | **Canon LBP3300** | `04a9:267e` | `lbp2900_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
-| `canon-lbp3010` | **Canon LBP3010 / LBP3018 / LBP3050** | `04a9:26da` | `lbp3010_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
-| `canon-lbp3100` | **Canon LBP3100 / LBP3108 / LBP3150** | `04a9:26db` | `lbp3010_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
-| `canon-lbp3310` | **Canon LBP3310** | `04a9:26b9` | `lbp3010_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
-| `canon-lbp6000` | **Canon LBP6000 / LBP6018** | `04a9:271a` | `lbp6000_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
-| `canon-lbp6020` | **Canon LBP6020 / LBP6020B** | `04a9:2771` | `lbp6000_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp2900` | **Canon LBP2900 / LBP2900B** | `04a9:2676` | `lbp2900_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Trọng tâm *(đã nhận USB thật `04a9:2676`; các khổ mới cần thử giấy thật)* |
+| `canon-lbp3000` | **Canon LBP3000** | `04a9:266a` | `lbp2900_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp3300` | **Canon LBP3300** | `04a9:267e` | `lbp2900_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp3010` | **Canon LBP3010 / LBP3018 / LBP3050** | `04a9:26da` | `lbp3010_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp3100` | **Canon LBP3100 / LBP3108 / LBP3150** | `04a9:26db` | `lbp3010_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp3310` | **Canon LBP3310** | `04a9:26b9` | `lbp3010_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp6000` | **Canon LBP6000 / LBP6018** | `04a9:271a` | `lbp6000_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp6020` | **Canon LBP6020 / LBP6020B** | `04a9:2771` | `lbp6000_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
 
 ### 2. Máy in Laser đơn sắc HP XQX (`pio run -e hp` hoặc `hp_p1008` — 7 mã máy)
 
-Hỗ trợ khổ giấy **A4, Letter, A5, A6** (600 dpi đen trắng, 1 mặt, nén JBIG1). Các dòng máy này cần nạp file firmware `.dl` tương ứng qua trang `/hp-firmware` (riêng `P1006` có thể nhúng sẵn `sihpP1006.dl`):
+- **Tải firmware dựng sẵn:** [firmware/hp/p1006/](firmware/hp/p1006/) *(dùng cho cả 7 mã HP XQX)* hoặc [firmware/hp/p1008/](firmware/hp/p1008/) *(bản riêng cho P1008)*.
+- Hỗ trợ khổ giấy **A4, Letter, A5, A6** (600 dpi đen trắng, 1 mặt, nén JBIG1). Bản phát hành công khai **không nhúng tệp nhị phân độc quyền của HP** — sau khi nạp firmware ESP, bạn chỉ cần mở `http://<IP-ESP>/hp-firmware` để tải đúng file `.dl` của máy lên 1 lần (ESP tự lưu vào flash):
 
 | Driver ID | Model máy in | USB VID:PID | File `.dl` cần nạp | Profile (`-e`) | Trạng thái |
 |---|---|---|---|---|---|
-| `hp-p1006` | **HP LaserJet P1006** | `03f0:3e17` | `sihpP1006.dl` *(nhúng sẵn)* | `hp` | Hỗ trợ đầy đủ *(A5/A6 cần thử giấy thật)* |
+| `hp-p1006` | **HP LaserJet P1006** | `03f0:3e17` | `sihpP1006.dl` | `hp` | Hỗ trợ đầy đủ *(A5/A6 cần thử giấy thật)* |
 | `hp-p1005` | **HP LaserJet P1005** | `03f0:3d17` | `sihpP1005.dl` | `hp` | Mới tích hợp *(thử nghiệm)* |
 | `hp-p1007` | **HP LaserJet P1007** | `03f0:4817` | `sihpP1007.dl` | `hp` | Mới tích hợp *(thử nghiệm)* |
 | `hp-p1008` | **HP LaserJet P1008** | `03f0:4917` | `sihpP1008.dl` | `hp` / `hp_p1008` | Thử nghiệm *(cần xác nhận máy thật)* |
@@ -98,7 +106,8 @@ Hỗ trợ khổ giấy **A4, Letter, A5, A6** (600 dpi đen trắng, 1 mặt, n
 
 ### 3. Máy in phun màu Canon PIXMA USB (`pio run -e pixma` — 23 dòng)
 
-Driver BJL / BJRaster3 hỗ trợ in màu/đen trắng (300 & 600 dpi, A4 / Letter); các model đa năng hỗ trợ thêm quét eSCL / Web Scan:
+- **Tải firmware dựng sẵn:** [firmware/canon/pixma/](firmware/canon/pixma/).
+- Driver BJL / BJRaster3 hỗ trợ in màu/đen trắng (300 & 600 dpi, A4 / Letter); các model đa năng hỗ trợ thêm quét eSCL / Web Scan:
 
 | Nhóm dòng | Các model trong mã nguồn (`components/printers/canon_pixma.c`) | USB PID (`VID 04a9`) | Quét (Scanner) |
 |---|---|---|---|
@@ -110,7 +119,8 @@ Driver BJL / BJRaster3 hỗ trợ in màu/đen trắng (300 & 600 dpi, A4 / Lett
 
 ### 4. Máy in văn phòng chuẩn & máy in kim hóa đơn (`pio run -e standard` — 5 giao thức)
 
-Tất cả hỗ trợ **7 khổ giấy**: `A4`, `Letter`, `Legal`, `B5 (JIS)`, `Executive`, `A5`, `A6` (đen trắng, 1 mặt):
+- **Tải firmware dựng sẵn:** [firmware/standard/generic/](firmware/standard/generic/).
+- Tất cả hỗ trợ **7 khổ giấy**: `A4`, `Letter`, `Legal`, `B5 (JIS)`, `Executive`, `A5`, `A6` (đen trắng, 1 mặt):
 
 | Driver ID | Giao thức / chuẩn tự nhận diện (`CMD:` / `MDL:`) | Dòng máy tương thích tiêu biểu |
 |---|---|---|
@@ -121,6 +131,8 @@ Tất cả hỗ trợ **7 khổ giấy**: `A4`, `Letter`, `Legal`, `B5 (JIS)`, `
 | `epson-escp24` | **Epson ESC/P 24-pin** (180×180 dpi, `ESC * 39`) | Máy in kim hóa đơn **Epson `LQ-310`, `LQ-300+II`, `LQ-300`, `LQ-350`, `LQ-590`, `LQ-630`, `LQ-680`, `LQ-2190`**, Oki Microline chế độ ESC/P |
 
 ### 5. Máy in nhiệt tem vận đơn, công nghiệp & hóa đơn USB (`pio run -e thermal` — 8 giao thức)
+
+- **Tải firmware dựng sẵn:** [firmware/thermal/tspl-escpos/](firmware/thermal/tspl-escpos/).
 
 | Driver ID | Giao thức & độ phân giải | Dòng máy tương thích tiêu biểu | Khổ giấy / tem |
 |---|---|---|---|
@@ -180,7 +192,7 @@ python -m pip install esptool pyserial
 python tools/flash.py --port COM20 --build-dir firmware/canon/lbp2900
 ```
 
-*(Thay `COM20` bằng cổng COM thực tế. Sau khi nạp lần đầu, các bản cập nhật sau cùng profile có thể tự tải qua Wi-Fi OTA từ GitHub.)*
+*(Thay `COM20` bằng cổng COM thực tế và thay `firmware/canon/lbp2900` bằng thư mục máy tương ứng: `firmware/hp/p1006`, `firmware/hp/p1008`, `firmware/canon/pixma`, `firmware/standard/generic`, `firmware/thermal/tspl-escpos`. Sau khi nạp lần đầu, các bản cập nhật sau cùng profile tự tải qua Wi-Fi OTA từ GitHub.)*
 
 #### Cách B — Nạp thủ công bằng phần mềm Espressif `flash_download_tool` (Windows, không cần cài Python)
 
