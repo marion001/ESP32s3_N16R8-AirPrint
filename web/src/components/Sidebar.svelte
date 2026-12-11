@@ -35,21 +35,21 @@
   });
 
   const items = $derived([
-    { id: 'printer', label: 'Trang in', icon: Printer, line: printerLine, desc: 'Status, ink and print jobs' },
-    { id: 'scanner', label: 'Quét tài liệu', icon: ScanLine, line: scanLine, desc: 'Scan documents and photos' },
+    { id: 'printer', label: 'Trang in', icon: Printer, line: printerLine, desc: 'Trạng thái, lệnh in và gửi tệp nhanh' },
+    { id: 'scanner', label: 'Quét tài liệu', icon: ScanLine, line: scanLine, desc: 'Quét ảnh và tài liệu từ máy quét' },
     {
       id: 'files',
       label: 'Tệp của bạn',
       icon: FolderOpen,
       line: files.loaded ? `${files.list.length} file${files.list.length === 1 ? '' : 's'}` : '…',
-      desc: 'Scans and uploads: print or download',
+      desc: 'Quản lý bản tải lên và bản quét đã lưu',
     },
     {
       id: 'process',
       label: 'Xử lý tài liệu',
       icon: Layers,
       line: work.items.length ? `${work.items.length} page${work.items.length === 1 ? '' : 's'}` : 'Empty',
-      desc: 'Rotate, crop, ID card copies, PDF',
+      desc: 'Xoay, cắt viền, ghép giấy tờ, xuất PDF',
     },
   ]);
 
@@ -62,182 +62,259 @@
   });
 </script>
 
-<nav class="sidebar" class:home>
-  <div class="brand">
-    <div class="logo"><Printer size={22} /></div>
-    <div class="grow">
-      <div class="name ellipsis">AirPrint ESP</div>
-      <div class="model ellipsis">{device.printer?.name || 'Print Server'}</div>
+<nav class="sidebar" class:home aria-label="Điều hướng chính">
+  <div class="nav-inner">
+    <div class="brand">
+      <div class="logo"><Printer size={20} strokeWidth={2} /></div>
+      <div class="grow">
+        <div class="name ellipsis">AirPrint ESP</div>
+        <div class="model ellipsis">{device.printer?.name || 'Trạm in không dây'}</div>
+      </div>
+      {#if !home}
+        <span class="pill {tone} mobile-hide">
+          <span class="dot"></span>
+          {device.online ? (tone === 'busy' ? 'Working' : tone === 'warn' ? 'No printer' : 'Online') : 'Reconnecting…'}
+        </span>
+      {/if}
     </div>
-  </div>
 
-  {#if home}
-    <p class="hello">Chọn tác vụ để bắt đầu</p>
-  {/if}
+    {#if home}
+      <p class="hello">Chọn chức năng</p>
+    {/if}
 
-  <ul>
-    {#each items as it (it.id)}
-      {@const Icon = it.icon}
-      <li>
-        <a href={'#/' + it.id} class:on={current === it.id} aria-current={current === it.id ? 'page' : undefined}>
-          <span class="ic"><Icon size={home ? 24 : 19} /></span>
-          <span class="txt">
-            <span class="label">{it.label}</span>
-            <span class="line ellipsis">{home ? it.desc : it.line}</span>
-            {#if home}<span class="status ellipsis">{it.line}</span>{/if}
-          </span>
-          {#if home}<ChevronRight size={18} class="chev" />{/if}
-        </a>
-      </li>
-    {/each}
-  </ul>
+    <ul class="tabs">
+      {#each items as it (it.id)}
+        {@const Icon = it.icon}
+        <li>
+          <a href={'#/' + it.id} class:on={current === it.id} aria-current={current === it.id ? 'page' : undefined}>
+            <span class="ic"><Icon size={home ? 22 : 17} /></span>
+            <span class="txt">
+              <span class="label">{it.label}</span>
+              {#if home}
+                <span class="line ellipsis">{it.desc}</span>
+                <span class="status ellipsis">{it.line}</span>
+              {/if}
+            </span>
+            {#if home}<ChevronRight size={18} class="chev" />{/if}
+          </a>
+        </li>
+      {/each}
+    </ul>
 
-  <a href="/setup" style="display:block;padding:12px 18px;text-decoration:none">Đổi Wi-Fi / Bàn giao ↗</a>
-  <a href="/update" style="display:block;padding:12px 18px;text-decoration:none">Phiên bản / Cập nhật firmware ↗</a>
-  <a href="/network" style="display:block;padding:12px 18px;text-decoration:none">Cài đặt IP động / IP tĩnh ↗</a>
-  <a href="/diagnostics" style="display:block;padding:12px 18px;text-decoration:none">Nhật ký / Tải log lỗi ↗</a>
-  {#if audioSupported}
-    <button class="btn" type="button" onclick={toggleAudio} disabled={audioPending && !audioEnabled}>
-      {audioEnabled ? 'Tắt âm báo' : 'Bật âm báo'}
-    </button>
-    {#if audioEnabled && !audioReady}<p class="muted small">Đã lưu âm báo · Chạm vào trang để kích hoạt tiếng.</p>{/if}
-  {/if}
+    <div class="utils">
+      <a class="util" href="/setup">Wi-Fi</a>
+      <a class="util" href="/network">IP</a>
+      <a class="util" href="/update">Cập nhật</a>
+      <a class="util" href="/diagnostics">Nhật ký</a>
+      {#if audioSupported}
+        <button class="util audio-btn" class:active={audioEnabled} type="button" onclick={toggleAudio} disabled={audioPending && !audioEnabled}>
+          {audioEnabled ? 'Tắt âm báo' : 'Bật âm báo'}
+        </button>
+      {/if}
+    </div>
 
-  <div class="foot">
-    <p class="muted small">AirPrint ESP<br />Firmware {firmware}</p>
-    <span class="pill {tone}">
-      <span class="dot"></span>
-      {device.online ? (tone === 'busy' ? 'Working' : tone === 'warn' ? 'No printer' : 'Online') : 'Reconnecting…'}
-    </span>
+    {#if audioSupported && audioEnabled && !audioReady}
+      <p class="muted small audio-note">Đã lưu âm báo · Chạm vào trang để kích hoạt tiếng.</p>
+    {/if}
+
+    {#if home}
+      <div class="foot">
+        <p class="muted small">AirPrint ESP · Firmware {firmware}</p>
+        <span class="pill {tone}">
+          <span class="dot"></span>
+          {device.online ? (tone === 'busy' ? 'Working' : tone === 'warn' ? 'No printer' : 'Online') : 'Reconnecting…'}
+        </span>
+      </div>
+    {/if}
   </div>
 </nav>
 
 <style>
   .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 24px;
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    height: 100%;
-    padding: 18px 14px;
-    padding-top: max(18px, env(safe-area-inset-top));
-    background: var(--surface);
-    border-right: 1px solid var(--border);
-    overflow: auto;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
   }
   .brand {
     display: flex;
     align-items: center;
     gap: 11px;
-    padding: 4px 6px 16px;
+    min-width: 0;
   }
   .logo {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #a855f7));
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #2563eb, #1e40af);
     color: #fff;
     flex: none;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
   }
   .name {
-    font-weight: 650;
+    font-weight: 800;
+    font-size: 0.98rem;
+    letter-spacing: -0.02em;
   }
   .model {
-    font-size: 0.8rem;
+    font-size: 0.76rem;
     color: var(--muted);
   }
-  ul {
+  .tabs {
     list-style: none;
     margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 3px;
-  }
-  a {
+    padding: 4px;
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 9px 10px;
-    border-radius: 11px;
-    color: var(--text);
-    text-decoration: none;
-  }
-  a:hover {
+    gap: 4px;
     background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
   }
-  a.on {
-    background: var(--accent-soft);
+  .tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 13px;
+    border-radius: 9px;
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.88rem;
+    transition: background 0.14s, color 0.14s, box-shadow 0.14s;
   }
-  a.on .ic {
+  .tabs a:hover {
+    color: var(--text);
+  }
+  .tabs a.on {
+    background: var(--surface);
     color: var(--accent);
+    box-shadow: 0 1px 3px rgba(24, 24, 27, 0.08);
   }
   .ic {
     display: grid;
     place-items: center;
-    color: var(--muted);
     flex: none;
+  }
+  .utils {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .util {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.14s, color 0.14s, background 0.14s;
+  }
+  .util:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  .audio-btn.active {
+    border-color: rgba(37, 99, 235, 0.3);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .audio-note {
+    flex-basis: 100%;
+    text-align: right;
+  }
+
+  /* Mobile home screen */
+  .home {
+    position: static;
+    border-bottom: 0;
+    background: transparent;
+    backdrop-filter: none;
+    flex: 1;
+  }
+  .home .nav-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 22px 16px 32px;
+    padding-top: max(22px, env(safe-area-inset-top));
+  }
+  .home .brand {
+    padding-bottom: 4px;
+  }
+  .home .name {
+    font-size: 1.15rem;
+  }
+  .hello {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    margin: 4px 2px 2px;
+  }
+  .home .tabs {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    gap: 10px;
+  }
+  .home .tabs a {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    border-radius: var(--radius);
+    padding: 15px;
+    gap: 14px;
+    color: var(--text);
+  }
+  .home .ic {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent);
   }
   .txt {
     display: grid;
     min-width: 0;
     flex: 1;
   }
-  .label {
-    font-weight: 600;
+  .home .label {
+    font-size: 1.02rem;
+    font-weight: 700;
   }
   .line {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     color: var(--muted);
+    font-weight: 450;
   }
-  .foot {
-    margin-top: auto;
-    padding: 12px 6px 0;
-  }
-
-  /* phones: the menu is the first screen */
-  .home {
-    border-right: 0;
-    background: var(--bg);
-    padding: 22px 16px;
-    padding-top: max(22px, env(safe-area-inset-top));
-  }
-  .home .brand {
-    padding-bottom: 8px;
-  }
-  .home .name {
-    font-size: 1.15rem;
-  }
-  .hello {
-    font-size: 1.5rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    margin: 14px 4px 14px;
-  }
-  .home ul {
-    gap: 10px;
-  }
-  .home a {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow);
-    border-radius: var(--radius);
-    padding: 16px;
-    gap: 14px;
-  }
-  .home .ic {
-    width: 46px;
-    height: 46px;
-    border-radius: 13px;
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  .home .label {
-    font-size: 1.05rem;
-  }
-  .home .status {
+  .status {
     font-size: 0.8rem;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--accent);
     margin-top: 2px;
   }
@@ -245,9 +322,38 @@
     color: var(--muted);
     flex: none;
   }
+  .home .utils {
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .home .util {
+    justify-content: center;
+    padding: 11px 12px;
+    font-size: 0.88rem;
+  }
+  .home .audio-note {
+    text-align: left;
+  }
+  .foot {
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
   @media (min-width: 761px) {
     .hello {
       display: none;
+    }
+  }
+  @media (max-width: 1020px) {
+    .utils {
+      margin-left: 0;
     }
   }
 </style>

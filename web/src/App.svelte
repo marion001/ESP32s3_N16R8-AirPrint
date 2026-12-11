@@ -161,7 +161,12 @@
           <ProcessView />
         {/if}
       </div>
-      <footer class="copyright"><span><b>AirPrint ESP</b></span><span>Firmware {firmware}</span></footer>
+      <footer class="copyright">
+        <span><b>AirPrint ESP</b> · Trạm in không dây</span>
+        <span class="foot-links">
+          <a href="/setup">Wi-Fi</a> · <a href="/network">Địa chỉ IP</a> · <a href="/update">Cập nhật</a> · <a href="/diagnostics">Nhật ký</a> · Firmware {firmware}
+        </span>
+      </footer>
     </main>
   {/if}
 </div>
@@ -178,55 +183,77 @@
 <Toasts />
 
 <style>
-  .copyright { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; padding:20px 32px; border-top:1px solid var(--border); color:var(--muted); font-size:.8rem; }
+  .copyright {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    max-width: 1120px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 18px 24px 28px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  .foot-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .foot-links a:hover {
+    color: var(--accent);
+  }
   .app {
-    display: grid;
-    grid-template-columns: var(--sidebar) 1fr;
-    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
   }
   main {
     min-width: 0;
-    height: 100%;
-    overflow: auto;
+    flex: 1;
     display: flex;
     flex-direction: column;
   }
   .content {
     width: 100%;
-    max-width: 1180px;
+    max-width: 1120px;
     margin: 0 auto;
-    padding: 28px 32px 48px;
+    padding: 28px 24px 44px;
     flex: 1;
   }
   .topbar {
     position: sticky;
     top: 0;
-    z-index: 5;
+    z-index: 10;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    padding: 8px 10px;
-    padding-top: max(8px, env(safe-area-inset-top));
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    gap: 8px;
+    padding: 10px 14px;
+    padding-top: max(10px, env(safe-area-inset-top));
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
   }
-  .audio-hint { flex-basis: 100%; }
+  .audio-hint {
+    flex-basis: 100%;
+  }
   .topbar h1 {
-    font-size: 1.1rem;
+    font-size: 1.08rem;
   }
   @media (max-width: 760px) {
-    .app {
-      grid-template-columns: 1fr;
-    }
     .app:not(.home) :global(.sidebar) {
       display: none;
     }
     .content {
-      padding: 16px 14px 40px;
-      padding-bottom: max(40px, env(safe-area-inset-bottom));
+      padding: 16px 14px 36px;
+      padding-bottom: max(36px, env(safe-area-inset-bottom));
+    }
+    .copyright {
+      padding: 16px 14px 28px;
     }
   }
 </style>

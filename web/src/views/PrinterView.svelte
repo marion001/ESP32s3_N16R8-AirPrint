@@ -101,7 +101,11 @@
   }
 </script>
 
-<div class="intro"><span>AIRPRINT ESP / PRINT STUDIO</span><h2>In ấn thật đơn giản.</h2><p class="muted">Tài liệu của bạn. Kết nối không dây. Sẵn sàng trên mọi thiết bị.</p></div>
+<div class="intro">
+  <span class="kicker">AIRPRINT ESP · BẢNG ĐIỀU KHIỂN</span>
+  <h2>In không dây gọn nhẹ, rõ ràng.</h2>
+  <p class="muted">Chọn tệp PDF hoặc ảnh từ điện thoại và máy tính để gửi thẳng sang máy in USB trong mạng LAN.</p>
+</div>
 <WifiSignal />
 <div class="grid">
   <section class="card hero">
@@ -208,7 +212,39 @@
 </div>
 
 <style>
-  .intro {margin:4px 0 26px}.intro span {color:var(--accent);font-size:.72rem;letter-spacing:2px;font-weight:700}.intro h2{font-size:clamp(1.7rem,4vw,2.4rem);margin:8px 0}.hero{border-color:#43706f;position:relative}.hero::before{content:"";position:absolute;top:0;left:24px;right:24px;height:2px;background:linear-gradient(90deg,var(--accent),transparent)}
+  .intro {
+    margin: 0 0 22px;
+  }
+  .kicker {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    font-weight: 800;
+  }
+  .intro h2 {
+    font-size: clamp(1.55rem, 3.6vw, 2.15rem);
+    margin: 10px 0 6px;
+    letter-spacing: -0.03em;
+  }
+  .hero {
+    border-color: rgba(37, 99, 235, 0.22);
+    background: linear-gradient(135deg, #ffffff 0%, #f8faff 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 4px;
+    background: linear-gradient(180deg, var(--accent), #60a5fa);
+  }
   .grid {
     display: grid;
     grid-template-columns: 1fr 1fr;

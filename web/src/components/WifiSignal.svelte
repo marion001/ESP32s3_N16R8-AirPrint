@@ -56,14 +56,58 @@
 </section>
 
 <style>
-  .wifi-signal { padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); margin: 0 0 16px; }
-  .summary { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-  .bars { display: inline-flex; gap: 3px; align-items: flex-end; height: 28px; flex: none; }
-  .bars span { display: block; width: 6px; border: 1px solid var(--muted); border-radius: 2px; background: transparent; }
-  .bars span.active { background: var(--text); border-color: var(--text); }
-  .weak { border-color: #e8b84b; }
-  .weak .bars span.active { background: #e8b84b; border-color: #e8b84b; }
-  .reading, p { font-size: 0.9rem; }
-  p { margin: 8px 0 0; line-height: 1.5; }
-  .detail { color: var(--muted); }
+  .wifi-signal {
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    margin: 0 0 18px;
+  }
+  .summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .bars {
+    display: inline-flex;
+    gap: 3px;
+    align-items: flex-end;
+    height: 26px;
+    flex: none;
+  }
+  .bars span {
+    display: block;
+    width: 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    background: var(--surface-2);
+  }
+  .bars span.active {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .weak {
+    border-color: rgba(217, 119, 6, 0.45);
+    background: #fffcf5;
+  }
+  .weak .bars span.active {
+    background: #d97706;
+    border-color: #d97706;
+  }
+  .reading,
+  p {
+    font-size: 0.88rem;
+  }
+  .reading {
+    color: var(--muted);
+  }
+  p {
+    margin: 8px 0 0;
+    line-height: 1.5;
+  }
+  .detail {
+    color: var(--muted);
+  }
 </style>
