@@ -992,4 +992,46 @@ static struct lbp2900_ops_s lbp2900_ops = {
 	.wait_ready = capt_wait_ready,
 };
 
+static struct lbp2900_ops_s lbp3010_ops = {
+	.ops = {
+		.job_prologue = lbp3010_job_prologue,
+		.job_epilogue = lbp2900_job_epilogue,
+		.page_setup = lbp2900_page_setup,
+		.page_prologue = lbp2900_page_prologue,
+		.page_epilogue = lbp2900_page_epilogue,
+		.compress_band = ops_compress_band_hiscoa,
+		.send_band = ops_send_band_hiscoa,
+		.cancel_cleanup = lbp3010_cancel_cleanup,
+		.wait_user = lbp3010_wait_user,
+		.gpio_init = lbp3010_gpio_init,
+		.gpio_init_size = ARRAY_SIZE(lbp3010_gpio_init),
+		.gpio_blink = lbp3010_gpio_blink,
+		.gpio_blink_size = ARRAY_SIZE(lbp3010_gpio_blink)
+	},
+	.get_status = capt_get_xstatus,
+	.wait_ready = capt_wait_ready,
+};
+
+static struct lbp2900_ops_s lbp6000_ops = {
+	.ops = {
+		.job_prologue = lbp6000_job_prologue,
+		.job_epilogue = lbp2900_job_epilogue,
+		.page_setup = lbp2900_page_setup,
+		.page_prologue = lbp2900_page_prologue,
+		.page_epilogue = lbp2900_page_epilogue,
+		.compress_band = ops_compress_band_hiscoa,
+		.send_band = ops_send_band_hiscoa,
+		.cancel_cleanup = lbp3010_cancel_cleanup,
+		.wait_user = lbp3010_wait_user,
+		.gpio_init = lbp3010_gpio_init,
+		.gpio_init_size = ARRAY_SIZE(lbp3010_gpio_init),
+		.gpio_blink = lbp3010_gpio_blink,
+		.gpio_blink_size = ARRAY_SIZE(lbp3010_gpio_blink)
+	},
+	.get_status = capt_get_xstatus,
+	.wait_ready = capt_wait_ready,
+};
+
 const struct printer_ops_s *capt_lbp2900_ops(void) { return &lbp2900_ops.ops; }
+const struct printer_ops_s *capt_lbp3010_ops(void) { return &lbp3010_ops.ops; }
+const struct printer_ops_s *capt_lbp6000_ops(void) { return &lbp6000_ops.ops; }

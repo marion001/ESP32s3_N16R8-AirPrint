@@ -107,6 +107,24 @@
     return cs.length > 1 ? `linear-gradient(90deg, ${cs.join(', ')})` : cs[0];
   }
 
+  const LED_GUIDE = [
+    { color: '#fbbf24', anim: '', title: 'Vàng sáng đứng', desc: 'Đang chờ — chưa cắm máy in hỗ trợ vào cổng USB OTG.' },
+    { color: '#34d399', anim: '', title: 'Xanh lá sáng đứng', desc: 'Đã nhận máy in và sẵn sàng nhận lệnh in.' },
+    { color: '#34d399', anim: 'blink', title: 'Xanh lá nháy đều', desc: 'Đang in tài liệu hoặc đang in trang kiểm tra (250 ms/nhịp).' },
+    { color: '#38bdf8', anim: 'fast', title: 'Xanh dương nháy 5 lần', desc: 'Phản hồi khi bấm nút Nháy LED trên Web UI để nhận diện mạch.' },
+    { color: '#f87171', anim: 'fast', title: 'Đỏ nháy nhanh', desc: 'Lỗi tạm thời khi in trang kiểm tra bằng nút BOOT.' },
+    { color: '#ef4444', anim: 'fault', title: 'Đỏ nháy 5 lần → nghỉ 2s', desc: 'Lỗi USB/CAPT cần khôi phục: tắt bật lại máy in hoặc rút cắm lại cáp USB.' },
+  ];
+
+  const BTN_GUIDE = [
+    { key: 'Nhấn nhanh 1 lần', desc: 'In trang kiểm tra ngay (trên máy đa năng có scan: quét nhanh).' },
+    { key: 'Nhấn đúp 2 lần', desc: 'In trang kiểm tra cho mọi dòng máy (hoặc chạy thử nếu chưa cắm máy).' },
+    { key: 'Giữ 2 giây', desc: 'Hủy lệnh in hoặc lệnh quét đang chạy.' },
+    { key: 'Giữ 5 giây', desc: 'Mở Wi-Fi thiết lập AirPrint-ESP-XXXX & cho phép xóa Wi-Fi (hiệu lực 2 phút).' },
+    { key: 'Giữ 10 giây', desc: 'Khôi phục IP động (DHCP) và khởi động lại (vẫn giữ Wi-Fi đã lưu).' },
+    { key: 'Giữ BOOT + RST', desc: 'Vào chế độ Download Mode thủ công khi nạp firmware qua cổng COM.' },
+  ];
+
   const STATE: Record<Job['state'], [string, string]> = {
     pending: ['Đang chờ', 'busy'],
     held: ['Tạm giữ', 'warn'],
@@ -157,12 +175,39 @@
   }
 
   async function copyIpp() {
-    try {
-      await navigator.clipboard.writeText(ippUrl);
+    let ok = false;
+    if (window.isSecureContext && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(ippUrl);
+        ok = true;
+      } catch {
+        ok = false;
+      }
+    }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = ippUrl;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ippUrl.length);
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+    }
+    if (ok) {
       copied = true;
       toast('Đã sao chép địa chỉ IPP', 'ok');
       setTimeout(() => (copied = false), 2200);
-    } catch {
+    } else {
       toast('Không sao chép được tự động, hãy bôi đen địa chỉ IPP', 'error');
     }
   }
@@ -419,20 +464,58 @@
     {:else}
       <p class="muted small">
         {p?.connected
-          ? 'Dòng máy in laser đơn sắc (như Canon LBP2900) không báo phần trăm mực qua USB. Bạn vẫn in bình thường.'
+          ? 'Dòng máy in đơn sắc / nhiệt không báo phần trăm mực qua USB. Bạn vẫn in bình thường.'
           : 'Cắm cáp USB của máy in vào cổng USB OTG trên mạch ESP32-S3.'}
       </p>
     {/if}
 
     <div class="tip-box">
-      <div class="mono tip-title">MẸO SỬ DỤNG PHÍM CỨNG &amp; IN 2 MẶT</div>
-      <ul class="tip-list small muted">
-        <li><b>In 2 mặt thủ công:</b> mở hộp thoại In → chọn <b>Trang lẻ</b> để in mặt 1, lật xấp giấy rồi chọn <b>Trang chẵn + Đảo ngược</b>.</li>
-        <li><b>Nút BOOT trên mạch:</b> bấm ngắn để in trang thử · giữ <b>2 giây</b> để hủy lệnh · giữ <b>5 giây</b> để mở Wi-Fi thiết lập.</li>
-      </ul>
+      <div class="mono tip-title">MẸO IN 2 MẶT THỦ CÔNG</div>
+      <p class="small muted">
+        Mở hộp thoại In → chọn <b>Trang lẻ</b> để in mặt 1, sau đó lật xấp giấy nạp lại rồi chọn <b>Trang chẵn + Đảo ngược thứ tự</b>.
+      </p>
     </div>
   </section>
 </div>
+
+<section class="card card-pad hw-guide">
+  <div class="row wrap papers-head">
+    <div>
+      <h2>Đèn báo LED RGB &amp; Phím cứng trên mạch</h2>
+      <p class="muted small">LED WS2812 gắn trên <span class="mono">GPIO48</span> · Nút <span class="mono">BOOT (GPIO0)</span> hoặc nút nối ngoài <span class="mono">GPIO4</span>.</p>
+    </div>
+    <span class="pill mono">GPIO48 · BOOT / GPIO4</span>
+  </div>
+
+  <div class="guide-grid">
+    <div class="guide-col">
+      <div class="mono g-head">BẢNG MÀU ĐÈN BÁO TRẠNG THÁI</div>
+      <ul class="led-list">
+        {#each LED_GUIDE as item}
+          <li>
+            <span class="led-swatch {item.anim}" style:background={item.color} style:box-shadow={`0 0 10px ${item.color}`}></span>
+            <div>
+              <div class="g-title">{item.title}</div>
+              <div class="small muted">{item.desc}</div>
+            </div>
+          </li>
+        {/each}
+      </ul>
+    </div>
+
+    <div class="guide-col">
+      <div class="mono g-head">CÁCH SỬ DỤNG NÚT NHẤN BOOT / GPIO4</div>
+      <ul class="btn-list">
+        {#each BTN_GUIDE as item}
+          <li>
+            <span class="btn-key mono">{item.key}</span>
+            <span class="small muted">{item.desc}</span>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  </div>
+</section>
 
 <style>
   .deck-head {
@@ -757,20 +840,105 @@
     color: var(--accent);
     margin-bottom: 6px;
   }
-  .tip-list {
-    margin: 0;
-    padding-left: 16px;
+  .hw-guide {
+    margin-top: 16px;
+  }
+  .guide-grid {
     display: grid;
-    gap: 5px;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .guide-col {
+    padding: 14px 16px;
+    border-radius: 13px;
+    background: rgba(2, 6, 23, 0.45);
+    border: 1px solid var(--border);
+  }
+  .g-head {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .led-list,
+  .btn-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .led-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .led-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex: none;
+    margin-top: 5px;
+  }
+  .led-swatch.blink {
+    animation: ledBlink 0.7s ease-in-out infinite;
+  }
+  .led-swatch.fast {
+    animation: ledBlink 0.35s ease-in-out infinite;
+  }
+  .led-swatch.fault {
+    animation: ledFault 2.2s linear infinite;
+  }
+  @keyframes ledBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.18; }
+  }
+  @keyframes ledFault {
+    0%, 12%, 24%, 36%, 48% { opacity: 1; }
+    6%, 18%, 30%, 42%, 55%, 100% { opacity: 0.12; }
+  }
+  .g-title {
+    font-weight: 700;
+    font-size: 0.86rem;
+    color: var(--text);
+  }
+  .btn-list li {
+    display: grid;
+    grid-template-columns: 128px 1fr;
+    align-items: baseline;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.1);
+  }
+  .btn-list li:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .btn-key {
+    display: inline-block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: var(--accent);
+    text-align: center;
   }
 
   @media (max-width: 980px) {
     .bento-3,
-    .bento-2 {
+    .bento-2,
+    .guide-grid {
       grid-template-columns: 1fr;
     }
   }
   @media (max-width: 640px) {
+    .btn-list li {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
     .deck-main {
       flex-direction: column;
       align-items: flex-start;

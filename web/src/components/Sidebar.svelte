@@ -53,7 +53,7 @@
   });
 
   const items = $derived([
-    { id: 'printer', label: 'Bàn in', icon: Printer, line: printerLine, desc: 'Điều khiển lệnh in, thả tệp & in trang thử' },
+    { id: 'printer', label: 'Máy in', icon: Printer, line: printerLine, desc: 'Điều khiển lệnh in, thả tệp & in trang thử' },
     ...(hasScanner
       ? [{ id: 'scanner', label: 'Quét tài liệu', icon: ScanLine, line: scanLine, desc: 'Quét từ máy quét gắn USB' }]
       : []),
@@ -86,12 +86,20 @@
   const toneText = $derived(
     !device.online ? 'Mất kết nối' : tone === 'busy' ? 'Đang hoạt động' : tone === 'warn' ? 'Chưa cắm USB' : 'Sẵn sàng',
   );
+
+  function reloadPage(e: MouseEvent) {
+    e.preventDefault();
+    if (location.pathname !== '/' || location.hash) {
+      history.replaceState(null, '', '/');
+    }
+    location.reload();
+  }
 </script>
 
 <header class="sidebar" class:home aria-label="Điều hướng chính">
   <div class="nav-wrap">
     <div class="nav-glass">
-      <a class="brand" href="#/printer">
+      <a class="brand" href="/" onclick={reloadPage} title="Tải lại trang">
         <div class="mark" aria-hidden="true">
           <Printer size={18} strokeWidth={2.2} />
         </div>

@@ -11,9 +11,10 @@ ROOT = Path(__file__).resolve().parent.parent
 PROFILE_NAMES = {
     'hp': 'HP LaserJet P1006 ESP 32',
     'hp_p1008': 'HP LaserJet P1008 TEST ESP 32',
-    'canon': 'Canon LBP2900 ESP 32',
+    'canon': 'Canon LBP CAPT ESP 32',
     'pixma': 'Canon PIXMA USB ESP 32',
-    'standard': 'USB Printer PCL PS ESP 32',
+    'standard': 'USB Printer PCL5 PS ESP 32',
+    'thermal': 'Thermal TSPL ESC-POS ESP 32',
 }
 DEFAULT_MODELS = {
     'canon': 'lbp2900',
@@ -21,6 +22,7 @@ DEFAULT_MODELS = {
     'hp_p1008': 'p1008',
     'pixma': 'pixma',
     'standard': 'generic',
+    'thermal': 'tspl-escpos',
     'all': 'universal',
 }
 DEFAULT_BRANDS = {
@@ -29,6 +31,7 @@ DEFAULT_BRANDS = {
     'hp': 'hp',
     'hp_p1008': 'hp',
     'standard': 'standard',
+    'thermal': 'thermal',
     'all': 'all',
 }
 
@@ -112,9 +115,13 @@ def main():
     }
     (OUT / 'version.json').write_text(json.dumps(version_info, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 
-    for name in ['LICENSE', 'LICENSE.upstream-MIT', 'README.md', 'VALIDATION.md', 'BUILD_STATUS.md']:
+    for name in ['LICENSE', 'LICENSE.upstream-MIT', 'README.md']:
         if (ROOT / name).exists():
             shutil.copyfile(ROOT / name, OUT / name)
+    for stale in ['VALIDATION.md', 'BUILD_STATUS.md']:
+        p_stale = OUT / stale
+        if p_stale.exists():
+            p_stale.unlink()
 
     checksum_files = names + ['manifest.json', 'version.json']
     (OUT / 'SHA256SUMS').write_text(

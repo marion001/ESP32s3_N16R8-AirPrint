@@ -32,7 +32,7 @@ esp_err_t network_settings_reset(void) { network_config_t c={0}; return network_
 static const char page[]=
 "<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>AirPrint ESP · Địa chỉ IP</title>"
 "<style>*{box-sizing:border-box}html{color-scheme:dark}body{font:14.5px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI Variable','Segoe UI',Inter,Roboto,sans-serif;margin:0;min-height:100vh;background:radial-gradient(ellipse 70% 48% at 18% -6%,rgba(56,189,248,.16),transparent 60%),radial-gradient(ellipse 58% 44% at 88% 4%,rgba(129,140,248,.15),transparent 55%),#070b14;color:#f1f5f9}.bar{padding:14px 16px 4px}.bar-in{max-width:680px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;border-radius:16px;background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.18);backdrop-filter:blur(16px)}.brand{font:800 14px/1 inherit;background:linear-gradient(135deg,#38bdf8,#818cf8);-webkit-background-clip:text;color:transparent}.nav{display:flex;gap:6px;flex-wrap:wrap}.nav a{padding:6px 12px;border-radius:9px;background:rgba(30,41,59,.72);border:1px solid rgba(148,163,184,.16);color:#cbd5e1;text-decoration:none;font-size:12.5px;font-weight:600}.nav a:hover{border-color:rgba(56,189,248,.48);color:#fff}.wrap{max-width:680px;margin:0 auto;padding:22px 16px 36px}.badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.28);color:#38bdf8;font-size:11px;font-weight:700;letter-spacing:.06em}h1{font-size:28px;letter-spacing:-.03em;margin:10px 0 12px;background:linear-gradient(90deg,#fff,#bae6fd);-webkit-background-clip:text;color:transparent}p{color:#94a3b8;margin:8px 0 12px}.card{background:rgba(15,23,42,.74);border:1px solid rgba(148,163,184,.16);border-radius:18px;padding:22px;box-shadow:0 12px 34px -10px rgba(0,0,0,.55);backdrop-filter:blur(16px)}#current{font:700 14.5px/1.4 ui-monospace,Consolas,monospace;color:#7dd3fc;padding:11px 14px;border-radius:11px;background:rgba(2,6,23,.68);border:1px solid rgba(148,163,184,.14)}label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;margin:14px 0}select,button{font:inherit;min-height:44px;padding:10px 12px;width:100%;border:1px solid rgba(148,163,184,.26);border-radius:11px;background:rgba(2,6,23,.68);color:#f1f5f9;margin-top:6px;text-transform:none;letter-spacing:0}select:focus{outline:none;border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.18)}button{background:linear-gradient(135deg,#06b6d4,#6366f1);border-color:rgba(56,189,248,.35);color:#fff;font-weight:600;cursor:pointer;margin-top:12px;box-shadow:0 8px 24px -6px rgba(6,182,212,.5)}button:hover:not(:disabled){filter:brightness(1.08)}button:disabled{opacity:.42;cursor:wait;box-shadow:none}a{color:#38bdf8;font-weight:600}#status:empty{display:none}#status{margin-top:14px;padding:13px 15px;border-radius:12px;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:#bae6fd;font-weight:600}</style>"
-"<div class=bar><div class=bar-in><span class=brand>AIRPRINT ESP</span><nav class=nav><a href='/'>← Bàn in</a><a href='/setup'>Đổi Wi-Fi</a><a href='/update'>OTA</a><a href='/diagnostics'>Nhật ký</a></nav></div></div>\n"
+"<div class=bar><div class=bar-in><span class=brand>AIRPRINT ESP</span><nav class=nav><a href='/'>← Máy in</a><a href='/setup'>Đổi Wi-Fi</a><a href='/update'>OTA</a><a href='/diagnostics'>Nhật ký</a></nav></div></div>\n"
 "<div class=wrap><span class=badge>MẠNG NỘI BỘ · LAN IP</span><h1>Cấu hình địa chỉ IP</h1>\n"
 "<div class=card><p id=current>Đang đọc địa chỉ IP…</p>\n"
 "<form id=form>\n"
@@ -98,9 +98,17 @@ bool network_settings_http(airprint_http_t *h,const char *method,const char *pat
         if (strcmp(method,"GET")) { response(h,"405 Method Not Allowed","Chỉ hỗ trợ GET.",NULL); return true; }
         bool connected = wifi_connected();
         int rssi = connected ? wifi_rssi() : 0;
-        char body[80];
-        int n = snprintf(body,sizeof(body),"{\"connected\":%s,\"rssi\":%d}",connected ? "true" : "false",rssi);
-        airprint_http_send_ex(h,"200 OK","application/json","Cache-Control: no-store\r\n",body,n);
+        char ssid[36] = "";
+        if (connected) wifi_get_ssid(ssid, sizeof(ssid));
+        cJSON *j = cJSON_CreateObject();
+        if (!j) { airprint_http_send(h,"500 Internal Server Error","text/plain","No memory",9); return true; }
+        cJSON_AddBoolToObject(j, "connected", connected);
+        cJSON_AddNumberToObject(j, "rssi", rssi);
+        cJSON_AddStringToObject(j, "ssid", ssid);
+        char *s = cJSON_PrintUnformatted(j);
+        if (s) airprint_http_send_ex(h,"200 OK","application/json","Cache-Control: no-store\r\n",s,strlen(s));
+        else airprint_http_send(h,"500 Internal Server Error","text/plain","No memory",9);
+        free(s); cJSON_Delete(j);
         return true;
     }
     bool html=!strcmp(path,"/network");if(!html&&strcmp(path,"/api/network"))return false;

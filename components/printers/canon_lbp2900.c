@@ -16,6 +16,16 @@
 #endif
 
 extern const struct printer_ops_s *capt_lbp2900_ops(void);
+extern const struct printer_ops_s *capt_lbp3010_ops(void);
+extern const struct printer_ops_s *capt_lbp6000_ops(void);
+
+typedef struct {
+    const struct printer_ops_s *(*ops)(void);
+} capt_model_t;
+
+static const capt_model_t capt_model_lbp2900 = { .ops = capt_lbp2900_ops };
+static const capt_model_t capt_model_lbp3010 = { .ops = capt_lbp3010_ops };
+static const capt_model_t capt_model_lbp6000 = { .ops = capt_lbp6000_ops };
 #define BAND_LINES 70
 #define PAGE_CACHE_BANDS 160
 #define CAPT_BAND_QUEUE 16
@@ -342,7 +352,8 @@ static void *begin(const printer_driver_t *d, const printer_io_t *io, int dpi, i
     job_t *j = bulk_calloc(sizeof(*j));
     if (!j) return NULL;
     j->scale = 600 / dpi; j->driver = d; j->paper = paper; j->link.io = *io;
-    j->state.ops = capt_lbp2900_ops();
+    const capt_model_t *cm = (const capt_model_t *)d->model;
+    j->state.ops = (cm && cm->ops) ? cm->ops() : capt_lbp2900_ops();
     const printer_paper_t *p = &d->papers[paper];
     struct page_dims_s *m = &j->dims;
     m->paper_width = p->width * 600 / 2540;
@@ -618,13 +629,26 @@ static const printer_paper_t papers[] = {
     {"EnvMonarch", "na_monarch_3.875x7.5in", 9843, 19050},
     {"3x5", "na_index-3x5_3x5in", 7620, 12700}
 };
-const printer_driver_t canon_lbp2900_driver = {
-    .id="canon-lbp2900", .make_model="Canon LBP2900 (CAPT)",
-    .usb_mfg="Canon", .usb_mdl="LBP2900", .usb_vid=0x04a9, .usb_pid=0x2676,
-    .color=false, .scanner=false, .resolutions={300}, .nresolutions=1,
-    .papers=papers, .npapers=(int)(sizeof(papers) / sizeof(papers[0])), .margin_left=500, .margin_right=450, .margin_top=400, .margin_bottom=400,
-    .job_begin=begin, .page_begin=page_begin, .page_line=page_line,
-    .page_line_repeat=page_line_repeat, .page_end=page_end, .job_end=end,
-    .job_abort=abort_job,
-    .job_stats=stats, .test_page=test_page
-};
+#define CANON_CAPT_DRIVER(var, id_, name_, mdl_, pid_, model_ptr_) \
+    const printer_driver_t var = { \
+        .id = id_, .make_model = name_, \
+        .usb_mfg = "Canon", .usb_mdl = mdl_, .usb_vid = 0x04a9, .usb_pid = pid_, \
+        .color = false, .scanner = false, .resolutions = {300}, .nresolutions = 1, \
+        .papers = papers, .npapers = (int)(sizeof(papers) / sizeof(papers[0])), \
+        .margin_left = 500, .margin_right = 450, .margin_top = 400, .margin_bottom = 400, \
+        .model = model_ptr_, \
+        .job_begin = begin, .page_begin = page_begin, .page_line = page_line, \
+        .page_line_repeat = page_line_repeat, .page_end = page_end, .job_end = end, \
+        .job_abort = abort_job, .job_stats = stats, .test_page = test_page \
+    }
+
+CANON_CAPT_DRIVER(canon_lbp2900_driver, "canon-lbp2900", "Canon LBP2900 (CAPT)", "LBP2900", 0x2676, &capt_model_lbp2900);
+// Additional Canon CAPT laser models using upstream captdriver ops tables.
+// Experimental until validated on physical printers.
+CANON_CAPT_DRIVER(canon_lbp3000_driver, "canon-lbp3000", "Canon LBP3000 (CAPT)", "LBP3000", 0x266a, &capt_model_lbp2900);
+CANON_CAPT_DRIVER(canon_lbp3300_driver, "canon-lbp3300", "Canon LBP3300 (CAPT)", "LBP3300", 0x267e, &capt_model_lbp2900);
+CANON_CAPT_DRIVER(canon_lbp3010_driver, "canon-lbp3010", "Canon LBP3010 / 3018 / 3050 (CAPT)", "LBP3010/LBP3018/LBP3050", 0x26da, &capt_model_lbp3010);
+CANON_CAPT_DRIVER(canon_lbp3100_driver, "canon-lbp3100", "Canon LBP3100 / 3108 / 3150 (CAPT)", "LBP3100/LBP3108/LBP3150", 0x26db, &capt_model_lbp3010);
+CANON_CAPT_DRIVER(canon_lbp3310_driver, "canon-lbp3310", "Canon LBP3310 (CAPT)", "LBP3310", 0x26b9, &capt_model_lbp3010);
+CANON_CAPT_DRIVER(canon_lbp6000_driver, "canon-lbp6000", "Canon LBP6000 / 6018 (CAPT)", "LBP6000/LBP6018", 0x271a, &capt_model_lbp6000);
+CANON_CAPT_DRIVER(canon_lbp6020_driver, "canon-lbp6020", "Canon LBP6020 (CAPT)", "LBP6020", 0x2771, &capt_model_lbp6000);

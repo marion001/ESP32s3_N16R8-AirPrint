@@ -592,11 +592,13 @@ static void open_device(uint8_t addr)
     s_p.in_stopped = false;
     const printer_driver_t *driver = printer_driver_match(info.vid, info.pid, info.device_id);
     s_p.hp = driver && driver->usb_vid == info.vid && driver->usb_pid == info.pid &&
-        (!strcmp(driver->id, "hp-p1006") || !strcmp(driver->id, "hp-p1008"));
+        !strncmp(driver->id, "hp-", 3);
     s_p.hp_loaded = s_p.hp && strstr(info.device_id, "FWVER:") != NULL;
-    bool standard=driver && !strncmp(driver->id,"generic-",8);
-    s_p.lbp2900 = info.vid == 0x04a9 && info.pid == 0x2676;
-    s_p.capt = standard || s_p.lbp2900 || s_p.hp;
+    bool non_ivec = driver && (!strncmp(driver->id, "generic-", 8) ||
+        !strncmp(driver->id, "thermal-", 8) || !strncmp(driver->id, "epson-", 6));
+    s_p.lbp2900 = (info.vid == 0x04a9 && info.pid == 0x2676) ||
+        (driver && !strncmp(driver->id, "canon-lbp", 9));
+    s_p.capt = non_ivec || s_p.lbp2900 || s_p.hp;
     s_p.raw_len = 0;
     s_p.raw_error = false;
     s_p.raw_wanted = false;

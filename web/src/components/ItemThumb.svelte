@@ -53,7 +53,7 @@
   {#if url}
     <img src={url} alt="" />
   {:else if missing}
-    <span class="muted small">File deleted</span>
+    <span class="muted small">Tệp đã bị xóa</span>
   {:else if busy}
     <LoaderCircle class="spin" />
   {/if}

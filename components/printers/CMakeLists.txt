@@ -7,7 +7,9 @@ elseif(PRINTSERVER_PROFILE STREQUAL "pixma")
   idf_component_register(SRCS "printers.c" "canon_pixma.c" REQUIRES airprint canon_bjl heap)
 elseif(PRINTSERVER_PROFILE STREQUAL "standard")
   idf_component_register(SRCS "printers.c" "standard_mono.c" REQUIRES airprint heap)
+elseif(PRINTSERVER_PROFILE STREQUAL "thermal")
+  idf_component_register(SRCS "printers.c" "thermal_printer.c" REQUIRES airprint heap)
 else()
-  idf_component_register(SRCS "printers.c" "canon_pixma.c" "canon_lbp2900.c" "hp_p1006.c" "standard_mono.c"
+  idf_component_register(SRCS "printers.c" "canon_pixma.c" "canon_lbp2900.c" "hp_p1006.c" "standard_mono.c" "thermal_printer.c"
                          REQUIRES airprint canon_bjl capt xqx heap)
 endif()

@@ -547,6 +547,17 @@ int wifi_rssi(void) {
   return s_connected && esp_wifi_sta_get_rssi(&rssi) == ESP_OK ? rssi : 0;
 }
 
+bool wifi_get_ssid(char *buf, size_t n) {
+  if (!buf || !n)
+    return false;
+  buf[0] = 0;
+  wifi_ap_record_t ap;
+  if (!s_connected || esp_wifi_sta_get_ap_info(&ap) != ESP_OK)
+    return false;
+  snprintf(buf, n, "%.32s", (const char *)ap.ssid);
+  return buf[0] != 0;
+}
+
 bool wifi_get_network(char *mask, size_t m, char *gateway, size_t g) {
   esp_netif_ip_info_t ip;
   if (!s_netif || esp_netif_get_ip_info(s_netif, &ip) != ESP_OK)

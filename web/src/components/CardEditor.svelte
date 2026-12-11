@@ -51,7 +51,7 @@
   }
 
   async function fromFiles(side: 'front' | 'back') {
-    const [f] = await pickFiles(`Choose the ${side} of the card`, false);
+    const [f] = await pickFiles(`Chọn ảnh ${side === 'front' ? 'mặt trước' : 'mặt sau'} của thẻ`, false);
     if (f) set(side, await autoRef(f));
   }
 
@@ -60,10 +60,10 @@
     try {
       const sid = await startKept('card', 300);
       const f = await whenSaved(sid);
-      if (!f) throw new Error(device.scan?.error || 'the scan did not finish');
+      if (!f) throw new Error(device.scan?.error || 'Quá trình quét chưa hoàn tất');
       set(side, await autoRef(f));
     } catch (e) {
-      toast(`Scan failed: ${(e as Error).message}`, 'error');
+      toast(`Quét thất bại: ${(e as Error).message}`, 'error');
     } finally {
       scanning = '';
     }
@@ -75,40 +75,46 @@
 </script>
 
 {#if card}
-  <Modal title="ID card copy" {onclose} wide>
+  <Modal title="Ghép 2 mặt thẻ CCCD / CMND" {onclose} wide>
     <div class="layout">
       <div class="sides">
         <p class="muted small">
-          Both sides of a card on one sheet, at the card's real size. Put the card in the corner of the glass by the
-          arrow and scan the front, then turn it over and scan the back. Or use pictures from Files.
+          {#if device.scan?.scanner}
+            Ghép cả 2 mặt thẻ lên 1 trang theo đúng kích thước thật (85.6 × 54 mm). Quét lần lượt mặt trước và mặt sau, hoặc chọn ảnh từ Kho tệp.
+          {:else}
+            Ghép cả 2 mặt thẻ lên 1 trang theo đúng kích thước thật (85.6 × 54 mm). Chọn ảnh mặt trước và mặt sau từ Kho tệp.
+          {/if}
         </p>
         {#each ['front', 'back'] as const as side}
           {@const ref = card[side]}
+          {@const sideName = side === 'front' ? 'Mặt trước' : 'Mặt sau'}
           <div class="side card">
             <div class="row">
-              <h3 class="grow">{side === 'front' ? 'Front' : 'Back'}</h3>
+              <h3 class="grow">{sideName}</h3>
               {#if ref}
-                <button class="icon-btn" onclick={() => (editing = side)} aria-label="Adjust the crop" title="Adjust"><Crop size={18} /></button>
-                <button class="icon-btn" onclick={() => set(side, null)} aria-label="Remove" title="Remove"><X size={18} /></button>
+                <button class="icon-btn" onclick={() => (editing = side)} aria-label="Chỉnh khung cắt" title="Chỉnh khung cắt"><Crop size={18} /></button>
+                <button class="icon-btn" onclick={() => set(side, null)} aria-label="Xóa" title="Xóa"><X size={18} /></button>
               {/if}
             </div>
             <div class="slot" style:aspect-ratio={aspect}>
               {#if scanning === side}
-                <div class="center muted"><LoaderCircle class="spin" /> Scanning…</div>
+                <div class="center muted"><LoaderCircle class="spin" /> Đang quét…</div>
               {:else if ref}
                 <ItemThumb item={{ id: `${id}-${side}`, kind: 'page', ref }} max={300} />
               {:else}
-                <div class="center muted small">Not set yet</div>
+                <div class="center muted small">Chưa chọn ảnh</div>
               {/if}
             </div>
             <div class="row wrap">
-              <button
-                class="btn primary"
-                onclick={() => scan(side)}
-                disabled={!!scanning || !device.scan?.scanner || device.scan?.state === 'scanning'}
-                ><ScanLine size={17} /> Scan {side}</button
-              >
-              <button class="btn" onclick={() => fromFiles(side)} disabled={!!scanning}><FolderOpen size={17} /> From Files</button>
+              {#if device.scan?.scanner}
+                <button
+                  class="btn primary"
+                  onclick={() => scan(side)}
+                  disabled={!!scanning || device.scan?.state === 'scanning'}
+                  ><ScanLine size={17} /> Quét {side === 'front' ? 'mặt trước' : 'mặt sau'}</button
+                >
+              {/if}
+              <button class="btn" class:primary={!device.scan?.scanner} onclick={() => fromFiles(side)} disabled={!!scanning}><FolderOpen size={17} /> Chọn từ Kho tệp</button>
             </div>
           </div>
         {/each}
@@ -116,12 +122,12 @@
       <div class="sheet">
         <div class="page"><ItemThumb item={card} max={420} /></div>
         <button class="btn ghost" onclick={turn}>
-          {#if card.vertical}<RectangleHorizontal size={17} /> Landscape card{:else}<RectangleVertical size={17} /> Portrait card{/if}
+          {#if card.vertical}<RectangleHorizontal size={17} /> Thẻ nằm ngang{:else}<RectangleVertical size={17} /> Thẻ nằm dọc{/if}
         </button>
       </div>
     </div>
     {#snippet footer()}
-      <button class="btn primary" onclick={onclose}>Done</button>
+      <button class="btn primary" onclick={onclose}>Xong</button>
     {/snippet}
   </Modal>
 
@@ -130,7 +136,7 @@
     <CropEditor
       ref={card[side]!}
       {aspect}
-      title={`Adjust the ${side}`}
+      title={`Chỉnh khung ${side === 'front' ? 'mặt trước' : 'mặt sau'}`}
       onsave={(r) => set(side, r)}
       onclose={() => (editing = '')}
     />

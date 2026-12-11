@@ -14,12 +14,25 @@ export type PaperId =
   | 'env_c5'
   | 'env_10'
   | 'env_monarch'
-  | 'index_3x5';
+  | 'index_3x5'
+  | 'label_100x150'
+  | 'label_100x100'
+  | 'label_75x100'
+  | 'label_80x80'
+  | 'label_50x30'
+  | 'label_62x100'
+  | 'label_62x150'
+  | 'label_62x29'
+  | 'label_38x90'
+  | 'roll_80x200'
+  | 'roll_80x100'
+  | 'roll_58x200'
+  | 'roll_58x100';
 
 export type Fit = 'fit' | 'fill' | 'actual';
 export type Orientation = 'auto' | 'portrait' | 'landscape';
 export type Rotation = 0 | 90 | 180 | 270; // clockwise
-export type PaperGroup = 'standard' | 'envelope';
+export type PaperGroup = 'standard' | 'envelope' | 'thermal';
 
 export interface PaperSpec {
   name: string;
@@ -146,6 +159,19 @@ export const PAPERS: Record<PaperId, PaperSpec> = {
     'envelope',
     'Thẻ 3×5 inch (76 × 127 mm): nạp cạnh ngắn qua khe nạp tay, cần thử thực tế.',
   ),
+  label_100x150: mmPaper('Tem 100×150', 'oe_4x6_4x6in', 100, 150, 'thermal', 'Tem vận đơn A6 Shopee / TikTok / GHN / GHTK (TSPL 203 dpi).'),
+  label_100x100: mmPaper('Tem 100×100', 'om_100x100_100x100mm', 100, 100, 'thermal'),
+  label_75x100: mmPaper('Tem 75×100', 'om_75x100_75x100mm', 75, 100, 'thermal'),
+  label_80x80: mmPaper('Tem 80×80', 'om_80x80_80x80mm', 80, 80, 'thermal'),
+  label_50x30: mmPaper('Tem 50×30', 'om_50x30_50x30mm', 50, 30, 'thermal'),
+  label_62x100: mmPaper('Cuộn 62×100', 'om_62x100_62x100mm', 62, 100, 'thermal', 'Cuộn liên tục Brother QL DK-22205 62 mm (cắt 100 mm, 300 dpi).'),
+  label_62x150: mmPaper('Cuộn 62×150', 'om_62x150_62x150mm', 62, 150, 'thermal', 'Cuộn liên tục Brother QL DK-22205 62 mm (cắt 150 mm, 300 dpi).'),
+  label_62x29: mmPaper('Tem 62×29', 'om_62x29_62x29mm', 62, 29, 'thermal', 'Tem địa chỉ Brother QL 62 × 29 mm.'),
+  label_38x90: mmPaper('Tem 38×90', 'om_38x90_38x90mm', 38, 90, 'thermal', 'Tem địa chỉ lớn Brother QL 38 × 90 mm.'),
+  roll_80x200: mmPaper('Hóa đơn 80mm', 'om_80x200_80x200mm', 72, 200, 'thermal', 'Khổ giấy nhiệt K80 (576 chấm @ 203 dpi), tự cắt bỏ phần trắng thừa.'),
+  roll_80x100: mmPaper('Hóa đơn 80 ngắn', 'om_80x100_80x100mm', 72, 100, 'thermal'),
+  roll_58x200: mmPaper('Hóa đơn 58mm', 'om_58x200_58x200mm', 48, 200, 'thermal', 'Khổ giấy nhiệt K58 (384 chấm @ 203 dpi), tự cắt bỏ phần trắng thừa.'),
+  roll_58x100: mmPaper('Hóa đơn 58 ngắn', 'om_58x100_58x100mm', 48, 100, 'thermal'),
 };
 
 // LBP2900 non-printable margins: left 5 mm, right 4.5 mm, top/bottom 4 mm.

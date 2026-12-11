@@ -34,6 +34,8 @@ static const printer_driver_t *configured_driver(void)
         const char *id="canon-mg2500";
 #elif defined(PRINTSERVER_PROFILE_STANDARD)
         const char *id="generic-pcl5";
+#elif defined(PRINTSERVER_PROFILE_THERMAL)
+        const char *id="thermal-tspl";
 #else
         const char *id=CONFIG_PRINTER_DRIVER;
 #endif

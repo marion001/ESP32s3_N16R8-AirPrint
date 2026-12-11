@@ -833,6 +833,11 @@ static void resolutions(ipp_out_t *o, const char *name)
         ipp_out_res(o, i ? NULL : name, d->resolutions[i], d->resolutions[i]);
 }
 
+static bool is_canon_capt(const printer_driver_t *d)
+{
+    return d && d->id && strncmp(d->id, "canon-lbp", 9) == 0;
+}
+
 static void get_status(airprint_status_t *st)
 {
     memset(st, 0, sizeof(*st));
@@ -844,7 +849,7 @@ static void get_status(airprint_status_t *st)
         if (st->nreasons < (int)(sizeof(st->reasons) / sizeof(st->reasons[0])))
             st->reasons[st->nreasons++] = "media-empty-error";
         snprintf(st->message, sizeof(st->message), "Hết giấy. Nạp thêm giấy rồi bấm nút giấy trên Canon.");
-    } else if (st->connected && !strcmp(s_cfg->driver->id, "canon-lbp2900") &&
+    } else if (st->connected && is_canon_capt(s_cfg->driver) &&
                atomic_load(&s_capt_restart_required)) {
         if (st->nreasons < (int)(sizeof(st->reasons) / sizeof(st->reasons[0])))
             st->reasons[st->nreasons++] = "other-error";
@@ -855,7 +860,7 @@ static void get_status(airprint_status_t *st)
 // printer-state from the job table and the printer
 static bool queue_enabled(void)
 {
-    return !strcmp(s_cfg->driver->id, "canon-lbp2900");
+    return is_canon_capt(s_cfg->driver);
 }
 
 static int job_limit(void)
@@ -1462,7 +1467,7 @@ static bool accepts_raster_dpi(const printer_driver_t *d, int dpi)
     if (hp_raster_300dpi(d))
         return dpi > 0 && dpi <= 10000;
     return printer_driver_has_dpi(d, dpi) ||
-           (strcmp(d->id, "canon-lbp2900") == 0 && dpi == 600);
+           (is_canon_capt(d) && dpi == 600);
 }
 
 static int pipe_page_begin(void *user, const raster_page_t *pg)
@@ -1484,7 +1489,7 @@ static int pipe_page_begin(void *user, const raster_page_t *pg)
     }
     bool hp_300dpi = hp_raster_300dpi(d);
     bool downsample = pg->dpi == 600 &&
-                      (hp_300dpi || (!p->job->web_print && !strcmp(d->id, "canon-lbp2900")));
+                      (hp_300dpi || (!p->job->web_print && is_canon_capt(d)));
     int dpi = hp_300dpi || downsample ? 300 : pg->dpi;
     if (!p->drv_job) {
         int paper = printer_driver_paper_for_size(d, pg->width, pg->height, pg->dpi);

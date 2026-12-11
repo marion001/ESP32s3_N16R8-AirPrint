@@ -10,6 +10,7 @@ sdkconfig.hp
 sdkconfig.hp_p1008
 sdkconfig.pixma
 sdkconfig.standard
+sdkconfig.thermal
 sdkconfig.qemu
 sdkconfig.old
 
@@ -50,9 +51,6 @@ __pycache__/
 host/capt_host
 
 host/improv_host
-installer/node_modules/
-installer/dist/
-installer/public/firmware/
 
 host/hp_host
 
@@ -60,7 +58,6 @@ host/memory_host
 host/standard_host
 
 host/network_config_host
-installer/offline-dist/
 release/
 
 host/hp_bootstrap_host
@@ -76,8 +73,3 @@ src/hp_p1006_blob.c
 /host/hp_p1008_host
 
 /host/hp_p1006_profile_host
-
-/installer/wrangler.json
-/installer/.wrangler/
-
-/installer/public/software/

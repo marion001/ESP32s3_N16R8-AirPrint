@@ -4,6 +4,7 @@
   import { wifiSignal } from '../lib/wifi-signal';
   let connected = $state<boolean | null>(null);
   let rssi = $state<unknown>(null);
+  let ssid = $state('');
   let failed = $state(false);
   const signal = $derived(wifiSignal(connected, rssi));
   const printing = $derived(device.printer?.state === 'processing');
@@ -27,12 +28,14 @@
           if (!stopped) {
             connected = typeof data.connected === 'boolean' ? data.connected : null;
             rssi = data.rssi;
+            ssid = typeof data.ssid === 'string' ? data.ssid : '';
             failed = false;
           }
         } catch {
           if (!stopped) {
             connected = null;
             rssi = null;
+            ssid = '';
             failed = true;
           }
         } finally {
@@ -68,7 +71,10 @@
       {/each}
     </span>
     <div class="grow">
-      <div class="lbl">{signal.label}</div>
+      <div class="lbl-row">
+        <span class="lbl">{signal.label}</span>
+        {#if ssid}<span class="ssid ellipsis" title={ssid}>{ssid}</span>{/if}
+      </div>
       <div class="sub mono">
         {#if signal.rssi !== null}{signal.rssi} dBm · {signal.bars}/4 vạch{:else if failed}Đang thử đọc lại…{:else}Đang đo sóng…{/if}
       </div>
@@ -122,11 +128,27 @@
     background: linear-gradient(180deg, #34d399, #06b6d4);
     box-shadow: 0 0 8px rgba(52, 211, 153, 0.4);
   }
+  .lbl-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
   .lbl {
     font-weight: 700;
     font-size: 0.94rem;
     color: var(--ok);
     line-height: 1.2;
+  }
+  .ssid {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    max-width: 100%;
   }
   .sub {
     font-size: 0.78rem;

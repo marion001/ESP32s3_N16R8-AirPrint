@@ -48,7 +48,7 @@
 <Modal {title} onclose={() => finish([])} wide>
   <div class="pick">
     {#if !files.list.length}
-      <p class="muted empty">No files yet: upload one.</p>
+      <p class="muted empty">Chưa có tệp nào: hãy tải tệp lên.</p>
     {/if}
     <ul>
       {#each files.list as f (f.id)}
@@ -64,14 +64,14 @@
   </div>
   <input bind:this={input} type="file" accept="application/pdf,image/*" multiple={multi} hidden onchange={upload} />
   {#snippet footer()}
-    <button class="btn" onclick={() => input.click()}><Upload size={17} /> Upload</button>
+    <button class="btn" onclick={() => input.click()}><Upload size={17} /> Tải lên</button>
     <span class="grow"></span>
     {#if multi}
       <button
         class="btn primary"
         disabled={!chosen.length}
         onclick={() => finish(chosen.map((id) => files.list.find((f) => f.id === id)).filter((f): f is StoredFile => !!f))}
-        >Add {chosen.length || ''}</button
+        >Thêm {chosen.length || ''}</button
       >
     {/if}
   {/snippet}

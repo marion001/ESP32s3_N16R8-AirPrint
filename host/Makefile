@@ -6,7 +6,7 @@ BJL = ../components/canon_bjl/canon_bjl.c ../components/canon_bjl/testpage.c ../
 AIRPRINT = ../components/airprint/airprint.c ../components/airprint/ipp.c ../components/airprint/raster.c \
            ../components/airprint/events.c ../components/airprint/printer_driver.c
 CAPT = $(wildcard ../components/capt/vendor/*.c) ../components/capt/capt_transport.c
-PRINTERS = ../components/printers/standard_mono.c ../components/printers/printers.c ../components/printers/canon_pixma.c ../components/printers/canon_lbp2900.c $(CAPT) ../components/printers/hp_p1006.c ../components/xqx/vendor/jbig.c ../components/xqx/vendor/jbig_ar.c
+PRINTERS = ../components/printers/standard_mono.c ../components/printers/thermal_printer.c ../components/printers/printers.c ../components/printers/canon_pixma.c ../components/printers/canon_lbp2900.c $(CAPT) ../components/printers/hp_p1006.c ../components/xqx/vendor/jbig.c ../components/xqx/vendor/jbig_ar.c
 WEBUI = ../components/webui/webui.c ../components/webui/web_assets.c
 SCAN_CORE = ../components/scanner/pixma_scan.c ../components/scanner/jpeg_enc.c ../components/scanner/fake_scanner.c
 SCANNER = $(SCAN_CORE) ../components/scanner/shared_buf.c ../components/scanner/scan_service.c

@@ -8,7 +8,7 @@
   "flash_freq": "80m",
   "profile": "canon",
   "model": "lbp2900",
-  "name": "Canon LBP2900 ESP 32",
+  "name": "Canon LBP CAPT ESP 32",
   "files": {
     "0x0": "bootloader.bin",
     "0x8000": "partitions.bin",

@@ -54,11 +54,11 @@
 
   async function toWork() {
     const n = await addFilesToWork([file]);
-    toast(`${n} page${n === 1 ? '' : 's'} added to Process`, 'ok', [{ label: 'Open', run: () => go('process') }]);
+    toast(`Đã thêm ${n} trang vào Biên tập trang`, 'ok', [{ label: 'Mở', run: () => go('process') }]);
   }
 
   async function del() {
-    if (!confirm(`Delete "${file.name}" from this browser?`)) return;
+    if (!confirm(`Xóa "${file.name}" khỏi trình duyệt này?`)) return;
     await removeFile(file.id);
     onclose();
   }
@@ -78,10 +78,10 @@
     <span class="grow small muted">
       {formatSize(file.size)}{file.dpi ? ` · ${file.dpi} dpi` : ''}{file.width && !isPdf ? ` · ${file.width} × ${file.height} px` : ''}
     </span>
-    <button class="btn ghost danger" onclick={del} aria-label="Delete"><Trash2 size={17} /></button>
-    <button class="btn" onclick={toWork}><Layers size={17} /> Process</button>
-    <button class="btn" onclick={() => download(file.blob, file.name)}><Download size={17} /> Download</button>
-    <button class="btn primary" onclick={print}><Printer size={17} /> Print</button>
+    <button class="btn ghost danger" onclick={del} aria-label="Xóa" title="Xóa"><Trash2 size={17} /></button>
+    <button class="btn" onclick={toWork}><Layers size={17} /> Biên tập</button>
+    <button class="btn" onclick={() => download(file.blob, file.name)}><Download size={17} /> Tải về</button>
+    <button class="btn primary" onclick={print}><Printer size={17} /> In</button>
   {/snippet}
 </Modal>
 

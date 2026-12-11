@@ -192,7 +192,7 @@ static const char page[] =
     "border:1px solid rgba(148,163,184,.16);font-weight:600;color:#e2e8f0;"
     "cursor:pointer}</style>"
     "<div class=bar><div class=bar-in><span class=brand>AIRPRINT ESP</span>"
-    "<nav class=nav><a href='/'>← Bàn in</a><a href='/setup'>Wi-Fi</a><a "
+    "<nav class=nav><a href='/'>← Máy in</a><a href='/setup'>Wi-Fi</a><a "
     "href='/network'>Địa chỉ IP</a><a href='/diagnostics'>Nhật ký</a></nav>"
     "</div></div><div class=wrap><span class=badge>GITHUB OTA · TỰ ĐỘNG CẬP "
     "NHẬT</span><h1>Cập nhật firmware qua Wi-Fi</h1>"

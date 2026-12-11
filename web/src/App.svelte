@@ -22,7 +22,7 @@
   const ROUTES = ['printer', 'scanner', 'files', 'process'] as const;
   type Route = (typeof ROUTES)[number];
   const TITLES: Record<Route, string> = {
-    printer: 'Bàn in',
+    printer: 'Máy in',
     scanner: 'Quét tài liệu',
     files: 'Kho tệp',
     process: 'Biên tập trang',
@@ -174,7 +174,12 @@
   });
 
   $effect(() => {
-    document.title = current ? `${TITLES[current]} · AirPrint ESP` : 'AirPrint ESP · Cyber Print Console';
+    const devName = device.printer?.name?.trim();
+    if (devName) {
+      document.title = current && current !== 'printer' ? `${devName} · ${TITLES[current]}` : `${devName} · AirPrint ESP`;
+    } else {
+      document.title = current ? `${TITLES[current]} · AirPrint ESP` : 'AirPrint ESP';
+    }
   });
 </script>
 

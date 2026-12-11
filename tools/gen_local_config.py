@@ -67,7 +67,7 @@ def main():
     example_values = parse(EXAMPLE_FILE) if os.path.exists(EXAMPLE_FILE) else {}
     values = dict(example_values)
     values.update(parse(LOCAL_FILE))
-    if values.get("FIRMWARE_UPDATE_BASE_URL") == "https://airprint-esp.pages.dev/" and example_values.get("FIRMWARE_UPDATE_BASE_URL"):
+    if values.get("FIRMWARE_UPDATE_BASE_URL", "").endswith(".pages.dev/") and example_values.get("FIRMWARE_UPDATE_BASE_URL"):
         values["FIRMWARE_UPDATE_BASE_URL"] = example_values["FIRMWARE_UPDATE_BASE_URL"]
 
     try:
@@ -83,6 +83,9 @@ def main():
     if profile in ("pixma","standard"):
         values["PRINTER_NAME"]="Canon PIXMA USB ESP 32" if profile=="pixma" else "USB Printer PCL PS ESP 32"
         values["HOSTNAME"]="canon-pixma-esp32" if profile=="pixma" else "usb-pcl-ps-esp32"
+    if profile == "thermal":
+        values["PRINTER_NAME"] = "Thermal TSPL ESC-POS ESP 32"
+        values["HOSTNAME"] = "thermal-printer-esp32"
     if os.environ.get("FIRMWARE_UPDATE_BASE_URL"):
         values["FIRMWARE_UPDATE_BASE_URL"]=os.environ["FIRMWARE_UPDATE_BASE_URL"]
     update_base=values.get("FIRMWARE_UPDATE_BASE_URL", "")

@@ -26,6 +26,10 @@
 #define APP_PROFILE "standard"
 #define APP_MODEL "generic"
 #define APP_OTA_PATH "firmware/standard/generic/"
+#elif defined(PRINTSERVER_PROFILE_THERMAL)
+#define APP_PROFILE "thermal"
+#define APP_MODEL "tspl-escpos"
+#define APP_OTA_PATH "firmware/thermal/tspl-escpos/"
 #else
 #define APP_PROFILE "all"
 #define APP_MODEL "universal"

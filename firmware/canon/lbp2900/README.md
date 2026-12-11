@@ -30,7 +30,7 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 - **Đặt tên riêng cho máy in ngay trên Web UI (`Đổi tên`):** lưu vĩnh viễn vào phân vùng NVS và lập tức cập nhật lên **AirPrint / mDNS / IPP** trong mạng LAN mà không cần khởi động lại — dễ dàng phân biệt khi dùng nhiều máy in cùng mạng.
 
 ### 2. Tính năng in ấn nâng cao ngay trên trình duyệt
-- **Kéo thả tệp (Drag & Drop)** PDF hoặc ảnh trực tiếp lên Bàn in để mở ngay xem trước.
+- **Kéo thả tệp (Drag & Drop)** PDF hoặc ảnh trực tiếp lên Máy in để mở ngay xem trước.
 - **In trang thử không dây (`In trang thử`):** tự tạo trang hiệu chuẩn tiếng Việt (khung canh lề, thang 8 mức xám, cỡ chữ 7–18 pt) và gửi thẳng tới máy in mà không cần bấm nút BOOT.
 - **In 2 mặt thủ công tiện lợi:** lọc **Tất cả / Trang lẻ / Trang chẵn** kết hợp tùy chọn **Đảo ngược thứ tự** (in mặt lẻ → lật xấp giấy → in mặt chẵn đảo ngược).
 - **Ghép nhiều trang trên 1 tờ (N-up):** `1 trang/tờ`, `2 trang/tờ`, `4 trang/tờ` kèm tùy chọn **Kẻ khung viền** xem trước trực tiếp.
@@ -59,17 +59,44 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 
 ## Danh sách máy in được hỗ trợ
 
-Mỗi dòng máy sử dụng một profile firmware riêng (hoặc profile `esp32s3` gộp chung khi phát triển).
+Dự án hiện tích hợp **51 driver** (bao phủ hơn **100 dòng máy in USB**) chia thành **6 profile firmware** riêng biệt (`canon`, `hp`, `hp_p1008`, `pixma`, `standard`, `thermal`) hoặc gộp chung trong profile `esp32s3` khi phát triển.
 
-### 1. Máy in Laser đơn sắc (chuyên biệt)
+| Profile (`pio run -e ...`) | Nhóm máy in | Số driver | Giao thức chính |
+|---|---|---:|---|
+| **`canon`** *(mặc định phát hành)* | Canon Laser Shot / i-SENSYS CAPT | **8** *(14 mã)* | CAPT / Hi-SCoA (13 khổ giấy) |
+| **`hp`** / **`hp_p1008`** | HP LaserJet XQX (P1005–P1505, M1005, M1120) | **7** | XQX / JBIG1 (nạp `.dl` qua `/hp-firmware`) |
+| **`pixma`** | Canon PIXMA phun màu & đa năng (in + scan) | **23** | BJL / BJRaster3 + PIXMA Scanner / eSCL |
+| **`standard`** | Máy in văn phòng đa hãng & máy in kim hóa đơn | **5** | PCL 5/5e/5c, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster (`RaS2`), Epson ESC/P 24-pin |
+| **`thermal`** | Máy in tem nhãn vận đơn, công nghiệp & bill nhiệt | **8** | TSPL/TSPL2, Zebra ZPL II, EPL2, CPCL, Godex EZPL, Brother QL, ESC/POS 80 mm & 58 mm |
 
-| Model máy in | USB VID:PID | Giao thức | Profile (`-e`) | Thư mục OTA Git | Khổ giấy & khả năng | Trạng thái |
-|---|---|---|---|---|---|---|
-| **Canon LBP2900** | `04a9:2676` | CAPT / Hi-SCoA | `canon` (`airprint_canon`) | `firmware/canon/lbp2900/` | 13 khổ giấy · 300/600 dpi đen trắng, 1 mặt · Không scan | Trọng tâm dự án *(các tối ưu & khổ giấy mới cần thử máy thật)* |
-| **HP LaserJet P1006** | `03f0:3e17` | XQX / JBIG (nhúng sẵn HPDL) | `hp` (`airprint_hp`) | `firmware/hp/p1006/` | A4, Letter, A5, A6 · đen trắng, 1 mặt | Hỗ trợ đầy đủ *(A5/A6 cần thử máy thật)* |
-| **HP LaserJet P1008** | `03f0:4917` | XQX / JBIG (nhúng sẵn HPDL) | `hp_p1008` (`airprint_hp_p1008`) | `firmware/hp/p1008/` | A4, Letter, A5 · đen trắng, 1 mặt | Thử nghiệm *(cần xác nhận máy thật)* |
+### 1. Máy in Laser đơn sắc Canon CAPT (`pio run -e canon` — 8 driver / 14 mã máy, 13 khổ giấy)
 
-### 2. Máy in Canon PIXMA USB (23 dòng — profile `pixma` / `airprint_pixma`)
+| Driver ID | Model máy in | USB VID:PID | Engine CAPT | Thư mục OTA Git | Trạng thái |
+|---|---|---|---|---|---|
+| `canon-lbp2900` | **Canon LBP2900 / LBP2900B** | `04a9:2676` | `lbp2900_ops` | `firmware/canon/lbp2900/` | Trọng tâm *(đã nhận USB thật `04a9:2676`; các khổ mới cần thử giấy thật)* |
+| `canon-lbp3000` | **Canon LBP3000** | `04a9:266a` | `lbp2900_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp3300` | **Canon LBP3300** | `04a9:267e` | `lbp2900_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp3010` | **Canon LBP3010 / LBP3018 / LBP3050** | `04a9:26da` | `lbp3010_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp3100` | **Canon LBP3100 / LBP3108 / LBP3150** | `04a9:26db` | `lbp3010_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp3310` | **Canon LBP3310** | `04a9:26b9` | `lbp3010_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp6000` | **Canon LBP6000 / LBP6018** | `04a9:271a` | `lbp6000_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `canon-lbp6020` | **Canon LBP6020 / LBP6020B** | `04a9:2771` | `lbp6000_ops` | `firmware/canon/lbp2900/` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+
+### 2. Máy in Laser đơn sắc HP XQX (`pio run -e hp` hoặc `hp_p1008` — 7 mã máy)
+
+Hỗ trợ khổ giấy **A4, Letter, A5, A6** (600 dpi đen trắng, 1 mặt, nén JBIG1). Các dòng máy này cần nạp file firmware `.dl` tương ứng qua trang `/hp-firmware` (riêng `P1006` có thể nhúng sẵn `sihpP1006.dl`):
+
+| Driver ID | Model máy in | USB VID:PID | File `.dl` cần nạp | Profile (`-e`) | Trạng thái |
+|---|---|---|---|---|---|
+| `hp-p1006` | **HP LaserJet P1006** | `03f0:3e17` | `sihpP1006.dl` *(nhúng sẵn)* | `hp` | Hỗ trợ đầy đủ *(A5/A6 cần thử giấy thật)* |
+| `hp-p1005` | **HP LaserJet P1005** | `03f0:3d17` | `sihpP1005.dl` | `hp` | Mới tích hợp *(thử nghiệm)* |
+| `hp-p1007` | **HP LaserJet P1007** | `03f0:4817` | `sihpP1007.dl` | `hp` | Mới tích hợp *(thử nghiệm)* |
+| `hp-p1008` | **HP LaserJet P1008** | `03f0:4917` | `sihpP1008.dl` | `hp` / `hp_p1008` | Thử nghiệm *(cần xác nhận máy thật)* |
+| `hp-p1505` | **HP LaserJet P1505 / P1505n** | `03f0:3f17` | `sihpP1505.dl` | `hp` | Mới tích hợp *(thử nghiệm)* |
+| `hp-m1005` | **HP LaserJet M1005 MFP** | `03f0:3b17` | `sihpM1005.dl` | `hp` | Mới tích hợp *(thử nghiệm)* |
+| `hp-m1120` | **HP LaserJet M1120 / M1120n MFP** | `03f0:5617` | `sihpM1120.dl` | `hp` | Mới tích hợp *(thử nghiệm)* |
+
+### 3. Máy in phun màu Canon PIXMA USB (`pio run -e pixma` — 23 dòng)
 
 Driver BJL / BJRaster3 hỗ trợ in màu/đen trắng (300 & 600 dpi, A4 / Letter); các model đa năng hỗ trợ thêm quét eSCL / Web Scan:
 
@@ -81,14 +108,37 @@ Driver BJL / BJRaster3 hỗ trợ in màu/đen trắng (300 & 600 dpi, A4 / Lett
 | **E / TS series** | `E460`, `E470`, `E3100`, `TS3100` | `1788`, `180c`, `1828`, `1827` | Có |
 | **Chỉ in (không scan)** | `iP2700`, `iP2800`, `P200` | Khớp theo tên IEEE 1284 `MDL` | Không |
 
-### 3. Máy in USB chuẩn PCL5 / PostScript (profile `standard` / `airprint_standard`)
+### 4. Máy in văn phòng chuẩn & máy in kim hóa đơn (`pio run -e standard` — 5 giao thức)
 
-- Tự động nhận máy in USB khai báo trong IEEE 1284 `CMD:` các tập lệnh **`PCL`, `PCL5`, `PCL5E`, `PCL5C`** hoặc **`POSTSCRIPT`, `POSTSCRIPT2`, `POSTSCRIPT3`, `PS`** (ví dụ HP LaserJet 1320, P2015, P2055 — đen trắng, 1 mặt, A4 / Letter).
+Tất cả hỗ trợ **7 khổ giấy**: `A4`, `Letter`, `Legal`, `B5 (JIS)`, `Executive`, `A5`, `A6` (đen trắng, 1 mặt):
 
-### 4. Các dòng máy CHƯA hỗ trợ
+| Driver ID | Giao thức / chuẩn tự nhận diện (`CMD:` / `MDL:`) | Dòng máy tương thích tiêu biểu |
+|---|---|---|
+| `generic-pcl5` | **PCL 5 / PCL 5e / PCL 5c** (300/600 dpi) | HP LaserJet (`1320`, `P2015`, `P2055`, `M401`, `M402`, `M404`...), Brother, Canon, Ricoh, Lexmark, Xerox, Oki, Samsung, Pantum có PCL5 |
+| `generic-postscript` | **PostScript Level 2 / BR-Script / KPDL** (300/600 dpi) | Brother doanh nghiệp (`BR-SCRIPT`: `HL-L5000D/5100DN/5200DW`, `MFC-L5900`), Kyocera (`KPDL`: `ECOSYS P2040/P2235`, `FS-1040/1370`), HP/Xerox/Ricoh PS |
+| `generic-pcl3` | **PCL 3 / PCL 4** (300 dpi) | HP DeskJet / OfficeJet / Photosmart / LaserJet `III, 4, 5, 6, 1100, 1200, 1300, 2100, 2200` (`CMD:PCL3/PCL4`) |
+| `generic-pwg` | **IEEE PWG-Raster (`RaS2`) Driverless** (300/600 dpi) | Máy in USB đời mới khai báo `CMD:PWG`, `PWG-Raster`, `URF` (HP, Canon, Epson, Brother, Pantum, Ricoh, Lexmark, Xerox) |
+| `epson-escp24` | **Epson ESC/P 24-pin** (180×180 dpi, `ESC * 39`) | Máy in kim hóa đơn **Epson `LQ-310`, `LQ-300+II`, `LQ-300`, `LQ-350`, `LQ-590`, `LQ-630`, `LQ-680`, `LQ-2190`**, Oki Microline chế độ ESC/P |
+
+### 5. Máy in nhiệt tem vận đơn, công nghiệp & hóa đơn USB (`pio run -e thermal` — 8 giao thức)
+
+| Driver ID | Giao thức & độ phân giải | Dòng máy tương thích tiêu biểu | Khổ giấy / tem |
+|---|---|---|---|
+| `thermal-tspl` | **TSPL / TSPL2** (203 dpi, `BITMAP`) | **Xprinter** `XP-420B/470B/490B/350B/365B/DT425B`, **Gprinter** `GP-1324D/1924D`, **HPRT** `N41/D45`, **TSC** `TTP-244/TE200/TE244/DA210`, **Rongta** `RP400/410/420`, Birch, Gainscha | `100×150` (A6 vận đơn), `100×100`, `75×100`, `80×80`, `50×30 mm` |
+| `thermal-zpl` | **Zebra ZPL / ZPL II** (203 dpi, `^GFA`) | **Zebra** `ZD220/230/410/420/421/620`, `GK420d/t`, `GX420d/t`, `GC420d`, `ZT230/ZT410`, **Honeywell** `PC42d/t`, **Bixolon** `XD3-40d` (`VID 0a5f`) | 5 khổ tem (`100×150` → `50×30 mm`) |
+| `thermal-epl2` | **Zebra / Eltron EPL2** (203 dpi, `GW`) | **Zebra / Eltron** `LP2844`, `TLP2844`, `LP2824`, `GC420d/GK420d` (chế độ EPL2) | 5 khổ tem (`100×150` → `50×30 mm`) |
+| `thermal-cpcl` | **CPCL** (203 dpi, `EG`) | **Zebra** `QLn/ZQ/RW420`, **HPRT** `HM-A300/E300`, **Bixolon** `SPP-R/L`, **Rongta** `RPP`, Xprinter di động | 5 khổ tem (`100×150` → `50×30 mm`) |
+| `thermal-ezpl` | **Godex EZPL** (203 dpi, `Q`) | **Godex** `G500`, `G300`, `EZ1100+`, `EZ120`, `RT200`, `RT700`, `DT2x/DT4x` (`VID 195f`) | 5 khổ tem (`100×150` → `50×30 mm`) |
+| `thermal-brother-ql` | **Brother QL Raster** (300 dpi, đầu in 720 chấm) | **Brother** `QL-500`, `QL-570`, `QL-580N`, `QL-600`, `QL-700`, `QL-710W`, `QL-720NW`, `QL-800`, `QL-810W`, `QL-820NWB` (`VID 04f9`) | Cuộn/tem `62×100`, `62×150`, `62×29`, `38×90 mm` + tự cắt |
+| `thermal-escpos-80` | **ESC/POS 80 mm** (203 dpi, 576 chấm + cắt giấy) | **Xprinter** `XP-80C/Q800/N160II/K200`, **Epson** `TM-T82/TM-T88`, **Rongta** `RP80`, **Bixolon** `SRP-330/350`, `POS-80` | K80 (`80×200`, `80×100`, tự co A4) |
+| `thermal-escpos-58` | **ESC/POS 58 mm** (203 dpi, 384 chấm) | **Xprinter** `XP-58IIH`, **Rongta** `RP58`, `POS-58` | K58 (`58×200`, `58×100`, tự co A4) |
+
+*(Ghi chú: Toàn bộ các driver mới bổ sung đều đã biên dịch sạch `-Wall -Wextra -Werror` trên cả 7 profile, ở trạng thái **thử nghiệm — chưa kiểm chứng in thực tế trên giấy**. Riêng board thật đã xác nhận kết nối Wi-Fi và nhận USB **Canon LBP2900** `04a9:2676`.)*
+
+### 6. Các dòng máy CHƯA hỗ trợ
 
 - Máy chỉ dùng **UFR II / UFR II LT** (Canon LBP6030, LBP6230dn, LBP121dn/122dw, LBP151dw).
-- Máy chỉ có **PCL6 / PCL XL**, **GDI** độc quyền, hoặc chưa có driver trong `components/printers/` (xem [docs/ADD-PRINTER.md](docs/ADD-PRINTER.md) để tự tích hợp thêm).
+- Máy chỉ có **PCL6 / PCL XL**, **Brother HBP GDI** (HL-1111/L2321D chưa có bộ giải mã HBP) hoặc **Samsung SPL/QPDL** (xem [docs/ADD-PRINTER.md](docs/ADD-PRINTER.md) để tự tích hợp thêm).
 
 ---
 
@@ -117,11 +167,13 @@ pio run -e canon
 python tools/package_firmware.py --env canon
 ```
 
-*(Thay `canon` bằng `hp`, `hp_p1008`, `pixma` hoặc `standard` tùy dòng máy; dùng `-e esp32s3` cho bản gộp khi phát triển.)*
+*(Thay `canon` bằng `hp`, `hp_p1008`, `pixma`, `standard` hoặc `thermal` tùy dòng máy; dùng `-e esp32s3` cho bản gộp khi phát triển.)*
 
 > **Lưu ý bảo mật:** Mặc định firmware build ra **không chứa Wi-Fi**. Không bao giờ commit `.env`, `src/local_config.h` hoặc phân phối file `.bin` đã nhúng mật khẩu Wi-Fi.
 
 ### Bước 2 — Nạp firmware lần đầu qua cổng UART/COM
+
+#### Cách A — Nạp nhanh bằng Python (`tools/flash.py`)
 
 ```bash
 python -m pip install esptool pyserial
@@ -130,13 +182,40 @@ python tools/flash.py --port COM20 --build-dir firmware/canon/lbp2900
 
 *(Thay `COM20` bằng cổng COM thực tế. Sau khi nạp lần đầu, các bản cập nhật sau cùng profile có thể tự tải qua Wi-Fi OTA từ GitHub.)*
 
+#### Cách B — Nạp thủ công bằng phần mềm Espressif `flash_download_tool` (Windows, không cần cài Python)
+
+1. Tải **Espressif Flash Download Tool** từ trang chủ Espressif, giải nén và mở `flash_download_tool_*.exe`.
+2. Ở cửa sổ khởi đầu chọn:
+   - **ChipType:** `ESP32-S3`
+   - **WorkMode:** `Develop`
+   - **LoadMode:** `UART` → bấm **OK**.
+3. Trong tab **SPIDownload**, chọn đủ **4 tệp `.bin`** trong thư mục `firmware/canon/lbp2900/` và điền đúng địa chỉ nạp (nhớ **tích ✅ ô bên trái** cả 4 dòng):
+
+| Tích chọn | Tệp tin (trong `firmware/canon/lbp2900/`) | Địa chỉ (Offset) |
+|---|---|---|
+| ✅ | `bootloader.bin` | `0x0000` *(hoặc `0x0`)* |
+| ✅ | `partitions.bin` | `0x8000` |
+| ✅ | `ota_data_initial.bin` | `0xf000` |
+| ✅ | `firmware.bin` | `0x20000` |
+
+4. Cấu hình thông số Flash ở phía dưới:
+   - **SPI SPEED:** `80MHz`
+   - **SPI MODE:** `DIO` *(khớp đúng header `bootloader.bin`; firmware tự chuyển sang QIO 16 MB ở giai đoạn 2)*
+   - Tích chọn **`DoNotChgBin`**
+   - **COM:** chọn đúng cổng COM của board (ví dụ `COM20`)
+   - **BAUD:** `921600` *(nếu bị lỗi mất đồng bộ / dây dài, hạ xuống **`115200`**)*
+5. Nhấn **START** để bắt đầu nạp:
+   - Nếu công cụ đứng ở trạng thái `SYNC`, hãy **giữ nút `BOOT`**, bấm nhả nút **`RST`** 1 lần rồi thả **`BOOT`** để đưa ESP32-S3 vào Download Mode, sau đó bấm **START**.
+   - Nếu muốn xóa sạch toàn bộ cài đặt Wi-Fi / NVS cũ trước khi nạp, bấm **ERASE** một lần rồi mới bấm **START**.
+6. Khi hiện **`FINISH`**, bấm nút **`RST`** trên mạch (hoặc rút cắm lại nguồn) để khởi động vào firmware mới.
+
 ### Bước 3 — Cài Wi-Fi, đặt tên máy in & in thử
 
 1. Cấp nguồn ESP32-S3, kết nối điện thoại vào Wi-Fi **`AirPrint-ESP-XXXX`** (mạng mở, không mật khẩu).
 2. Mở trình duyệt tới **`http://192.168.4.1/setup`**, chọn mạng Wi-Fi 2.4 GHz nhà bạn và bấm **Lưu và kết nối Wi-Fi**.
 3. Mở địa chỉ IP của ESP trên trình duyệt:
    - Bấm **`Đổi tên`** để đặt tên riêng cho máy in trong mạng LAN / AirPrint.
-   - Bấm **`In trang thử`** hoặc kéo thả PDF/ảnh vào Bàn in để in ngay.
+   - Bấm **`In trang thử`** hoặc kéo thả PDF/ảnh vào Máy in để in ngay.
    - Trên **iOS / macOS:** Chia sẻ → In → chọn tên máy in AirPrint vừa đặt.
    - Trên **Windows:** bấm **Chép** địa chỉ IPP `http://<IP-ESP>:631/ipp/print` rồi thêm máy in với **Microsoft IPP Class Driver** (nên cố định IP tĩnh tại `/network`).
 
@@ -186,7 +265,7 @@ Mạch hỗ trợ thao tác trực tiếp bằng nút **`BOOT` (`GPIO0`)** có s
 
 ## Mở rộng thêm máy in USB khác
 
-Kiến trúc driver được tách riêng tại `components/printers/` theo giao diện `printer_driver_t`. Xem hướng dẫn chi tiết từng bước và danh mục nguồn driver mã nguồn mở (Brother `brlaser`, HP `foo2zjs`, Samsung `SpliX`, Epson `ESC/P-R`, máy in nhiệt `ESC/POS` / `TSPL`) tại:
+Kiến trúc driver được tách riêng tại `components/printers/` theo giao diện `printer_driver_t`. Xem hướng dẫn chi tiết từng bước và danh mục nguồn driver mã nguồn mở cho các giao thức chưa tích hợp (Brother `brlaser`, HP `foo2zjs`, Samsung `SpliX`, Epson `ESC/P-R`, Canon `UFR II LT`) tại:
 
 - **[Hướng dẫn tra cứu và tự tích hợp máy in mới (docs/ADD-PRINTER.md)](docs/ADD-PRINTER.md)**
 - [Ghi chú các dòng máy đời cũ (docs/LEGACY-PRINTER-REFERENCES.md)](docs/LEGACY-PRINTER-REFERENCES.md)
@@ -209,7 +288,7 @@ ASAN_OPTIONS=detect_leaks=0 host/capt_host
 python tools/test_capt_ipp.py
 ```
 
-**Phạm vi kiểm chứng:** Mạch ESP32-S3 N16R8 đã được kiểm chứng khởi động, Wi-Fi, Web UI, NVS lưu tên máy in và nguồn GitHub OTA; tuy nhiên chưa gắn máy in Canon LBP2900 vật lý trong môi trường phát triển. Các khổ giấy mới mở rộng (đặc biệt A6, B5, Legal, phong bì, thẻ 3×5") và đường ống nén song song cần được thử kéo giấy thực tế trên máy in thật. Nếu gặp sự cố, hãy tải `/diagnostics.txt` trước khi rút nguồn.
+**Phạm vi kiểm chứng:** Mạch **ESP32-S3 N16R8** thực tế đã được kiểm chứng khởi động ổn định, kết nối Wi-Fi, Web UI Obsidian Cyber Glass, lưu tên máy in NVS, nguồn GitHub OTA và **nhận diện USB máy in thật Canon LBP2900 (`04a9:2676`, `CMD:CAPT`)**. Các khổ giấy mở rộng (A6, B5, Legal, phong bì, thẻ 3×5") và các driver mới bổ sung (`LBP3000/3010/3100/3300/6000/6020`, HP XQX mở rộng, PCL3/PWG/ESC-P 24-pin, máy in nhiệt TSPL/ZPL/EPL2/CPCL/EZPL/Brother QL/ESC-POS) đã qua kiểm tra biên dịch tĩnh (`-Wall -Wextra -Werror`) nhưng vẫn cần thử in giấy vật lý trên máy thật. Nếu gặp sự cố, hãy tải `/diagnostics.txt` trước khi rút nguồn.
 
 ---
 

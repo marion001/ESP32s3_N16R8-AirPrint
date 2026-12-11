@@ -64,8 +64,8 @@
   let gray = $state<boolean>(true);
 
   const p = $derived(device.printer);
-  const isCanon = $derived((p?.model || '').includes('LBP2900'));
-  let dpi = $state<300 | 600>(!device.printer || device.printer.model.includes('LBP2900') || saved.dpi === 300 ? 300 : 600);
+  const isCanon = $derived(/LBP\d{4}/i.test(p?.model || ''));
+  let dpi = $state<300 | 600>(!device.printer || /LBP\d{4}|TSPL|ZPL|EPL2|CPCL|EZPL|Brother QL|ESC\/POS|ESC\/P|PCL3/i.test(device.printer.model) || saved.dpi === 300 ? 300 : 600);
   let sheetIdx = $state(0);
   let previewEl: HTMLDivElement;
 
@@ -87,9 +87,10 @@
   );
   const standardPapers = $derived(paperOptions.filter((id) => PAPERS[id].group === 'standard'));
   const envelopePapers = $derived(paperOptions.filter((id) => PAPERS[id].group === 'envelope'));
+  const thermalPapers = $derived(paperOptions.filter((id) => PAPERS[id].group === 'thermal'));
 
   $effect(() => {
-    if (phase === 'setup' && paperOptions.length && !paperOptions.includes(paper)) paper = defaultPaper();
+    if (phase === 'setup' && paperOptions.length && !paperOptions.includes(paper)) paper = paperOptions[0] ?? defaultPaper();
   });
 
   // svelte-ignore state_referenced_locally
@@ -357,7 +358,7 @@
             {#if phase === 'render'}
               Trình duyệt đang dựng trang và nén dữ liệu in…
             {:else}
-              Máy in vừa nhận vừa in. Bạn có thể ẩn cửa sổ này và theo dõi trên Bàn in.
+              Máy in vừa nhận vừa in. Bạn có thể ẩn cửa sổ này và theo dõi trên Máy in.
             {/if}
           </p>
           <button class="btn danger" onclick={() => abort?.abort()}>Hủy</button>
@@ -428,6 +429,19 @@
               <span class="grp-tag mono">PHONG BÌ &amp; THẺ</span>
               <div class="paper-grid">
                 {#each envelopePapers as id (id)}
+                  <button type="button" class="paper-btn" class:on={paper === id} onclick={() => (paper = id)}>
+                    <span class="pname">{PAPERS[id].name}</span>
+                    <span class="pmm mono">{PAPERS[id].mm}</span>
+                  </button>
+                {/each}
+              </div>
+            </div>
+          {/if}
+          {#if thermalPapers.length}
+            <div class="paper-group">
+              <span class="grp-tag mono">TEM NHÃN &amp; HÓA ĐƠN NHIỆT</span>
+              <div class="paper-grid">
+                {#each thermalPapers as id (id)}
                   <button type="button" class="paper-btn" class:on={paper === id} onclick={() => (paper = id)}>
                     <span class="pname">{PAPERS[id].name}</span>
                     <span class="pmm mono">{PAPERS[id].mm}</span>

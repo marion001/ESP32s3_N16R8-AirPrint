@@ -12,7 +12,7 @@
   let {
     ref,
     aspect = null,
-    title = 'Crop and rotate',
+    title = 'Cắt khung và xoay trang',
     onsave,
     onclose,
   }: {
@@ -111,7 +111,7 @@
     const ctx = small.getContext('2d', { willReadFrequently: true })!;
     ctx.drawImage(canvas, 0, 0, w, h);
     const box = detectContent(ctx.getImageData(0, 0, w, h).data, w, h);
-    if (!box) return toast('Could not find an object on the page', 'error');
+    if (!box) return toast('Không tìm thấy khung nội dung trên trang', 'error');
     // a little margin around it
     const m = 0.006;
     const b = { x: Math.max(0, box.x - m), y: Math.max(0, box.y - m), w: 0, h: 0 };
@@ -209,13 +209,13 @@
   </div>
   {#snippet footer()}
     <div class="row wrap grow">
-      <button class="icon-btn" onclick={() => rotate(-90)} aria-label="Rotate left" title="Rotate left"><RotateCcw size={19} /></button>
-      <button class="icon-btn" onclick={() => rotate(90)} aria-label="Rotate right" title="Rotate right"><RotateCw size={19} /></button>
-      <button class="btn ghost" onclick={auto}><WandSparkles size={17} /> Auto-detect</button>
-      <button class="btn ghost" onclick={() => (crop = enforce({ x: 0, y: 0, w: 1, h: 1 }))}><Maximize2 size={17} /> Whole page</button>
+      <button class="icon-btn" onclick={() => rotate(-90)} aria-label="Xoay trái" title="Xoay trái"><RotateCcw size={19} /></button>
+      <button class="icon-btn" onclick={() => rotate(90)} aria-label="Xoay phải" title="Xoay phải"><RotateCw size={19} /></button>
+      <button class="btn ghost" onclick={auto}><WandSparkles size={17} /> Tự nhận khung</button>
+      <button class="btn ghost" onclick={() => (crop = enforce({ x: 0, y: 0, w: 1, h: 1 }))}><Maximize2 size={17} /> Toàn trang</button>
     </div>
-    <button class="btn" onclick={onclose}>Cancel</button>
-    <button class="btn primary" onclick={save}>Done</button>
+    <button class="btn" onclick={onclose}>Hủy</button>
+    <button class="btn primary" onclick={save}>Xong</button>
   {/snippet}
 </Modal>
 

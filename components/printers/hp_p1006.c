@@ -146,7 +146,7 @@ static void *begin(const printer_driver_t *d, const printer_io_t *io, int dpi, i
 #endif
     if (!io || !io->write || !valid_dpi || paper<0 || paper>=d->npapers) return NULL;
     hp_job *j=calloc(1,sizeof(*j)); if (!j) return NULL;
-    j->io=*io; j->paper=paper; j->p1006=!strcmp(d->id,"hp-p1006");
+    j->io=*io; j->paper=paper; j->p1006=strcmp(d->id,"hp-p1008")!=0;
     j->scale_shift = dpi == 300;
     // foo2xqx's P1006 wrapper clips 96 dots (4.064 mm) at each edge.
     j->width=papers[paper].width*600/2540-192;
@@ -296,6 +296,7 @@ static int abort_job(void *ctx) {
 }
 #endif
 static int test(const printer_driver_t *d,const printer_io_t *io,int dpi,const char *label) {
+    (void)label;
     hp_job *j=begin(d,io,dpi,0); if (!j) return -1;
     int w=papers[0].width*dpi/2540,h=papers[0].height*dpi/2540;
     unsigned char *p=malloc(w); if (!p) { j->failed=true; return end(j); }
@@ -315,28 +316,38 @@ static int test(const printer_driver_t *d,const printer_io_t *io,int dpi,const c
 const printer_driver_t hp_p1008_driver={
     .id="hp-p1008",.make_model="HP LaserJet P1008",
     .usb_vid=0x03f0,.usb_pid=0x4917,
-#else
-const printer_driver_t hp_p1006_driver={
-    .id="hp-p1006",.make_model="HP LaserJet P1006",.usb_mfg="HP",.usb_mdl="LaserJet P1006",
-    .usb_vid=0x03f0,.usb_pid=0x3e17,
-#endif
     .color=false,.scanner=false,
-#if defined(PRINTSERVER_PROFILE_HP) && !defined(PRINTSERVER_PROFILE_HP_P1008)
-    .resolutions={300},.nresolutions=1,.papers=papers,
-#else
     .resolutions={600},.nresolutions=1,.papers=papers,
-#endif
-#ifdef PRINTSERVER_PROFILE_HP_P1008
     .npapers=3,  // A4, Letter and A5 are present in the upstream P1008 PPD.
-#else
-    .npapers=4,
-#endif
     .margin_left=407,.margin_right=407,.margin_top=407,.margin_bottom=407,
-#ifndef PRINTSERVER_PROFILE_HP_P1008
-    .job_stats=stats,
-#endif
-#if defined(PRINTSERVER_PROFILE_HP) && !defined(PRINTSERVER_PROFILE_HP_P1008)
-    .job_abort=abort_job,
-#endif
     .job_begin=begin,.page_begin=page_begin,.page_line=line,.page_end=page_end,.job_end=end,.test_page=test
 };
+#else
+#if defined(PRINTSERVER_PROFILE_HP)
+#define HP_XQX_RES {300}
+#define HP_XQX_ABORT .job_abort=abort_job,
+#else
+#define HP_XQX_RES {600}
+#define HP_XQX_ABORT
+#endif
+#define HP_XQX_DRIVER(var, id_, name_, mdl_, pid_) \
+    const printer_driver_t var = { \
+        .id=id_, .make_model=name_, .usb_mfg="HP", .usb_mdl=mdl_, \
+        .usb_vid=0x03f0, .usb_pid=pid_, \
+        .color=false, .scanner=false, \
+        .resolutions=HP_XQX_RES, .nresolutions=1, .papers=papers, .npapers=4, \
+        .margin_left=407, .margin_right=407, .margin_top=407, .margin_bottom=407, \
+        .job_stats=stats, HP_XQX_ABORT \
+        .job_begin=begin, .page_begin=page_begin, .page_line=line, .page_end=page_end, .job_end=end, .test_page=test \
+    }
+
+HP_XQX_DRIVER(hp_p1006_driver, "hp-p1006", "HP LaserJet P1006 (XQX)", "LaserJet P1006", 0x3e17);
+// Additional foo2xqx family models (require matching .dl firmware uploaded via /hp-firmware).
+// Experimental until validated on physical printers.
+HP_XQX_DRIVER(hp_p1005_driver, "hp-p1005", "HP LaserJet P1005 (XQX)", "LaserJet P1005", 0x3d17);
+HP_XQX_DRIVER(hp_p1007_driver, "hp-p1007", "HP LaserJet P1007 (XQX)", "LaserJet P1007", 0x4817);
+HP_XQX_DRIVER(hp_p1008_driver, "hp-p1008", "HP LaserJet P1008 (XQX)", "LaserJet P1008", 0x4917);
+HP_XQX_DRIVER(hp_p1505_driver, "hp-p1505", "HP LaserJet P1505 (XQX)", "LaserJet P1505", 0x3f17);
+HP_XQX_DRIVER(hp_m1005_driver, "hp-m1005", "HP LaserJet M1005 MFP (XQX)", "LaserJet M1005", 0x3b17);
+HP_XQX_DRIVER(hp_m1120_driver, "hp-m1120", "HP LaserJet M1120 MFP (XQX)", "LaserJet M1120 MFP", 0x5617);
+#endif
