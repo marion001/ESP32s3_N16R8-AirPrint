@@ -1,0 +1,126 @@
+name: Publish one-time access code website
+on:
+  push:
+    branches: [main, web/access-codes]
+    paths:
+      - installer/**
+      - .github/workflows/key-access.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: access-code-website-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preserve all published firmware and manifests without rebuilding devices
+        run: |
+          BASE_RUN=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          test "$BASE_RUN" != null
+          gh run download "$BASE_RUN" --name airprint-esp-web --dir base-site
+          mkdir -p installer/public/firmware
+          cp -a base-site/firmware/. installer/public/firmware/
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('installer/public/firmware')
+          records={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file() and p.relative_to(root).parts[0] not in ('hp','hp_pc','canon','lbp3300','hp_p100x','lbp6030')}
+          for profile in ['hp','hp_p1008','canon','lbp6000','lbp6200','lbp3010','lbp6030','pixma','standard']:
+              assert (root/profile/'web-manifest.json').is_file(),profile
+          Path('/tmp/preserved-firmware.json').write_text(json.dumps(records))
+          PY
+      - name: Stage pinned Print Connect Windows service and ESP online firmware
+        run: |
+          gh release download print-connect-v1.0.1 --pattern 'AirPrint-ESP-Print-Connect-1.0.1-Setup.exe' --pattern 'Print-Connect-ESP32-1.0.1.zip' --pattern release.json --dir pc-release
+          python -m pip install esptool==4.9.0
+          python installer/cloudflare/stage_print_connect.py --release-dir pc-release
+      - name: Stage Android APK and Print Connect ESP support-download links
+        run: |
+          gh release download print-connect-android-v0.1.0 --pattern 'AirPrint-ESP-Print-Connect-Android-0.1.0.apk' --pattern 'Print-Connect-ESP32-1.0.2.zip' --pattern android-release.json --dir android-release
+          python installer/cloudflare/stage_android.py --release-dir android-release
+      - name: Stage Android photo-sharing APK only
+        run: |
+          gh release download print-connect-android-v0.2.1 --pattern 'AirPrint-ESP-Print-Connect-Android-0.2.1.apk' --pattern android-release.json --dir android-app-release
+          python installer/cloudflare/stage_android_app.py --release-dir android-app-release
+      - name: Stage Canon LBP2900 and HP P1006 firmware
+        run: |
+          CANON_TAG=$(jq -er .tag installer/canon-led-release.json)
+          HP_TAG=$(jq -er .tag installer/hp-pc-esp-release.json)
+          gh release download "$CANON_TAG" --pattern "$(jq -er .file installer/canon-led-release.json)" --pattern canon-release.json --dir canon-release
+          gh release download "$HP_TAG" --pattern "$(jq -er .file installer/hp-pc-esp-release.json)" --pattern esp-release.json --dir hp-pc-ota-release
+          python installer/cloudflare/stage_canon_led.py --release-dir canon-release
+          python installer/cloudflare/stage_hp_pc_ota.py --release-dir hp-pc-ota-release
+          HP_DIRECT_TAG=$(jq -er .tag installer/hp-direct-release.json)
+          gh release download "$HP_DIRECT_TAG" --pattern "$(jq -er .file installer/hp-direct-release.json)" --pattern hp-direct-release.json --dir hp-direct-release
+          python installer/cloudflare/stage_hp_pc_ota.py --profile hp --release-dir hp-direct-release
+      - name: Stage pinned LBP3300 and HP P100x community builds
+        run: python tools/prepare_capt_family_web.py --profile lbp3300 --profile lbp6300 --profile hp_p100x
+      - name: Stage pinned LBP6030 web and OTA firmware
+        run: python tools/prepare_lbp6030_web.py
+      - name: Stage checked HP P1006 LAN firmware for internal USB and device OTA
+        run: |
+          gh run download 46681182828 --name HP-P1006-Connect-LAN-WiFi-Beta --dir lan-release
+          python installer/cloudflare/stage_hp_pc_lan.py lan-release
+      - name: Validate one-time code API, installer and build
+        run: |
+          npm --prefix installer ci
+          npm --prefix installer test
+          npm --prefix installer run build
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('installer/dist/firmware')
+          for name,digest in json.loads(Path('/tmp/preserved-firmware.json').read_text()).items():
+              assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest,name
+          assert not list(Path('installer/dist').rglob('*.zip'))
+          print('All preserved firmware/manifests byte-identical; no downloadable ZIPs')
+          PY
+      - name: Provision code database in the existing Cloudflare account
+        run: python installer/cloudflare/provision.py
+      - name: Publish preview or production to existing Pages project
+        working-directory: installer
+        run: |
+          BRANCH=web-access-codes
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            CURRENT_SHA=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+            test "$CURRENT_SHA" = "$GITHUB_SHA"
+            BRANCH=main
+          fi
+          npx --yes wrangler@4 pages deploy dist --project-name airprint-esp --branch "$BRANCH" --commit-hash "$GITHUB_SHA"
+      - name: Verify live code issuance and concurrent single-use redemption
+        run: |
+          URL=https://web-access-codes.airprint-esp.pages.dev
+          if [ "$GITHUB_REF_NAME" = main ]; then URL=https://airprint-esp.pages.dev; fi
+          python installer/cloudflare/smoke.py "$URL"
+          python installer/cloudflare/verify_print_connect.py "$URL"
+          python installer/cloudflare/verify_firmware_ota.py "$URL" installer/dist canon hp hp_pc lbp3300 lbp6300 hp_p100x lbp6030 hp_pc_lan
+          for PATHNAME in /fw-noi-bo/ /fw-noi-bo/firmware/web-manifest.json /fw-noi-bo/firmware/system.bin; do
+            CODE=$(curl -sS -o /dev/null -w '%{http_code}' "$URL$PATHNAME")
+            if [ "$GITHUB_REF_NAME" = main ]; then
+              test "$CODE" = 401 || { echo "Expected password challenge for $PATHNAME, got HTTP $CODE"; exit 1; }
+            else
+              case "$CODE" in 401|503) ;; *) echo "Unexpected HTTP $CODE for $PATHNAME"; exit 1;; esac
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: airprint-esp-key-web
+          path: |
+            installer/dist/
+            !installer/dist/fw-noi-bo/firmware/**
+          include-hidden-files: true

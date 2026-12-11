@@ -37,16 +37,18 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 6px 8px 14px;
+    padding: 9px 8px 9px 14px;
     border-radius: 12px;
-    background: var(--text);
-    color: var(--bg);
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #f8fafc;
     box-shadow: var(--shadow-lg);
     animation: up 0.18s ease-out;
     font-weight: 500;
   }
   .toast.error {
-    background: var(--err);
+    background: #991b1b;
+    border-color: rgba(248, 113, 113, 0.5);
     color: #fff;
   }
   .toast .icon-btn {

@@ -290,6 +290,7 @@ void app_main(void)
         setup_dns_start();
         if (airprint_esp_start(HOSTNAME, on_airprint_job) != ESP_OK)
             ESP_LOGE(TAG, "AirPrint failed to start");
+        cloud_update_start();
 #ifdef PRINTSERVER_HP_RAW_BRIDGE
         if (hp_raw_bridge_start() != ESP_OK)
             ESP_LOGE(TAG, "HP RAW bridge failed to start");

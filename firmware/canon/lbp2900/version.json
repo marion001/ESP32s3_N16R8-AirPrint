@@ -1,0 +1,10 @@
+{
+  "profile": "canon",
+  "model": "lbp2900",
+  "name": "Canon LBP2900 ESP 32",
+  "version": "11/12/2026",
+  "file": "firmware.bin",
+  "size": 2150915,
+  "sha256": "0d98539ae711c476b9a6ed9b1134679776a56baf4895515250c215d81325bb7d",
+  "notes": "Bản phát hành 11/12/2026 cho Canon LBP2900 ESP 32"
+}

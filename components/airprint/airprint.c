@@ -98,7 +98,7 @@
 #define IPP_RECEIVER_STACK (4 * 1024)
 #endif
 
-#define MAX_PAPERS 8         // of a driver, in the IPP attributes
+#define MAX_PAPERS 16        // of a driver, in the IPP attributes
 
 enum {
     JOB_PENDING = 3,
@@ -1487,7 +1487,7 @@ static int pipe_page_begin(void *user, const raster_page_t *pg)
                       (hp_300dpi || (!p->job->web_print && !strcmp(d->id, "canon-lbp2900")));
     int dpi = hp_300dpi || downsample ? 300 : pg->dpi;
     if (!p->drv_job) {
-        int paper = printer_driver_paper_for(d, pg->height, pg->dpi);
+        int paper = printer_driver_paper_for_size(d, pg->width, pg->height, pg->dpi);
         p->io = (printer_io_t){.write = pipe_write, .read = pipe_read, .flush = pipe_flush, .sync = pipe_sync,
                                .paper_out = pipe_paper_out, .canceled = pipe_canceled,
                                .restart_required = pipe_restart_required, .ctx = p};

@@ -1,12 +1,14 @@
 from pathlib import Path
-import shutil,tempfile,zipfile,subprocess,re
+from datetime import datetime
+import shutil,tempfile,zipfile,subprocess,json
 ROOT=Path(__file__).resolve().parents[1]
 def main():
  source=ROOT/'installer/dist';exe=ROOT/'release/PrintServer-Offline.exe'
  if not exe.exists() or any(not (source/f'firmware/{p}/web-manifest.json').exists() for p in ('hp','canon','pixma','standard')):raise SystemExit('Build all profiles, installer and Windows launcher first')
  dest=source/'downloads';dest.mkdir(exist_ok=True)
- version=re.search(r'set\(PROJECT_VER "(\d+\.\d+\.\d+)',(ROOT/'CMakeLists.txt').read_text()).group(1)
- archive=dest/('ESP32-PrintServer-Offline-v'+version+'.zip')
+ manifest_path=source/'firmware/canon/web-manifest.json'
+ version=json.loads(manifest_path.read_text()).get('version') if manifest_path.exists() else datetime.now().strftime('%d/%m/%Y')
+ archive=dest/('ESP32-PrintServer-Offline-'+version.replace('/','-')+'.zip')
  with tempfile.TemporaryDirectory() as td:
   folder=Path(td)/'ESP32-PrintServer-Offline';shutil.copytree(source,folder,ignore=shutil.ignore_patterns('downloads'))
   shutil.copyfile(exe,folder/exe.name);

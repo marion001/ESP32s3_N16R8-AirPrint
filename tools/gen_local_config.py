@@ -64,8 +64,11 @@ def main():
         shutil.copyfile(EXAMPLE_FILE, LOCAL_FILE)
         print("Created .env from .env.example: put your WiFi credentials in it")
 
-    values = parse(EXAMPLE_FILE) if os.path.exists(EXAMPLE_FILE) else {}
+    example_values = parse(EXAMPLE_FILE) if os.path.exists(EXAMPLE_FILE) else {}
+    values = dict(example_values)
     values.update(parse(LOCAL_FILE))
+    if values.get("FIRMWARE_UPDATE_BASE_URL") == "https://airprint-esp.pages.dev/" and example_values.get("FIRMWARE_UPDATE_BASE_URL"):
+        values["FIRMWARE_UPDATE_BASE_URL"] = example_values["FIRMWARE_UPDATE_BASE_URL"]
 
     try:
         profile=env.GetProjectOption("custom_printer_profile", "all")

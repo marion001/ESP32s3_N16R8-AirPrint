@@ -352,9 +352,12 @@ static void *begin(const printer_driver_t *d, const printer_io_t *io, int dpi, i
     unsigned pixels = (p->width - d->margin_left - d->margin_right) * 600 / 2540;
     m->line_size = (pixels + 7) / 8;
     m->num_lines = (p->height - d->margin_top - d->margin_bottom) * 600 / 2540;
-    m->band_size = BAND_LINES; m->media_adapt = 0x11; m->media_type = 0x80; m->ink_k = 7;
-    // A6 uses the upstream fallback paper id with explicit custom dimensions.
-    // Physical feed validation is required; do not infer A6 hardware success.
+    m->band_size = BAND_LINES; m->media_adapt = 0x11;
+    m->media_type = strncmp(p->name, "Env", 3) == 0 ? 0x05 : 0x80;
+    m->ink_k = 7;
+    // Standard CAPT paper codes live in prn_lbp2900.c; A6 uses the upstream
+    // fallback paper id with explicit custom dimensions. Physical feed
+    // validation is required for newly added sizes on a real LBP2900.
     snprintf(m->media_size, sizeof(m->media_size), "%s", p->name);
     j->left = m->margin_width; j->top = m->margin_height;
     j->raw_size = m->line_size * BAND_LINES;
@@ -603,14 +606,23 @@ static void stats(void *ctx, char *buf, size_t n)
 static const printer_paper_t papers[] = {
     {"A4", "iso_a4_210x297mm", 21000, 29700},
     {"Letter", "na_letter_8.5x11in", 21590, 27940},
+    {"Legal", "na_legal_8.5x14in", 21590, 35560},
+    {"B5", "jis_b5_182x257mm", 18200, 25700},
+    {"Executive", "na_executive_7.25x10.5in", 18415, 26670},
     {"A5", "iso_a5_148x210mm", 14800, 21000},
-    {"A6", "iso_a6_105x148mm", 10500, 14800}
+    {"A6", "iso_a6_105x148mm", 10500, 14800},
+    {"PRC16K", "prc_16k_146x215mm", 14600, 21500},
+    {"EnvDL", "iso_dl_110x220mm", 11000, 22000},
+    {"EnvC5", "iso_c5_162x229mm", 16200, 22900},
+    {"Env10", "na_number-10_4.125x9.5in", 10478, 24130},
+    {"EnvMonarch", "na_monarch_3.875x7.5in", 9843, 19050},
+    {"3x5", "na_index-3x5_3x5in", 7620, 12700}
 };
 const printer_driver_t canon_lbp2900_driver = {
     .id="canon-lbp2900", .make_model="Canon LBP2900 (CAPT)",
     .usb_mfg="Canon", .usb_mdl="LBP2900", .usb_vid=0x04a9, .usb_pid=0x2676,
     .color=false, .scanner=false, .resolutions={300}, .nresolutions=1,
-    .papers=papers, .npapers=4, .margin_left=500, .margin_right=450, .margin_top=400, .margin_bottom=400,
+    .papers=papers, .npapers=(int)(sizeof(papers) / sizeof(papers[0])), .margin_left=500, .margin_right=450, .margin_top=400, .margin_bottom=400,
     .job_begin=begin, .page_begin=page_begin, .page_line=page_line,
     .page_line_repeat=page_line_repeat, .page_end=page_end, .job_end=end,
     .job_abort=abort_job,

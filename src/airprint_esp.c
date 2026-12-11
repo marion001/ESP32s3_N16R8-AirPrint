@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "airprint.h"
+#include "cJSON.h"
 #include "canon_bjl.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -22,6 +23,7 @@
 #include "freertos/task.h"
 #include "local_config.h"
 #include "mdns.h"
+#include "nvs.h"
 #include "print_job.h"
 #include "printer_driver.h"
 #include "scan_service.h"
@@ -39,6 +41,8 @@ static const char *TAG = "airprint_esp";
 static airprint_config_t s_cfg;
 static char s_uuid[40];
 static char s_hostname[64];
+static char s_printer_name[2][64];
+static int s_printer_name_cur;
 static SemaphoreHandle_t s_identity_lock;   // the announced model (airprint_esp_driver_changed)
 static char s_device_id[2][128];            // the current one and the one before (still being read)
 static int s_device_id_cur;
@@ -251,9 +255,142 @@ static void dev_job_close(void *ctx, bool ok)
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
 }
 
+static esp_err_t announce(const char *hostname);
+
+static void set_printer_name_buf(const char *name)
+{
+    int next = s_printer_name_cur ^ 1;
+    snprintf(s_printer_name[next], sizeof(s_printer_name[next]), "%s", (name && name[0]) ? name : PRINTER_NAME);
+    s_printer_name_cur = next;
+    s_cfg.name = s_printer_name[next];
+}
+
+static void load_printer_name(void)
+{
+    char saved[64] = "";
+    nvs_handle_t h;
+    if (nvs_open("printer_cfg", NVS_READONLY, &h) == ESP_OK) {
+        size_t len = sizeof(saved);
+        if (nvs_get_str(h, "name", saved, &len) != ESP_OK)
+            saved[0] = '\0';
+        nvs_close(h);
+    }
+    set_printer_name_buf(saved[0] ? saved : PRINTER_NAME);
+}
+
+static esp_err_t save_printer_name(const char *name)
+{
+    nvs_handle_t h;
+    esp_err_t err = nvs_open("printer_cfg", NVS_READWRITE, &h);
+    if (err != ESP_OK)
+        return err;
+    if (name && name[0]) {
+        err = nvs_set_str(h, "name", name);
+    } else {
+        err = nvs_erase_key(h, "name");
+        if (err == ESP_ERR_NVS_NOT_FOUND)
+            err = ESP_OK;
+    }
+    if (err == ESP_OK)
+        err = nvs_commit(h);
+    nvs_close(h);
+    return err;
+}
+
+static void reply_name_json(airprint_http_t *h, const char *status, const char *message)
+{
+    cJSON *j = cJSON_CreateObject();
+    if (!j) {
+        airprint_http_send(h, "500 Internal Server Error", "text/plain", "No memory", 9);
+        return;
+    }
+    cJSON_AddStringToObject(j, "name", s_cfg.name ? s_cfg.name : PRINTER_NAME);
+    cJSON_AddStringToObject(j, "default", PRINTER_NAME);
+    if (message)
+        cJSON_AddStringToObject(j, "message", message);
+    char *s = cJSON_PrintUnformatted(j);
+    if (s)
+        airprint_http_send_ex(h, status, "application/json", "Cache-Control: no-store\r\n", s, strlen(s));
+    else
+        airprint_http_send(h, "500 Internal Server Error", "text/plain", "No memory", 9);
+    free(s);
+    cJSON_Delete(j);
+}
+
+static bool printer_name_http(airprint_http_t *h, const char *method, const char *path)
+{
+    if (strcmp(path, "/api/printer-name") != 0)
+        return false;
+    if (strcmp(method, "GET") == 0) {
+        reply_name_json(h, "200 OK", NULL);
+        return true;
+    }
+    if (strcmp(method, "POST") != 0) {
+        reply_name_json(h, "405 Method Not Allowed", "Chỉ hỗ trợ GET/POST.");
+        return true;
+    }
+    char body[256];
+    int n = airprint_http_read_body(h, body, sizeof(body) - 1);
+    if (n <= 0 || (size_t)n >= sizeof(body) - 1) {
+        reply_name_json(h, "400 Bad Request", "Dữ liệu không hợp lệ.");
+        return true;
+    }
+    body[n] = '\0';
+    cJSON *j = cJSON_ParseWithLength(body, n);
+    cJSON *item = j ? cJSON_GetObjectItemCaseSensitive(j, "name") : NULL;
+    if (!cJSON_IsString(item)) {
+        cJSON_Delete(j);
+        reply_name_json(h, "400 Bad Request", "Thiếu trường tên máy in.");
+        return true;
+    }
+    const char *raw = item->valuestring;
+    while (*raw == ' ' || *raw == '\t' || *raw == '\r' || *raw == '\n')
+        raw++;
+    size_t len = strlen(raw);
+    while (len > 0 && (raw[len - 1] == ' ' || raw[len - 1] == '\t' || raw[len - 1] == '\r' || raw[len - 1] == '\n'))
+        len--;
+    if (len > 48) {
+        cJSON_Delete(j);
+        reply_name_json(h, "400 Bad Request", "Tên máy in tối đa 48 ký tự (byte).");
+        return true;
+    }
+    char clean[52];
+    for (size_t i = 0; i < len; i++) {
+        unsigned char c = (unsigned char)raw[i];
+        if (c < 0x20 || c == 0x7f) {
+            cJSON_Delete(j);
+            reply_name_json(h, "400 Bad Request", "Tên máy in không được chứa ký tự điều khiển.");
+            return true;
+        }
+        clean[i] = (char)c;
+    }
+    clean[len] = '\0';
+    cJSON_Delete(j);
+
+    if (save_printer_name(clean) != ESP_OK) {
+        reply_name_json(h, "500 Internal Server Error", "Không lưu được tên máy in vào bộ nhớ NVS.");
+        return true;
+    }
+    if (s_identity_lock)
+        xSemaphoreTake(s_identity_lock, portMAX_DELAY);
+    set_printer_name_buf(clean);
+    mdns_instance_name_set(s_cfg.name);
+    mdns_service_remove_all();
+    announce(s_hostname);
+    if (s_identity_lock)
+        xSemaphoreGive(s_identity_lock);
+    events_poke();
+    ESP_LOGI(TAG, "printer name updated: \"%s\"", s_cfg.name);
+    reply_name_json(h, "200 OK",
+                    clean[0] ? "Đã lưu tên máy in và cập nhật trên mạng LAN."
+                             : "Đã khôi phục tên máy in mặc định.");
+    return true;
+}
+
 static bool web_http(airprint_http_t *h, const char *method, const char *path)
 {
-    return scan_service_http(h, method, path) || events_http(h, method, path) || webui_http(h, method, path);
+    return printer_name_http(h, method, path) || scan_service_http(h, method, path) || events_http(h, method, path) ||
+           webui_http(h, method, path);
 }
 
 static bool dev_http(void *ctx, airprint_http_t *h, const char *method, const char *path)
@@ -389,15 +526,16 @@ static esp_err_t announce(const char *hostname)
         {"Scan", drv->scanner ? "T" : "F"},    // the eSCL scanner below, same UUID
         {"Fax", "F"},
     };
-    err = mdns_service_add(PRINTER_NAME, "_ipp", "_tcp", IPP_PORT, txt, sizeof(txt) / sizeof(txt[0]));
+    const char *inst = (s_cfg.name && s_cfg.name[0]) ? s_cfg.name : PRINTER_NAME;
+    err = mdns_service_add(inst, "_ipp", "_tcp", IPP_PORT, txt, sizeof(txt) / sizeof(txt[0]));
     if (err != ESP_OK)
         return err;
     // "_universal" is what iOS looks for; "_print" is IPP Everywhere
-    mdns_service_subtype_add_for_host(PRINTER_NAME, "_ipp", "_tcp", NULL, "_universal");
-    mdns_service_subtype_add_for_host(PRINTER_NAME, "_ipp", "_tcp", NULL, "_print");
+    mdns_service_subtype_add_for_host(inst, "_ipp", "_tcp", NULL, "_universal");
+    mdns_service_subtype_add_for_host(inst, "_ipp", "_tcp", NULL, "_print");
 
     if (!drv->scanner) {
-        ESP_LOGI(TAG, "announced \"%s\" as %s.local:%d", PRINTER_NAME, hostname, IPP_PORT);
+        ESP_LOGI(TAG, "announced \"%s\" as %s.local:%d", inst, hostname, IPP_PORT);
         return ESP_OK;
     }
     // eSCL scanner (AirScan): macOS Image Capture / Preview, sane-airscan, Windows
@@ -417,10 +555,10 @@ static esp_err_t announce(const char *hostname)
         {"adminurl", adminurl},
         {"representation", icon},
     };
-    err = mdns_service_add(PRINTER_NAME, "_uscan", "_tcp", WEB_PORT, scan_txt, sizeof(scan_txt) / sizeof(scan_txt[0]));
+    err = mdns_service_add(inst, "_uscan", "_tcp", WEB_PORT, scan_txt, sizeof(scan_txt) / sizeof(scan_txt[0]));
     if (err != ESP_OK)
         ESP_LOGW(TAG, "cannot announce the scanner: %s", esp_err_to_name(err));
-    ESP_LOGI(TAG, "announced \"%s\" as %s.local:%d", PRINTER_NAME, hostname, IPP_PORT);
+    ESP_LOGI(TAG, "announced \"%s\" as %s.local:%d", inst, hostname, IPP_PORT);
     return ESP_OK;
 }
 
@@ -430,7 +568,7 @@ static esp_err_t start_mdns(const char *hostname)
     if (err != ESP_OK)
         return err;
     mdns_hostname_set(hostname);
-    mdns_instance_name_set(PRINTER_NAME);
+    mdns_instance_name_set((s_cfg.name && s_cfg.name[0]) ? s_cfg.name : PRINTER_NAME);
     return announce(hostname);
 }
 
@@ -504,6 +642,7 @@ esp_err_t airprint_esp_start(const char *hostname, void (*on_job_state)(bool pri
         .job_state = job_state,
         .identify = identify,
     };
+    load_printer_name();
     alloc_shared_buf();
     s_scan_cfg = (scan_config_t){
         .available = scan_available,

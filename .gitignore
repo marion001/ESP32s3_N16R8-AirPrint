@@ -5,9 +5,17 @@ managed_components/
 dependencies.lock
 # generated from sdkconfig.defaults + Kconfig on every build
 sdkconfig.esp32s3
+sdkconfig.canon
+sdkconfig.hp
 sdkconfig.hp_p1008
+sdkconfig.pixma
+sdkconfig.standard
 sdkconfig.qemu
 sdkconfig.old
+
+# web UI build outputs and dependencies
+web/node_modules/
+web/dist/
 
 # local settings (WiFi credentials); the committed template is .env.example
 .env
@@ -40,7 +48,6 @@ __pycache__/
 
 # CAPT build artifacts
 host/capt_host
-firmware/
 
 host/improv_host
 installer/node_modules/

@@ -15,6 +15,24 @@ int printer_driver_paper_for(const printer_driver_t *d, int height_px, int dpi)
     return best;
 }
 
+int printer_driver_paper_for_size(const printer_driver_t *d, int width_px, int height_px, int dpi)
+{
+    if (width_px <= 0)
+        return printer_driver_paper_for(d, height_px, dpi);
+    long w = (long)width_px * 2540 / dpi;
+    long h = (long)height_px * 2540 / dpi;
+    int best = 0;
+    long best_dist = labs(d->papers[0].width - w) + labs(d->papers[0].height - h);
+    for (int i = 1; i < d->npapers; i++) {
+        long dist = labs(d->papers[i].width - w) + labs(d->papers[i].height - h);
+        if (dist < best_dist) {
+            best = i;
+            best_dist = dist;
+        }
+    }
+    return best;
+}
+
 void printer_driver_urf(const printer_driver_t *d, char *buf, size_t n)
 {
     // V1.4, one copy, 8-bit gray (+ sRGB), the resolutions, plain paper, 3 qualities

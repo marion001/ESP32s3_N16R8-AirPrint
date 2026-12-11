@@ -3,7 +3,24 @@
 // device as an IPP Print-Job, which streams them straight to the printer.
 
 import { decodeResponse, printJobRequest, statusOk, statusText, WEB_PRINT_PATH } from './ipp';
-import { paperPixels, place, type Fit, type Orientation, type PaperId } from './layout';
+import {
+  MM,
+  paperPixels,
+  place,
+  placeInRect,
+  printableArea,
+  type Fit,
+  type Orientation,
+  type PaperId,
+} from './layout';
+import {
+  applyToneToImageData,
+  buildToneLut,
+  nupSheets,
+  nupSlotRect,
+  type MarginMode,
+  type NupCount,
+} from './print-options';
 import type { Source } from './source';
 import { UrfLineEncoder, urfFileHeader, urfPageHeader } from './urf';
 
@@ -15,6 +32,11 @@ export interface PrintOptions {
   copies: number;
   gray: boolean;
   dpi: 300 | 600;
+  nup?: NupCount;
+  border?: boolean;
+  marginMode?: MarginMode;
+  darkness?: number;
+  contrast?: number;
 }
 
 const BAND_PIXELS = 2_500_000; // per band canvas
@@ -22,7 +44,7 @@ export { batchPrintPlan, PRINT_BATCH_PAGES, type PrintBatch } from './print-batc
 
 export type Progress = (done: number, total: number) => void;
 
-// The URF document. Copies reuse the rendered pages.
+// The URF document. Copies reuse the rendered sheets.
 export async function renderJob(src: Source, o: PrintOptions, progress: Progress, signal: AbortSignal): Promise<Blob> {
   const { w: W, h: H } = paperPixels(o.paper, o.dpi);
   const k = o.dpi / 72;
@@ -32,15 +54,40 @@ export async function renderJob(src: Source, o: PrintOptions, progress: Progress
   canvas.height = band;
   const ctx = canvas.getContext('2d', { willReadFrequently: true, alpha: false })!;
   const header = urfPageHeader({ width: W, height: H, dpi: o.dpi, gray: o.gray });
-  const pages: Blob[] = [];
+  const nup: NupCount = o.nup ?? 1;
+  const marginMode: MarginMode = o.marginMode ?? 'normal';
+  const lut = buildToneLut(o.darkness ?? 0, o.contrast ?? 0);
+  const sheets = nupSheets(o.pages, nup);
+  const area = printableArea(o.paper, marginMode);
+  const gap = 4 * MM;
+
+  const renderedSheets: Blob[] = [];
   let done = 0;
-  for (const i of o.pages) {
-    const ps = src.pages[i];
-    const pl = place(ps.w, ps.h, o.paper, o.fit, o.orientation);
-    const top = Math.max(0, Math.floor(pl.y * k));
-    const bottom = Math.min(H, Math.ceil((pl.y + pl.h) * k));
+
+  for (const sheetPages of sheets) {
+    const placements = sheetPages.map((pageIndex, slot) => {
+      const ps = src.pages[pageIndex];
+      const box = nup > 1 ? nupSlotRect(slot, nup, area, gap) : null;
+      const pl = box
+        ? placeInRect(ps.w, ps.h, box, o.fit === 'actual' ? 'fit' : o.fit, o.orientation)
+        : place(ps.w, ps.h, o.paper, o.fit, o.orientation, marginMode);
+      return { pageIndex, box, pl };
+    });
+
+    const top = Math.max(
+      0,
+      Math.floor(Math.min(...placements.map(({ pl, box }) => (box ? Math.min(pl.y, box.y) : pl.y))) * k) - 2,
+    );
+    const bottom = Math.min(
+      H,
+      Math.ceil(
+        Math.max(...placements.map(({ pl, box }) => (box ? Math.max(pl.y + pl.h, box.y + box.h) : pl.y + pl.h))) * k,
+      ) + 2,
+    );
+
     const enc = new UrfLineEncoder(W, o.gray);
     const parts: BlobPart[] = [header as BlobPart];
+
     for (let y0 = 0; y0 < H; y0 += band) {
       if (signal.aborted) throw new DOMException('canceled', 'AbortError');
       const rows = Math.min(band, H - y0);
@@ -50,22 +97,52 @@ export async function renderJob(src: Source, o: PrintOptions, progress: Progress
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, W, band);
-        await src.draw(canvas, i, pl.rot, pl.scale * k, pl.x * k, pl.y * k - y0, true);
-        enc.addRows(ctx.getImageData(0, 0, W, rows).data, rows);
+
+        for (const { pageIndex, box, pl } of placements) {
+          const itemTop = (box ? Math.min(pl.y, box.y) : pl.y) * k;
+          const itemBottom = (box ? Math.max(pl.y + pl.h, box.y + box.h) : pl.y + pl.h) * k;
+          if (y0 + rows < itemTop - 2 || y0 > itemBottom + 2) continue;
+
+          ctx.save();
+          if (box) {
+            ctx.beginPath();
+            ctx.rect(box.x * k, box.y * k - y0, box.w * k, box.h * k);
+            ctx.clip();
+          }
+          await src.draw(canvas, pageIndex, pl.rot, pl.scale * k, pl.x * k, pl.y * k - y0, true);
+          ctx.restore();
+
+          if (o.border) {
+            const bx = (box ? box.x : pl.x) * k;
+            const by = (box ? box.y : pl.y) * k - y0;
+            const bw = (box ? box.w : pl.w) * k;
+            const bh = (box ? box.h : pl.h) * k;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = Math.max(1, k * 0.6);
+            ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+          }
+        }
+
+        const img = ctx.getImageData(0, 0, W, rows);
+        if (lut) applyToneToImageData(img.data, lut);
+        enc.addRows(img.data, rows);
       }
       for (const c of enc.take()) parts.push(c as BlobPart);
-      progress(done + (y0 + rows) / H, o.pages.length);
+      progress(done + (y0 + rows) / H, sheets.length);
       await new Promise((r) => setTimeout(r)); // keep the page responsive
     }
+
     for (const c of enc.finish()) parts.push(c as BlobPart);
-    pages.push(new Blob(parts));
+    renderedSheets.push(new Blob(parts));
     parts.length = 0;
-    src.cleanupPage?.(i);
+    for (const pageIndex of sheetPages) src.cleanupPage?.(pageIndex);
     done++;
   }
+
   canvas.width = canvas.height = 1;
-  const all: BlobPart[] = [urfFileHeader(o.pages.length * o.copies) as BlobPart];
-  for (let c = 0; c < o.copies; c++) all.push(...pages);
+  const all: BlobPart[] = [urfFileHeader(renderedSheets.length * o.copies) as BlobPart];
+  for (let c = 0; c < o.copies; c++) all.push(...renderedSheets);
   return new Blob(all);
 }
 

@@ -40,8 +40,8 @@
     display: grid;
     place-items: center;
     padding: 24px;
-    background: rgba(10, 12, 18, 0.45);
-    backdrop-filter: blur(2px);
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(8px);
     animation: fade 0.15s;
   }
   .modal {
@@ -49,7 +49,8 @@
     flex-direction: column;
     width: min(560px, 100%);
     max-height: min(860px, 100%);
-    background: var(--surface);
+    background: #0f172a;
+    border: 1px solid rgba(148, 163, 184, 0.22);
     border-radius: 18px;
     box-shadow: var(--shadow-lg);
     overflow: hidden;

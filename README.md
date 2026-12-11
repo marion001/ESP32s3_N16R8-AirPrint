@@ -1,15 +1,20 @@
-# AirPrint ESP
+# AirPrint ESP (ESP32-S3 N16R8)
 
-Biến máy in USB truyền thống (**Canon LBP2900** và một số dòng máy in USB khác) thành máy in không dây hỗ trợ **AirPrint / IPP** và **giao diện in trực tiếp trên trình duyệt**, chạy hoàn toàn độc lập trên board **ESP32-S3 N16R8**.
+Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiều dòng máy in USB khác) thành máy in không dây hỗ trợ **AirPrint / IPP**, **giao diện Web Obsidian Cyber Glass hiện đại**, **13 khổ giấy**, **đặt tên máy in tùy chỉnh lưu NVS** và **tự động cập nhật OTA từ GitHub** — chạy hoàn toàn độc lập trên board **ESP32-S3 N16R8**.
+
+- **Phát triển & tùy biến:** [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
+- **Mã nguồn & bản phát hành:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
+- **Quy ước phiên bản:** Tự động theo ngày build (`DD/MM/YYYY`), bắt đầu từ **`11/12/2026`**.
 
 ```text
-  iOS / macOS / Windows / Android / Web
+  iOS / macOS / Windows / Android / Trình duyệt
                 │  Wi-Fi 2.4 GHz (mDNS + IPP :631 + Web :80)
                 ▼
-     ┌─────────────────────────┐
-     │   ESP32-S3 N16R8        │  • 8 MB PSRAM: đệm IPP + hàng đợi nén + cache trang
-     │   Core 0/1 Song Song    │  • Giải mã URF/PWG → Dither → Nén Hi-SCoA → USB CAPT
-     └─────────────────────────┘
+     ┌─────────────────────────────┐
+     │     ESP32-S3 N16R8          │  • 8 MB PSRAM: đệm IPP 2 MiB + hàng đợi nén + cache trang
+     │     Core 0/1 Song Song      │  • URF/PWG → Dither → Hi-SCoA → USB CAPT
+     │     GitHub Auto-OTA         │  • Tự kiểm tra firmware/<hãng>/<model>/version.json
+     └─────────────────────────────┘
                 │  USB OTG (Full-Speed + 5 V VBUS)
                 ▼
          Canon LBP2900 (USB)
@@ -17,18 +22,73 @@ Biến máy in USB truyền thống (**Canon LBP2900** và một số dòng máy
 
 ---
 
-## Điểm nổi bật của bản firmware
+## Điểm nổi bật của bản phát hành
 
-- **Cắm là chạy, không cần PC trung gian:** tự phát sóng Wi-Fi thiết lập **`AirPrint-ESP-XXXX`** khi chưa có cấu hình mạng, cài đặt hoàn toàn trên điện thoại qua `http://192.168.4.1/setup`.
-- **Thiết kế tối ưu cho Canon LBP2900 (`04a9:2676`):**
-  - **Bộ đệm đọc trước IPP 2 MiB trong PSRAM** giúp nhận dữ liệu qua Wi-Fi mượt mà ngay cả khi máy in đang kéo giấy hoặc nhận gói lớn từ Windows.
-  - **Xử lý song song 2 nhân:** một luồng nén band Hi-SCoA vào hàng đợi PSRAM (16 slot), luồng còn lại đẩy gói CAPT qua USB độc lập (tự động chuyển sang chế độ tuần tự nếu RAM nội thấp).
-  - **Giảm tải hỏi trạng thái USB:** tái sử dụng `BufLevel` giữa các band trong cùng một trang, hạn chế round-trip `GetBasicStatus` dư thừa.
-  - **Tiết kiệm RAM nội:** đẩy các bộ đệm HTTP/IPP (`conn_t`, `pipe_t`, HTML) và vùng đệm nén sang PSRAM.
-- **Tự xử lý hết giấy & chống báo kẹt giấy giả:**
-  - Khi **hết giấy**, ESP giữ bản nén của trang hiện tại trong PSRAM, chờ tối đa **10 phút** để nạp giấy và bấm nút trên máy in, sau đó tự in tiếp đúng trang bị ngắt (tối đa 3 lần thử).
-  - Khi **kẹt giấy / mở nắp**, xác nhận 2 lần liên tiếp qua `GetExtendedStatus` trước khi dừng lệnh an toàn và nhả phiên CAPT.
-- **Giao diện Web nhúng tối ưu cho điện thoại:** xem trước bản in, chọn khổ giấy (A4 / Letter / A5 / A6), tự giải phóng bộ nhớ `pdf.js` sau từng trang và tự chia lô tối đa **4 trang/lô** với tài liệu PDF dài.
+### 1. Giao diện **Obsidian Cyber Glass** hiện đại & nhẹ RAM
+- Thiết kế tối sâu hiện đại (`#070B14`), thẻ kính mờ viền ánh sáng xanh ngọc–chàm, thanh điều hướng nổi trên máy tính và bottom dock tiện dụng trên điện thoại; đồng bộ xuyên suốt cả Web UI chính lẫn 4 trang hệ thống (`/setup`, `/network`, `/update`, `/diagnostics`).
+- **Tự ẩn mục Quét tài liệu (Scanner)** trên các dòng máy chỉ in như **Canon LBP2900** (tách chunk tải lười trên trình duyệt và không cấp phát bộ đệm PSRAM quét trên ESP32).
+- **Đặt tên riêng cho máy in ngay trên Web UI (`Đổi tên`):** lưu vĩnh viễn vào phân vùng NVS và lập tức cập nhật lên **AirPrint / mDNS / IPP** trong mạng LAN mà không cần khởi động lại — dễ dàng phân biệt khi dùng nhiều máy in cùng mạng.
+
+### 2. Tính năng in ấn nâng cao ngay trên trình duyệt
+- **Kéo thả tệp (Drag & Drop)** PDF hoặc ảnh trực tiếp lên Bàn in để mở ngay xem trước.
+- **In trang thử không dây (`In trang thử`):** tự tạo trang hiệu chuẩn tiếng Việt (khung canh lề, thang 8 mức xám, cỡ chữ 7–18 pt) và gửi thẳng tới máy in mà không cần bấm nút BOOT.
+- **In 2 mặt thủ công tiện lợi:** lọc **Tất cả / Trang lẻ / Trang chẵn** kết hợp tùy chọn **Đảo ngược thứ tự** (in mặt lẻ → lật xấp giấy → in mặt chẵn đảo ngược).
+- **Ghép nhiều trang trên 1 tờ (N-up):** `1 trang/tờ`, `2 trang/tờ`, `4 trang/tờ` kèm tùy chọn **Kẻ khung viền** xem trước trực tiếp.
+- **Tùy chỉnh lề giấy** (*Chuẩn / Sát lề / Rộng +8 mm đóng gáy*) và thanh trượt **Độ đậm mực & Tương phản (`-30` → `+30`)** (giữ nền trắng sạch cho hóa đơn/bản scan mờ).
+- **Sao chép nhanh địa chỉ IPP** (`http://<IP>:631/ipp/print`), thống kê phiên in, lọc lịch sử lệnh và tự chia lô tối đa **4 tờ/lô** kèm giải phóng bộ nhớ `pdf.js` cho tài liệu dài.
+
+### 3. Hỗ trợ **13 khổ giấy** cho Canon LBP2900 (Driver CAPT + AirPrint + Web UI)
+- **8 khổ văn phòng:** `A4`, `A5`, `A6`, `B5 (JIS)`, `Letter`, `Legal`, `Executive`, `16K (PRC16K)`.
+- **5 khổ phong bì & thẻ:** `Phong bì DL`, `Phong bì C5`, `Phong bì #10`, `Monarch`, `Thẻ 3×5"` *(các khổ `Env*` tự bật chế độ sấy phong bì `media_type = 0x05` trong CAPT)*.
+- Khớp khổ giấy theo **cả chiều rộng lẫn chiều cao** trong tầng IPP để không nhầm giữa các khổ có chiều dài gần nhau.
+
+### 4. Tối ưu phần cứng ESP32-S3 cho Canon LBP2900 (`04a9:2676`)
+- **Đệm đọc trước IPP 2 MiB trong PSRAM** giúp nhận dữ liệu qua Wi-Fi mượt mà ngay cả khi máy in đang kéo giấy hoặc nhận gói lớn từ Windows.
+- **Xử lý song song 2 nhân:** nén band Hi-SCoA vào hàng đợi PSRAM 16 slot song song với luồng gửi CAPT qua USB (tự chuyển tuần tự an toàn khi RAM nội thấp).
+- **Tái sử dụng `BufLevel`** giữa các band để giảm số lượt hỏi trạng thái USB dư thừa.
+- **Tự xử lý hết giấy & chống báo kẹt giấy giả:** giữ bản nén của trang hiện tại trong PSRAM, chờ tối đa **10 phút** để nạp giấy rồi in tiếp đúng trang bị ngắt (tối đa 3 lần thử); xác nhận 2 lần liên tiếp qua `GetExtendedStatus` khi kẹt giấy / mở nắp.
+
+### 5. Tự động cập nhật OTA trực tiếp từ GitHub
+- Đọc trực tiếp từ repo GitHub nhánh `main` theo cấu trúc `firmware/<hãng>/<mã-máy>/`:
+  - Canon LBP2900: `firmware/canon/lbp2900/version.json` + `firmware/canon/lbp2900/firmware.bin`
+- Sau khi kết nối Wi-Fi (trễ 35 giây) và định kỳ mỗi **6 giờ** khi máy rảnh, ESP32 tự so sánh `version.json` theo ngày `DD/MM/YYYY` (hỗ trợ hậu tố `.2`, `.3` nếu phát hành nhiều bản trong ngày).
+- Khi có bản mới hơn, mạch tự tải `.bin` qua HTTPS, kiểm tra đúng `profile`, `model`, `project_name`, `version` và **SHA-256**, ghi vào phân vùng dự phòng (`ota_0`/`ota_1`) rồi khởi động lại (giữ nguyên Wi-Fi, IP và tên máy in; tự **Rollback** nếu bản mới lỗi).
+- Có thể bật/tắt tự động cập nhật hoặc kiểm tra thủ công tại trang `/update`.
+
+---
+
+## Danh sách máy in được hỗ trợ
+
+Mỗi dòng máy sử dụng một profile firmware riêng (hoặc profile `esp32s3` gộp chung khi phát triển).
+
+### 1. Máy in Laser đơn sắc (chuyên biệt)
+
+| Model máy in | USB VID:PID | Giao thức | Profile (`-e`) | Thư mục OTA Git | Khổ giấy & khả năng | Trạng thái |
+|---|---|---|---|---|---|---|
+| **Canon LBP2900** | `04a9:2676` | CAPT / Hi-SCoA | `canon` (`airprint_canon`) | `firmware/canon/lbp2900/` | 13 khổ giấy · 300/600 dpi đen trắng, 1 mặt · Không scan | Trọng tâm dự án *(các tối ưu & khổ giấy mới cần thử máy thật)* |
+| **HP LaserJet P1006** | `03f0:3e17` | XQX / JBIG (nhúng sẵn HPDL) | `hp` (`airprint_hp`) | `firmware/hp/p1006/` | A4, Letter, A5, A6 · đen trắng, 1 mặt | Hỗ trợ đầy đủ *(A5/A6 cần thử máy thật)* |
+| **HP LaserJet P1008** | `03f0:4917` | XQX / JBIG (nhúng sẵn HPDL) | `hp_p1008` (`airprint_hp_p1008`) | `firmware/hp/p1008/` | A4, Letter, A5 · đen trắng, 1 mặt | Thử nghiệm *(cần xác nhận máy thật)* |
+
+### 2. Máy in Canon PIXMA USB (23 dòng — profile `pixma` / `airprint_pixma`)
+
+Driver BJL / BJRaster3 hỗ trợ in màu/đen trắng (300 & 600 dpi, A4 / Letter); các model đa năng hỗ trợ thêm quét eSCL / Web Scan:
+
+| Nhóm dòng | Các model trong mã nguồn (`components/printers/canon_pixma.c`) | USB PID (`VID 04a9`) | Quét (Scanner) |
+|---|---|---|---|
+| **MG series** | `MG2400`, `MG2500`, `MG2900`, `MG3000` | `176c`, `176d`, `1780`, `180b` | Có |
+| **MP series** | `MP230`, `MP250`, `MP270`, `MP280`, `MP490`, `MP493`, `MP495` | `175f`, `173a`, `173b`, `1746`, `173c`, `1757`, `1747` | Có |
+| **MX series** | `MX340`, `MX350`, `MX360`, `MX410`, `MX420` | `1741`, `1742`, `174d`, `174e`, `174f` | Có |
+| **E / TS series** | `E460`, `E470`, `E3100`, `TS3100` | `1788`, `180c`, `1828`, `1827` | Có |
+| **Chỉ in (không scan)** | `iP2700`, `iP2800`, `P200` | Khớp theo tên IEEE 1284 `MDL` | Không |
+
+### 3. Máy in USB chuẩn PCL5 / PostScript (profile `standard` / `airprint_standard`)
+
+- Tự động nhận máy in USB khai báo trong IEEE 1284 `CMD:` các tập lệnh **`PCL`, `PCL5`, `PCL5E`, `PCL5C`** hoặc **`POSTSCRIPT`, `POSTSCRIPT2`, `POSTSCRIPT3`, `PS`** (ví dụ HP LaserJet 1320, P2015, P2055 — đen trắng, 1 mặt, A4 / Letter).
+
+### 4. Các dòng máy CHƯA hỗ trợ
+
+- Máy chỉ dùng **UFR II / UFR II LT** (Canon LBP6030, LBP6230dn, LBP121dn/122dw, LBP151dw).
+- Máy chỉ có **PCL6 / PCL XL**, **GDI** độc quyền, hoặc chưa có driver trong `components/printers/` (xem [docs/ADD-PRINTER.md](docs/ADD-PRINTER.md) để tự tích hợp thêm).
 
 ---
 
@@ -37,57 +97,52 @@ Biến máy in USB truyền thống (**Canon LBP2900** và một số dòng máy
 | Thành phần | Yêu cầu |
 |---|---|
 | Vi điều khiển | **ESP32-S3 N16R8** (16 MB Flash QIO, 8 MB Octal PSRAM), tách riêng cổng UART và USB OTG |
-| Nguồn điện | Adapter 5 V ổn định cho board ESP32-S3; máy in dùng nguồn riêng |
-| Cáp kết nối | Cáp dữ liệu nối từ cổng **USB OTG** của ESP sang USB-B máy in (bảo đảm cấp đủ 5 V VBUS) |
+| Nguồn điện | Nguồn **5 V ổn định** (khuyến nghị cấp nguồn 5 V riêng nếu cổng USB máy tính yếu gây sụt áp khi bật Wi-Fi) |
+| Cáp kết nối | Cáp dữ liệu nối từ cổng **USB OTG** của ESP sang USB-B máy in (đảm bảo có 5 V VBUS trên cổng OTG) |
 | Mạng LAN | Wi-Fi **2.4 GHz**, cùng lớp mạng với thiết bị in, không bật AP Isolation |
 
 ---
 
 ## Bắt đầu nhanh trong 3 bước
 
-### Bước 1 — Build & đóng gói firmware (trên máy tính)
+### Bước 1 — Build & đóng gói firmware + `version.json` cho OTA
 
 Yêu cầu: Python 3, Node.js 24 LTS và PlatformIO Core `6.2.0`.
 
 ```bash
 # Biên dịch bản dành riêng cho Canon LBP2900
 pio run -e canon
-python tools/package_firmware.py --env canon --out firmware/canon
+
+# Tự động đóng gói ra firmware/canon/lbp2900/ (gồm firmware.bin, version.json, SHA256SUMS...)
+python tools/package_firmware.py --env canon
 ```
 
-Các profile build khác có sẵn trong `platformio.ini`:
+*(Thay `canon` bằng `hp`, `hp_p1008`, `pixma` hoặc `standard` tùy dòng máy; dùng `-e esp32s3` cho bản gộp khi phát triển.)*
 
-| Môi trường (`-e`) | Dòng máy in | App ID |
-|---|---|---|
-| `canon` | Canon LBP2900 (CAPT 600 dpi, đen trắng, 1 mặt) | `airprint_canon` |
-| `hp` | HP LaserJet P1006 (XQX/JBIG, nhúng sẵn HPDL) | `airprint_hp` |
-| `hp_p1008` | HP LaserJet P1008 (thử nghiệm) | `airprint_hp_p1008` |
-| `pixma` | Các dòng Canon PIXMA USB (BJL) | `airprint_pixma` |
-| `standard` | Máy USB hỗ trợ PCL5 / PostScript (thử nghiệm) | `airprint_standard` |
+> **Lưu ý bảo mật:** Mặc định firmware build ra **không chứa Wi-Fi**. Không bao giờ commit `.env`, `src/local_config.h` hoặc phân phối file `.bin` đã nhúng mật khẩu Wi-Fi.
 
-> **Lưu ý bảo mật:** Mặc định firmware build ra **không chứa Wi-Fi**. Nếu tự tạo file `.env` cục bộ, tuyệt đối không commit `.env`, `src/local_config.h` hoặc phân phối file `.bin` đã nhúng mật khẩu.
-
-### Bước 2 — Nạp firmware qua cổng UART/COM
+### Bước 2 — Nạp firmware lần đầu qua cổng UART/COM
 
 ```bash
 python -m pip install esptool pyserial
-python tools/flash.py --port COM5 --build-dir firmware/canon
+python tools/flash.py --port COM20 --build-dir firmware/canon/lbp2900
 ```
 
-*(Thay `COM5` bằng cổng COM thực tế. Chuyển đổi giữa các profile khác `project_name` luôn phải nạp qua cáp USB.)*
+*(Thay `COM20` bằng cổng COM thực tế. Sau khi nạp lần đầu, các bản cập nhật sau cùng profile có thể tự tải qua Wi-Fi OTA từ GitHub.)*
 
-### Bước 3 — Cài Wi-Fi & in thử
+### Bước 3 — Cài Wi-Fi, đặt tên máy in & in thử
 
-1. Cấp nguồn ESP32-S3, dùng điện thoại kết nối Wi-Fi **`AirPrint-ESP-XXXX`** (mạng mở, không mật khẩu).
-2. Mở trình duyệt tới **`http://192.168.4.1/setup`**, chọn mạng Wi-Fi 2.4 GHz nhà bạn và bấm **Kết nối Wi-Fi**.
-3. Cắm máy in vào cổng **USB OTG**, bật máy in rồi bấm nút **BOOT** 1 lần để in trang kiểm tra.
-4. Truy cập địa chỉ IP của ESP trên trình duyệt để in tài liệu hoặc in trực tiếp qua:
-   - **iOS / macOS:** Chia sẻ → In → chọn máy in AirPrint.
-   - **Windows:** Thêm máy in IPP tại `http://<IP-ESP>:631/ipp/print` với **Microsoft IPP Class Driver** (nên cố định IP tĩnh tại mục `/network`).
+1. Cấp nguồn ESP32-S3, kết nối điện thoại vào Wi-Fi **`AirPrint-ESP-XXXX`** (mạng mở, không mật khẩu).
+2. Mở trình duyệt tới **`http://192.168.4.1/setup`**, chọn mạng Wi-Fi 2.4 GHz nhà bạn và bấm **Lưu và kết nối Wi-Fi**.
+3. Mở địa chỉ IP của ESP trên trình duyệt:
+   - Bấm **`Đổi tên`** để đặt tên riêng cho máy in trong mạng LAN / AirPrint.
+   - Bấm **`In trang thử`** hoặc kéo thả PDF/ảnh vào Bàn in để in ngay.
+   - Trên **iOS / macOS:** Chia sẻ → In → chọn tên máy in AirPrint vừa đặt.
+   - Trên **Windows:** bấm **Chép** địa chỉ IPP `http://<IP-ESP>:631/ipp/print` rồi thêm máy in với **Microsoft IPP Class Driver** (nên cố định IP tĩnh tại `/network`).
 
 ---
 
-## Bảng điều khiển nhanh trên board
+## Bảng điều khiển trên board & trang quản trị
 
 ### Nút nhấn `BOOT` (sau khi ESP đã khởi động xong)
 
@@ -95,7 +150,7 @@ python tools/flash.py --port COM5 --build-dir firmware/canon
 |---|---|
 | Nhấn nhanh 1 lần | In trang kiểm tra (test page) |
 | Giữ **2 giây** | Hủy lệnh in đang chạy |
-| Giữ **5 giây** | Mở cửa sổ thiết lập Wi-Fi / xác nhận cập nhật OTA (hiệu lực 2 phút) |
+| Giữ **5 giây** | Mở cửa sổ thiết lập Wi-Fi / chế độ bảo trì (hiệu lực 2 phút) |
 | Giữ **10 giây** | Khôi phục chế độ IP động (DHCP), giữ nguyên Wi-Fi đã lưu |
 
 ### Đèn RGB trạng thái (mặc định GPIO48)
@@ -111,21 +166,30 @@ python tools/flash.py --port COM5 --build-dir firmware/canon
 
 | Đường dẫn | Chức năng |
 |---|---|
-| `/` | Giao diện chính: trạng thái máy in, tải tệp & in, xử lý tài liệu |
-| `/setup` | Kết nối / đổi mạng Wi-Fi 2.4 GHz, bàn giao thiết bị |
+| `/` | Giao diện chính: trạng thái máy in, đổi tên máy in, kéo thả in nhanh, kho tệp & biên tập trang |
+| `/setup` | Kết nối / đổi mạng Wi-Fi 2.4 GHz, đặt lại Wi-Fi bàn giao thiết bị |
 | `/network` | Chuyển đổi IP động (DHCP) và IP tĩnh |
-| `/update` | Kiểm tra phiên bản và cập nhật firmware qua Wi-Fi (OTA) |
+| `/update` | Kiểm tra `version.json` trên GitHub, bật/tắt tự động cập nhật OTA và cài đặt qua Wi-Fi |
 | `/diagnostics` | Xem trực tiếp và tải nhật ký hệ thống (`/diagnostics.txt`) / core dump |
+
+---
+
+## Mở rộng thêm máy in USB khác
+
+Kiến trúc driver được tách riêng tại `components/printers/` theo giao diện `printer_driver_t`. Xem hướng dẫn chi tiết từng bước và danh mục nguồn driver mã nguồn mở (Brother `brlaser`, HP `foo2zjs`, Samsung `SpliX`, Epson `ESC/P-R`, máy in nhiệt `ESC/POS` / `TSPL`) tại:
+
+- **[Hướng dẫn tra cứu và tự tích hợp máy in mới (docs/ADD-PRINTER.md)](docs/ADD-PRINTER.md)**
+- [Ghi chú các dòng máy đời cũ (docs/LEGACY-PRINTER-REFERENCES.md)](docs/LEGACY-PRINTER-REFERENCES.md)
 
 ---
 
 ## Kiểm thử & phạm vi xác nhận
 
 ```bash
-# Kiểm tra giao diện nhúng của thiết bị
+# Kiểm tra giao diện nhúng của thiết bị (/setup, /network, /update, /diagnostics)
 node tools/test_device_pages.mjs
 
-# Kiểm tra TypeScript, Svelte và unit test web
+# Kiểm tra TypeScript, Svelte và 29 unit test Web UI
 npm --prefix web run check
 node --test web/tests/*.test.ts
 
@@ -135,7 +199,7 @@ ASAN_OPTIONS=detect_leaks=0 host/capt_host
 python tools/test_capt_ipp.py
 ```
 
-**Phạm vi kiểm chứng:** Môi trường phát triển không gắn sẵn board ESP32-S3 hay máy in vật lý. Các tính năng mới (đệm đọc trước IPP cho Canon, đường ống nén/gửi song song 2 nhân, tối ưu polling CAPT, khổ A5/A6 và in chia lô trên web) đã vượt qua kiểm tra biên dịch/tự động, nhưng cần được thử trực tiếp trên máy in thật của bạn để đánh giá tốc độ, chất lượng bản in và độ ổn định lâu dài. Nếu gặp sự cố, hãy tải `/diagnostics.txt` trước khi rút nguồn.
+**Phạm vi kiểm chứng:** Mạch ESP32-S3 N16R8 đã được kiểm chứng khởi động, Wi-Fi, Web UI, NVS lưu tên máy in và nguồn GitHub OTA; tuy nhiên chưa gắn máy in Canon LBP2900 vật lý trong môi trường phát triển. Các khổ giấy mới mở rộng (đặc biệt A6, B5, Legal, phong bì, thẻ 3×5") và đường ống nén song song cần được thử kéo giấy thực tế trên máy in thật. Nếu gặp sự cố, hãy tải `/diagnostics.txt` trước khi rút nguồn.
 
 ---
 
