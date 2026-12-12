@@ -31,7 +31,7 @@
         radial-gradient(ellipse 58% 44% at 88% 4%, rgba(129, 140, 248, 0.16), transparent 55%),
         var(--bg);
     }
-    .wrap { max-width: 1020px; margin: 0 auto; padding: 18px 18px 44px; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 18px 18px 44px; }
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
       padding: 10px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border);
@@ -46,12 +46,12 @@
     .pill-btn {
       display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 9px;
       background: rgba(30, 41, 59, 0.72); border: 1px solid var(--border); color: #cbd5e1;
-      text-decoration: none; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      text-decoration: none; font-size: 0.82rem; font-weight: 600; cursor: pointer; font-family: inherit;
     }
     .pill-btn:hover { border-color: rgba(56, 189, 248, 0.5); color: #fff; }
     .pill-btn.lang { border-color: rgba(56, 189, 248, 0.35); color: #bae6fd; }
 
-    .hero { margin-bottom: 22px; }
+    .hero { margin-bottom: 18px; }
     .kicker {
       display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
       letter-spacing: 0.08em; color: var(--accent); background: rgba(56, 189, 248, 0.14);
@@ -64,6 +64,49 @@
     .muted { color: var(--muted); }
     .small { font-size: 0.85rem; }
     .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+
+    /* Printer Compatibility Finder */
+    .finder {
+      padding: 18px 20px; border-radius: 18px; background: var(--surface);
+      border: 1px solid rgba(56, 189, 248, 0.28); margin-bottom: 20px;
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+    }
+    .finder-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .finder-title { font-weight: 750; font-size: 0.98rem; color: #fff; }
+    .search-row { display: flex; gap: 8px; align-items: center; }
+    .search-input {
+      flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.28); background: rgba(2, 6, 23, 0.75);
+      color: #fff; font: 500 0.95rem/1 inherit; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+    .clear-btn {
+      height: 44px; padding: 0 14px; border-radius: 11px; border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.72); color: #cbd5e1; font: 600 0.84rem/1 inherit; cursor: pointer;
+    }
+    .clear-btn:hover { color: #fff; border-color: rgba(56, 189, 248, 0.45); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+    .chip {
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.6); color: #cbd5e1; font: 600 0.76rem/1.2 inherit; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: #fff; background: rgba(56, 189, 248, 0.16); }
+
+    .results { display: grid; gap: 9px; margin-top: 12px; }
+    .res-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 14px; border-radius: 12px; background: rgba(2, 6, 23, 0.65); border: 1px solid var(--border);
+    }
+    .res-item.esp { border-color: rgba(52, 211, 153, 0.4); background: rgba(16, 185, 129, 0.08); }
+    .res-item.linux { border-color: rgba(251, 191, 36, 0.4); background: rgba(245, 158, 11, 0.08); }
+    .res-name { font-weight: 700; color: #fff; font-size: 0.94rem; }
+    .res-note { font-size: 0.8rem; color: #cbd5e1; margin-top: 2px; }
+    .res-act {
+      padding: 8px 13px; border-radius: 9px; border: 0; font: 700 0.82rem/1 inherit; cursor: pointer;
+      text-decoration: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .res-act.esp { background: var(--grad); color: #fff; }
+    .res-act.linux { background: rgba(251, 191, 36, 0.2); border: 1px solid rgba(251, 191, 36, 0.45); color: #fde68a; }
 
     .warn-box {
       display: none; padding: 12px 15px; border-radius: 12px; margin-bottom: 16px;
@@ -92,6 +135,7 @@
       background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.3);
     }
     .badge.ok { background: rgba(52, 211, 153, 0.14); color: var(--ok); border-color: rgba(52, 211, 153, 0.35); }
+    .badge.warn { background: rgba(251, 191, 36, 0.14); color: var(--warn); border-color: rgba(251, 191, 36, 0.35); }
     .p-models { font-size: 0.83rem; color: #cbd5e1; }
     .p-proto { font-size: 0.76rem; color: var(--muted); }
 
@@ -99,7 +143,9 @@
       display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
       padding: 20px 22px; border-radius: 18px; background: var(--surface); border: 1px solid rgba(56, 189, 248, 0.35);
       box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.6); margin-bottom: 22px;
+      scroll-margin-top: 20px;
     }
+    .flash-panel.pulse { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45), 0 14px 36px -12px rgba(0, 0, 0, 0.6); }
     .flash-btn {
       display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 12px; border: 0;
       background: var(--grad); color: #fff; font: 700 1rem/1 inherit; cursor: pointer;
@@ -151,14 +197,28 @@
     <section class="hero">
       <span class="kicker">ESP32-S3 N16R8 · 1-CLICK USB BROWSER FLASHER + IMPROV WI-FI</span>
       <h1 id="tHeading">Nạp Firmware AirPrint ESP trực tiếp trên trình duyệt</h1>
-      <p class="muted" id="tSub">Chọn đúng dòng máy in USB của bạn bên dưới, cắm cáp USB vào mạch ESP32-S3 N16R8 và bấm 1 nút để nạp — không cần cài đặt phần mềm hay gõ địa chỉ offset.</p>
+      <p class="muted" id="tSub">Tra cứu mã máy in của bạn, chọn đúng profile firmware và bấm 1 nút để nạp trực tiếp vào ESP32-S3 N16R8 — không cần tải phần mềm hay gõ địa chỉ offset.</p>
+    </section>
+
+    <section class="finder">
+      <div class="finder-head">
+        <span class="finder-title" id="tFinderTitle">Kiểm tra máy in có được hỗ trợ không</span>
+        <span class="small muted mono" id="tFinderCount">66 driver · 145+ model ESP32-S3</span>
+      </div>
+      <div class="search-row">
+        <input class="search-input" id="searchInput" type="search" autocomplete="off"
+               placeholder="Nhập tên/mã máy in (VD: LBP2900, P1102, HL-L2321D, XP-420B, LQ-310, MF4122...)" />
+        <button class="clear-btn" id="btnClear" type="button" style="display:none">Xóa</button>
+      </div>
+      <div class="chips" id="quickChips"></div>
+      <div class="results" id="searchResults"></div>
     </section>
 
     <div class="warn-box" id="serialWarn"></div>
 
     <div class="grid" id="profileGrid"></div>
 
-    <section class="flash-panel">
+    <section class="flash-panel" id="flashPanel">
       <div>
         <div class="kicker" id="selTag">PROFILE: CANON</div>
         <h2 style="margin:6px 0 4px;font-size:1.15rem" id="selTitle">Canon LBP CAPT</h2>
@@ -186,6 +246,8 @@
   </div>
 
   <script>
+    const LINUX_URL = 'https://github.com/marion001/AirPrint-Linux-Server';
+
     const PROFILES = [
       {
         id: 'canon',
@@ -244,27 +306,153 @@
       },
     ];
 
+    // Comprehensive searchable printer compatibility index (ESP32-S3 + Linux-only redirects)
+    const CATALOG = [
+      // Canon CAPT
+      { name: 'Canon LBP2900 / LBP2900B', kw: 'canon lbp2900 lbp2900b 2900 2900b capt 04a9:2676', profile: 'canon',
+        vi: 'Trọng tâm · CAPT / Hi-SCoA · 13 khổ giấy (A4, A5, A6, B5, Letter, Legal, 16K, phong bì).',
+        en: 'Primary model · CAPT / Hi-SCoA · 13 paper sizes (A4, A5, A6, B5, Letter, Legal, 16K, envelopes).' },
+      { name: 'Canon LBP3000 / LBP3300', kw: 'canon lbp3000 lbp3300 3000 3300 capt', profile: 'canon',
+        vi: 'CAPT / Hi-SCoA (13 khổ giấy) · thử nghiệm (đã biên dịch kiểm chứng).',
+        en: 'CAPT / Hi-SCoA (13 paper sizes) · experimental (compile-verified).' },
+      { name: 'Canon LBP3010 / LBP3018 / LBP3050 / LBP3100 / LBP3108 / LBP3150 / LBP3310', kw: 'canon lbp3010 lbp3018 lbp3050 lbp3100 lbp3108 lbp3150 lbp3310 3010 3018 3050 3100 3310 capt', profile: 'canon',
+        vi: 'CAPT / Hi-SCoA (lbp3010_ops, 13 khổ giấy) · thử nghiệm.',
+        en: 'CAPT / Hi-SCoA (lbp3010_ops, 13 paper sizes) · experimental.' },
+      { name: 'Canon LBP6000 / LBP6018 / LBP6020 / LBP6020B', kw: 'canon lbp6000 lbp6018 lbp6020 lbp6020b 6000 6018 6020 capt', profile: 'canon',
+        vi: 'CAPT / Hi-SCoA (lbp6000_ops, 13 khổ giấy) · thử nghiệm.',
+        en: 'CAPT / Hi-SCoA (lbp6000_ops, 13 paper sizes) · experimental.' },
+
+      // HP ZjStream & XQX
+      { name: 'HP LaserJet Pro P1102 / P1102w / P1106 / P1108 / P1109', kw: 'hp laserjet pro p1102 p1102w p1106 p1108 p1109 1102 1102w zjstream', profile: 'hp',
+        vi: 'ZjStream 600 dpi · KHÔNG cần file .dl · Hỗ trợ 11 khổ giấy + RAW TCP 9100 (tắt HP Smart Install 1 lần nếu cần).',
+        en: 'ZjStream 600 dpi · NO .dl upload needed · 11 paper sizes + RAW TCP 9100 (disable HP Smart Install once if needed).' },
+      { name: 'HP LaserJet Pro P1566 / P1560 / P1606dn / M1132 / M1136 / M1212nf / M1214 / M1217 / M12a / M12w', kw: 'hp laserjet pro p1566 p1560 p1606dn p1606 m1132 m1136 m1212nf m1212 m1214 m1217 m12a m12w zjstream', profile: 'hp',
+        vi: 'ZjStream 600 dpi · KHÔNG cần file .dl · Chỉ in (MFP không scan) + RAW TCP 9100.',
+        en: 'ZjStream 600 dpi · NO .dl upload needed · Print only (MFP scan unsupported) + RAW TCP 9100.' },
+      { name: 'HP LaserJet P1005 / P1006 / P1007 / P1505 / M1005 / M1120', kw: 'hp laserjet p1005 p1006 p1007 p1505 p1505n m1005 m1120 m1120n 1005 1006 1007 1505 xqx', profile: 'hp',
+        vi: 'HP XQX / JBIG1 · Tải tệp .dl 1 lần tại /hp-firmware + hỗ trợ RAW TCP 9100.',
+        en: 'HP XQX / JBIG1 · Upload model .dl once at /hp-firmware + RAW TCP 9100.' },
+      { name: 'HP LaserJet P1008', kw: 'hp laserjet p1008 1008 xqx', profile: 'hp_p1008',
+        vi: 'Có sẵn bản chuyên biệt hp_p1008 (hoặc dùng bản hp) · Tải sihpP1008.dl tại /hp-firmware.',
+        en: 'Dedicated hp_p1008 profile (also in hp) · Upload sihpP1008.dl once at /hp-firmware.' },
+
+      // Brother brlaser + Office Standard
+      { name: 'Brother HL-1110 / HL-1111 / HL-1112 / HL-1118', kw: 'brother hl1110 hl1111 hl1112 hl1118 1110 1111 1112 brlaser', profile: 'standard',
+        vi: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · thử nghiệm (chưa thử giấy thật).',
+        en: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · experimental (compile-verified).' },
+      { name: 'Brother HL-1200 / HL-1201 / HL-1210W / HL-1211W', kw: 'brother hl1200 hl1201 hl1210w hl1211w 1200 1201 1210 1211 brlaser', profile: 'standard',
+        vi: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · thử nghiệm.',
+        en: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · experimental.' },
+      { name: 'Brother HL-2030 / HL-2130 / HL-2140 / HL-2240 / HL-2240D / HL-2270DW', kw: 'brother hl2030 hl2130 hl2140 hl2240 hl2240d hl2270dw 2030 2130 2140 2240 2270 brlaser', profile: 'standard',
+        vi: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · thử nghiệm.',
+        en: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · experimental.' },
+      { name: 'Brother HL-L2300D / HL-L2320D / HL-L2321D / HL-L2340DW / HL-L2360D', kw: 'brother hll2300d hll2320d hll2321d hll2340dw hll2360d l2300d l2320d l2321d l2340dw l2360d 2300 2320 2321 brlaser', profile: 'standard',
+        vi: 'Brother Laser GDI (brlaser 600 dpi, in 1 mặt) + RAW TCP 9100 · thử nghiệm.',
+        en: 'Brother Laser GDI (brlaser 600 dpi, simplex) + RAW TCP 9100 · experimental.' },
+      { name: 'Brother DCP-1510 / DCP-1600 / DCP-1601 / DCP-1610W / DCP-7055 / DCP-7065DN', kw: 'brother dcp1510 dcp1600 dcp1601 dcp1610w dcp7055 dcp7065dn 1510 1600 1601 1610 7055 7065 brlaser', profile: 'standard',
+        vi: 'Brother Laser GDI (brlaser 600 dpi, chỉ in) + RAW TCP 9100 · thử nghiệm.',
+        en: 'Brother Laser GDI (brlaser 600 dpi, print only) + RAW TCP 9100 · experimental.' },
+      { name: 'Brother DCP-L2500D / DCP-L2520D / DCP-L2520DW / DCP-L2540DW', kw: 'brother dcpl2500d dcpl2520d dcpl2520dw dcpl2540dw l2500d l2520d l2520dw l2540dw 2500 2520 2540 brlaser', profile: 'standard',
+        vi: 'Brother Laser GDI (brlaser 600 dpi, chỉ in) + RAW TCP 9100 · thử nghiệm.',
+        en: 'Brother Laser GDI (brlaser 600 dpi, print only) + RAW TCP 9100 · experimental.' },
+      { name: 'Brother MFC-7360N / MFC-7860DW / MFC-L2700D / MFC-L2700DN / MFC-L2700DW', kw: 'brother mfc7360n mfc7860dw mfcl2700d mfcl2700dn mfcl2700dw l2700d l2700dn l2700dw 7360 7860 2700 brlaser', profile: 'standard',
+        vi: 'Brother Laser GDI (brlaser 600 dpi, chỉ in) + RAW TCP 9100 · thử nghiệm.',
+        en: 'Brother Laser GDI (brlaser 600 dpi, print only) + RAW TCP 9100 · experimental.' },
+      { name: 'HP LaserJet PCL5 (1320 / P2015 / P2055 / P2035 / M401 / M402 / M404 / 1100 / 1200 / 1300 / 2100 / 2200)', kw: 'hp laserjet 1320 p2015 p2055 p2035 m401 m402 m404 1100 1200 1300 2100 2200 pcl5 pcl3 pcl4 deskjet', profile: 'standard',
+        vi: 'Tự nhận diện chuẩn PCL5 / PCL3 / PostScript / PWG + RAW TCP 9100.',
+        en: 'Auto-detected via PCL5 / PCL3 / PostScript / PWG + RAW TCP 9100.' },
+      { name: 'Kyocera / Ricoh / Brother BR-Script / Lexmark / Xerox / Pantum (PCL5 / PostScript / PWG)', kw: 'kyocera ecosys p2040 p2235 fs1040 fs1370 ricoh lexmark xerox pantum oki brother hll5000d hll5100dn hll5200dw mfcl5900 postscript kpdl brscript pwg', profile: 'standard',
+        vi: 'Tự nhận diện qua IEEE 1284 CMD: PCL5 / PostScript / BR-Script / KPDL / PWG + RAW TCP 9100.',
+        en: 'Auto-detected via IEEE 1284 CMD: PCL5 / PostScript / BR-Script / KPDL / PWG + RAW TCP 9100.' },
+      { name: 'Epson LQ-310 / LQ-300+II / LQ-350 / LQ-590 / LQ-630 / LQ-680 / LQ-2190 (Máy in kim)', kw: 'epson lq310 lq300 lq350 lq590 lq630 lq680 lq2190 escp dot matrix kim hoa don', profile: 'standard',
+        vi: 'Epson ESC/P 24-pin (180 dpi) + RAW TCP 9100.',
+        en: 'Epson ESC/P 24-pin (180 dpi) + RAW TCP 9100.' },
+
+      // Canon PIXMA
+      { name: 'Canon PIXMA MG2400 / MG2500 / MG2570 / MG2900 / MG3000', kw: 'canon pixma mg2400 mg2500 mg2570 mg2900 mg3000 mg25', profile: 'pixma',
+        vi: 'BJL / BJRaster3 (in màu + scan eSCL / Web Scan).',
+        en: 'BJL / BJRaster3 (color print + eSCL / Web Scan).' },
+      { name: 'Canon PIXMA MP230 / MP250 / MP270 / MP280 / MP490 / MP493 / MP495', kw: 'canon pixma mp230 mp250 mp270 mp280 mp490 mp493 mp495', profile: 'pixma',
+        vi: 'BJL / BJRaster3 (in màu + scan eSCL).',
+        en: 'BJL / BJRaster3 (color print + eSCL Scan).' },
+      { name: 'Canon PIXMA MX340 / MX350 / MX360 / MX410 / MX420 / E460 / E470 / E3100 / TS3100 / iP2700 / iP2800 / P200', kw: 'canon pixma mx340 mx350 mx360 mx410 mx420 e460 e470 e3100 ts3100 ip2700 ip2800 p200', profile: 'pixma',
+        vi: 'BJL / BJRaster3 (hỗ trợ in màu; các dòng đa năng có scan eSCL).',
+        en: 'BJL / BJRaster3 (color print; AIO models include eSCL Scan).' },
+
+      // Thermal
+      { name: 'Xprinter XP-420B / XP-470B / XP-490B / XP-350B / XP-365B / DT425B / Gprinter / HPRT / TSC / Rongta (Tem vận đơn)', kw: 'xprinter xp420b xp420 xp470b xp490b xp350b xp365b dt425b gprinter gp1324 gp1924 hprt n41 d45 tsc ttp244 te200 te244 da210 rongta rp400 rp410 rp420 birch gainscha tspl tem van don a6', profile: 'thermal',
+        vi: 'TSPL / TSPL2 (203 dpi, 5 khổ tem từ 50×30 → 100×150 mm) + RAW TCP 9100.',
+        en: 'TSPL / TSPL2 (203 dpi, 5 label sizes 50×30 to 100×150 mm) + RAW TCP 9100.' },
+      { name: 'Zebra ZD220 / ZD230 / ZD410 / ZD420 / ZD620 / GK420 / GX420 / GC420 / ZT230 / ZT410 / LP2844 / TLP2844 / Honeywell PC42', kw: 'zebra zd220 zd230 zd410 zd420 zd421 zd620 gk420 gx420 gc420 zt230 zt410 lp2844 tlp2844 lp2824 qln zq honeywell pc42 zpl epl2 cpcl', profile: 'thermal',
+        vi: 'ZPL II / EPL2 / CPCL (203 dpi) + RAW TCP 9100.',
+        en: 'ZPL II / EPL2 / CPCL (203 dpi) + RAW TCP 9100.' },
+      { name: 'Godex G500 / G300 / EZ1100+ / RT200 / RT700 & Brother QL-500 / QL-700 / QL-800 / QL-820NWB', kw: 'godex g500 g300 ez1100 rt200 rt700 ezpl brother ql500 ql570 ql600 ql700 ql710w ql800 ql810w ql820nwb', profile: 'thermal',
+        vi: 'Godex EZPL (203 dpi) & Brother QL (300 dpi) + RAW TCP 9100.',
+        en: 'Godex EZPL (203 dpi) & Brother QL (300 dpi) + RAW TCP 9100.' },
+      { name: 'Xprinter XP-80C / XP-58IIH / XP-Q800 / XP-N160 / Epson TM-T82 / TM-T88 / Rongta RP80 / RP58 / Bixolon SRP-330 / SRP-350 (Hóa đơn K80/K58)', kw: 'xprinter xp80 xp80c xp58 xp58iih xpq800 xpn160 xpk200 epson tmt82 tmt88 rongta rp80 rp58 bixolon srp330 srp350 pos80 pos58 k80 k58 escpos bill hoa don nhiet', profile: 'thermal',
+        vi: 'ESC/POS 80 mm & 58 mm (tự cắt giấy) + RAW TCP 9100 (KiotViet / Sapo / POS).',
+        en: 'ESC/POS 80 mm & 58 mm (auto-cutter) + RAW TCP 9100 (POS).' },
+
+      // Linux-only models (helpful redirect to AirPrint-Linux-Server!)
+      { name: 'Canon LBP6030 / LBP6030w / LBP6230dn / LBP121dn / LBP151dw / imageCLASS MF4122 / MF235 / MF244 / MF3010', kw: 'canon lbp6030 lbp6030w lbp6230dn lbp121dn lbp151dw mf4122 mf4120 mf4150 mf235 mf244 mf3010 mf3110 mf3220 ufr2 ufrii carps', profile: null,
+        vi: 'Dùng giao thức Canon UFR II / CARPS (chưa hỗ trợ trực tiếp trên ESP32-S3) → Hỗ trợ đầy đủ trên AirPrint-Linux-Server (Armbian / Raspberry Pi / Linux).',
+        en: 'Uses Canon UFR II / CARPS (not supported natively on ESP32-S3) → Fully supported on AirPrint-Linux-Server (Armbian / Raspberry Pi / Linux).' },
+      { name: 'Epson EcoTank L300 / L310 / L360 / L3110 / L3150 / L3210 / L3250 / L805 / WorkForce (ESC/P-R)', kw: 'epson ecotank l110 l120 l210 l220 l300 l310 l350 l360 l380 l3110 l3150 l3210 l3250 l4150 l805 l1300 workforce escpr', profile: null,
+        vi: 'Dùng giao thức Epson ESC/P-R (phun màu) → Hỗ trợ đầy đủ (in + scan) trên AirPrint-Linux-Server.',
+        en: 'Uses Epson ESC/P-R inkjet protocol → Fully supported (print + scan) on AirPrint-Linux-Server.' },
+      { name: 'Samsung ML-1640 / ML-1660 / ML-2160 / ML-2165 / M2020 / SCX-3401 / Xerox Phaser 3117 / 3140 (SPL / SpliX)', kw: 'samsung ml1640 ml1660 ml1665 ml1860 ml2160 ml2165 m2020 m2070 scx3200 scx3401 scx4300 xerox phaser 3117 3140 spl splix', profile: null,
+        vi: 'Dùng giao thức Samsung SPL / QPDL → Hỗ trợ đầy đủ qua SpliX trên AirPrint-Linux-Server.',
+        en: 'Uses Samsung SPL / QPDL → Fully supported via SpliX on AirPrint-Linux-Server.' },
+      { name: 'Canon PIXMA G1010 / G2010 / G3010 / G1020 / G2020 / HP Ink Tank / Smart Tank / HP 1018 / 1020', kw: 'canon g1010 g2010 g3010 g1020 g2020 hp 1018 1020 ink tank smart tank deskjet 2130 2330', profile: null,
+        vi: 'Khuyên dùng AirPrint-Linux-Server (CUPS + Gutenprint / foo2zjs / HPLIP) để in và scan ổn định.',
+        en: 'Recommended: AirPrint-Linux-Server (CUPS + Gutenprint / foo2zjs / HPLIP) for full print & scan support.' },
+    ];
+
+    const QUICK_CHIPS = ['LBP2900', 'HP P1102', 'HP P1006', 'HL-L2321D', 'DCP-L2520D', 'XP-420B', 'Epson LQ-310', 'MG2500', 'MF4122', 'Epson L3110'];
+
     const TEXT = {
       vi: {
         heading: 'Nạp Firmware AirPrint ESP trực tiếp trên trình duyệt',
-        sub: 'Chọn đúng dòng máy in USB của bạn bên dưới, cắm cáp USB vào mạch ESP32-S3 N16R8 và bấm 1 nút để nạp — không cần tải flash_download_tool hay gõ địa chỉ offset.',
+        sub: 'Tra cứu mã máy in của bạn, chọn đúng profile firmware và bấm 1 nút để nạp trực tiếp vào ESP32-S3 N16R8 — không cần tải phần mềm hay gõ địa chỉ offset.',
+        finderTitle: '🔍 Kiểm tra máy in của bạn có được hỗ trợ không',
+        finderCount: '66 driver · 145+ dòng máy ESP32-S3',
+        searchPh: 'Nhập mã máy in (VD: LBP2900, P1102, HL-L2321D, XP-420B, LQ-310, MF4122...)',
+        clearBtn: 'Xóa',
+        tryLabel: 'Gợi ý:',
+        badgeEsp: '✅ Hỗ trợ ESP32-S3',
+        badgeLinux: '🐧 Dùng bản Linux',
+        btnPickProfile: 'Chọn bản nạp này →',
+        btnGoLinux: 'Mở AirPrint-Linux-Server ↗',
+        noMatchTitle: 'Chưa thấy "{q}" trong danh sách tra cứu nhanh',
+        noMatchDesc: 'Nếu máy in có chuẩn PCL5 / PostScript / PWG-Raster, bạn có thể thử profile standard (hỗ trợ cả RAW TCP 9100). Nếu dùng máy GDI/phun màu/đa năng đời mới, hãy xem AirPrint-Linux-Server (hỗ trợ 3.000+ mẫu máy qua CUPS).',
         flashBtn: '⚡ Nạp Firmware ngay (ESP32-S3)',
         warnNoSerial: 'Trình duyệt hiện tại chưa hỗ trợ Web Serial API. Vui lòng mở trang này bằng Google Chrome hoặc Microsoft Edge trên máy tính Windows / macOS / Linux.',
         steps: [
           ['Cắm cáp USB', 'Cắm cổng USB-UART (hoặc USB-COM) của mạch ESP32-S3 N16R8 vào máy tính. Nếu không thấy cổng COM, giữ nút BOOT rồi bấm RST.'],
-          ['Chọn dòng máy in', 'Chọn 1 trong 6 profile tương ứng với máy in USB của bạn ở lưới phía trên (mặc định là Canon LBP2900 CAPT).'],
+          ['Chọn dòng máy in', 'Tra cứu mã máy ở ô tìm kiếm hoặc chọn 1 trong 6 profile tương ứng bên trên (mặc định: Canon LBP2900 CAPT).'],
           ['Bấm Nạp Firmware', 'Chọn đúng cổng COM của ESP32-S3 và đợi ~40 giây. Toàn bộ 4 phân vùng (bootloader, partitions, otadata, firmware) được nạp tự động.'],
           ['Cài Wi-Fi 1 chạm', 'Nạp xong hộp thoại sẽ tự hiện mục Connect to Wi-Fi (Improv Serial), hoặc bắt Wi-Fi AirPrint-ESP-XXXX trên điện thoại.'],
         ],
       },
       en: {
         heading: '1-Click Browser Firmware Flasher for AirPrint ESP',
-        sub: 'Pick the firmware profile matching your USB printer below, connect your ESP32-S3 N16R8 over USB, and flash directly in Chrome or Edge — no desktop flasher tool or hex offsets required.',
+        sub: 'Search your USB printer model, select the matching firmware profile, and flash your ESP32-S3 N16R8 directly in Chrome or Edge — no desktop tool or hex offsets required.',
+        finderTitle: '🔍 Check if your printer is supported',
+        finderCount: '66 drivers · 145+ ESP32-S3 models',
+        searchPh: 'Type printer model (e.g. LBP2900, P1102, HL-L2321D, XP-420B, LQ-310, MF4122...)',
+        clearBtn: 'Clear',
+        tryLabel: 'Try:',
+        badgeEsp: '✅ Supported on ESP32-S3',
+        badgeLinux: '🐧 Use Linux Edition',
+        btnPickProfile: 'Select this profile →',
+        btnGoLinux: 'Open AirPrint-Linux-Server ↗',
+        noMatchTitle: '"{q}" not found in quick compatibility list',
+        noMatchDesc: 'If your printer supports PCL5 / PostScript / PWG-Raster, try the standard profile (also supports RAW TCP 9100). For other GDI, inkjet, or multifunction printers, check AirPrint-Linux-Server (3,000+ CUPS models).',
         flashBtn: '⚡ Install Firmware (ESP32-S3)',
         warnNoSerial: 'Web Serial API is not available in this browser. Open this page in Google Chrome or Microsoft Edge on desktop (Windows / macOS / Linux).',
         steps: [
           ['Connect USB', 'Plug the ESP32-S3 N16R8 USB-UART port into your PC. If no COM port appears, hold BOOT while tapping RST.'],
-          ['Choose Printer Profile', 'Select one of the 6 firmware profiles above matching your USB printer family (default: Canon LBP2900 CAPT).'],
+          ['Find & Select Profile', 'Search your printer model above or click one of the 6 firmware profiles (default: Canon LBP2900 CAPT).'],
           ['Click Install', 'Pick the ESP32-S3 serial port and wait ~40 seconds. All 4 flash regions (0x0, 0x8000, 0xf000, 0x20000) are written automatically.'],
           ['Set Up Wi-Fi', 'After flashing, configure 2.4 GHz Wi-Fi right in the Improv Serial prompt — or join the AirPrint-ESP-XXXX hotspot on your phone.'],
         ],
@@ -273,7 +461,16 @@
 
     let lang = localStorage.getItem('airprint_flasher_lang') === 'en' ? 'en' : 'vi';
     let selected = PROFILES[0];
+    let query = '';
     const versions = {};
+
+    function norm(s) {
+      return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
 
     async function loadVersion(id) {
       try {
@@ -286,6 +483,21 @@
       } catch {}
     }
 
+    function selectProfile(id, scrollToFlash = false) {
+      const found = PROFILES.find((p) => p.id === id);
+      if (!found) return;
+      selected = found;
+      renderProfiles();
+      updateSelectionMeta();
+      loadVersion(found.id);
+      if (scrollToFlash) {
+        const panel = document.getElementById('flashPanel');
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        panel.classList.add('pulse');
+        setTimeout(() => panel.classList.remove('pulse'), 1400);
+      }
+    }
+
     function updateSelectionMeta() {
       const ver = versions[selected.id] ? `v${versions[selected.id]} · ` : '';
       document.getElementById('selTag').textContent = `PROFILE: ${selected.id.toUpperCase()}`;
@@ -294,22 +506,71 @@
       document.getElementById('installBtn').setAttribute('manifest', `./manifests/${selected.id}.json`);
     }
 
-    function render() {
+    function renderSearch() {
       const tr = TEXT[lang];
-      document.documentElement.lang = lang;
-      document.getElementById('tHeading').textContent = tr.heading;
-      document.getElementById('tSub').textContent = tr.sub;
-      document.getElementById('btnFlash').textContent = tr.flashBtn;
-      document.getElementById('btnLang').textContent = lang === 'vi' ? 'VI | EN' : 'EN | VI';
+      const box = document.getElementById('searchResults');
+      const clearBtn = document.getElementById('btnClear');
+      const raw = query.trim();
+      clearBtn.style.display = raw ? '' : 'none';
+      if (!raw) {
+        box.innerHTML = '';
+        return;
+      }
+      const tokens = raw.toLowerCase().split(/\s+/).map(norm).filter(Boolean);
+      const fullNorm = norm(raw);
+      const matches = CATALOG.filter((item) => {
+        const hay = norm(item.name + ' ' + item.kw + ' ' + (item.profile || ''));
+        return hay.includes(fullNorm) || tokens.every((tk) => hay.includes(tk));
+      }).slice(0, 6);
 
-      const warn = document.getElementById('serialWarn');
-      if (!('serial' in navigator)) {
-        warn.style.display = 'block';
-        warn.textContent = tr.warnNoSerial;
+      if (!matches.length) {
+        box.innerHTML = `
+          <div class="res-item">
+            <div>
+              <div class="res-name">${esc(tr.noMatchTitle.replace('{q}', raw))}</div>
+              <div class="res-note">${esc(tr.noMatchDesc)}</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="res-act esp" data-pick="standard">Profile: standard →</button>
+              <a class="res-act linux" href="${LINUX_URL}" target="_blank" rel="noopener">${esc(tr.btnGoLinux)}</a>
+            </div>
+          </div>`;
       } else {
-        warn.style.display = 'none';
+        box.innerHTML = matches.map((m) => {
+          if (m.profile) {
+            return `
+              <div class="res-item esp">
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <span class="res-name">${esc(m.name)}</span>
+                    <span class="badge ok">${esc(tr.badgeEsp)}</span>
+                    <span class="badge mono">${esc(m.profile)}</span>
+                  </div>
+                  <div class="res-note">${esc(lang === 'en' ? m.en : m.vi)}</div>
+                </div>
+                <button type="button" class="res-act esp" data-pick="${esc(m.profile)}">${esc(tr.btnPickProfile)}</button>
+              </div>`;
+          }
+          return `
+            <div class="res-item linux">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span class="res-name">${esc(m.name)}</span>
+                  <span class="badge warn">${esc(tr.badgeLinux)}</span>
+                </div>
+                <div class="res-note">${esc(lang === 'en' ? m.en : m.vi)}</div>
+              </div>
+              <a class="res-act linux" href="${LINUX_URL}" target="_blank" rel="noopener">${esc(tr.btnGoLinux)}</a>
+            </div>`;
+        }).join('');
       }
 
+      box.querySelectorAll('[data-pick]').forEach((btn) => {
+        btn.onclick = () => selectProfile(btn.getAttribute('data-pick'), true);
+      });
+    }
+
+    function renderProfiles() {
       const grid = document.getElementById('profileGrid');
       grid.innerHTML = '';
       for (const p of PROFILES) {
@@ -324,13 +585,44 @@
           <div class="p-models">${p.models}</div>
           <div class="p-proto mono">${lang === 'en' ? p.protoEn : p.proto}</div>
         `;
-        btn.onclick = () => {
-          selected = p;
-          render();
-          loadVersion(p.id);
-        };
+        btn.onclick = () => selectProfile(p.id, false);
         grid.appendChild(btn);
       }
+    }
+
+    function render() {
+      const tr = TEXT[lang];
+      document.documentElement.lang = lang;
+      document.getElementById('tHeading').textContent = tr.heading;
+      document.getElementById('tSub').textContent = tr.sub;
+      document.getElementById('tFinderTitle').textContent = tr.finderTitle;
+      document.getElementById('tFinderCount').textContent = tr.finderCount;
+      document.getElementById('searchInput').placeholder = tr.searchPh;
+      document.getElementById('btnClear').textContent = tr.clearBtn;
+      document.getElementById('btnFlash').textContent = tr.flashBtn;
+      document.getElementById('btnLang').textContent = lang === 'vi' ? 'VI | EN' : 'EN | VI';
+
+      const chipsEl = document.getElementById('quickChips');
+      chipsEl.innerHTML = `<span class="small muted">${esc(tr.tryLabel)}</span>` +
+        QUICK_CHIPS.map((c) => `<button type="button" class="chip" data-q="${esc(c)}">${esc(c)}</button>`).join('');
+      chipsEl.querySelectorAll('[data-q]').forEach((el) => {
+        el.onclick = () => {
+          query = el.getAttribute('data-q') || '';
+          document.getElementById('searchInput').value = query;
+          renderSearch();
+        };
+      });
+
+      const warn = document.getElementById('serialWarn');
+      if (!('serial' in navigator)) {
+        warn.style.display = 'block';
+        warn.textContent = tr.warnNoSerial;
+      } else {
+        warn.style.display = 'none';
+      }
+
+      renderProfiles();
+      renderSearch();
 
       document.getElementById('stepsBox').innerHTML = tr.steps.map(([h, body], i) => `
         <div class="step-card">
@@ -342,6 +634,16 @@
       updateSelectionMeta();
     }
 
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      query = e.target.value;
+      renderSearch();
+    });
+    document.getElementById('btnClear').onclick = () => {
+      query = '';
+      document.getElementById('searchInput').value = '';
+      renderSearch();
+      document.getElementById('searchInput').focus();
+    };
     document.getElementById('btnLang').onclick = () => {
       lang = lang === 'vi' ? 'en' : 'vi';
       localStorage.setItem('airprint_flasher_lang', lang);
