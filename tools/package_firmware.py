@@ -128,6 +128,33 @@ def main():
         ''.join(hashlib.sha256((OUT / n).read_bytes()).hexdigest() + '  ' + n + '\n' for n in checksum_files),
         encoding='utf-8',
     )
+
+    # Also update ESP Web Tools manifest for the GitHub Pages 1-click Web Flasher (docs/manifests/<env>.json).
+    if args.env in PROFILE_NAMES:
+        raw_base = f'https://raw.githubusercontent.com/marion001/ESP32s3_N16R8-AirPrint/main/firmware/{brand}/{model}'
+        ewt_dir = ROOT / 'docs' / 'manifests'
+        ewt_dir.mkdir(parents=True, exist_ok=True)
+        ewt_manifest = {
+            'name': f'AirPrint ESP — {display_name}',
+            'version': version,
+            'new_install_prompt_erase': False,
+            'builds': [
+                {
+                    'chipFamily': 'ESP32-S3',
+                    'parts': [
+                        {'path': f'{raw_base}/bootloader.bin', 'offset': 0},
+                        {'path': f'{raw_base}/partitions.bin', 'offset': 32768},
+                        {'path': f'{raw_base}/ota_data_initial.bin', 'offset': 61440},
+                        {'path': f'{raw_base}/firmware.bin', 'offset': app_offset},
+                    ],
+                }
+            ],
+        }
+        (ewt_dir / f'{args.env}.json').write_text(
+            json.dumps(ewt_manifest, indent=2, ensure_ascii=False) + '\n',
+            encoding='utf-8',
+        )
+
     print('Packaged firmware:', OUT)
     print('OTA version.json:', OUT / 'version.json', f'(version={version}, size={len(app)})')
 

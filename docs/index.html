@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AirPrint ESP — Web Flasher (ESP32-S3 N16R8)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2306b6d4'/%3E%3Cstop offset='1' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 26V14h28v12M18 46h-4a4 4 0 0 1-4-4V30a4 4 0 0 1 4-4h36a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-4M18 38h28v14H18z' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: rgba(15, 23, 42, 0.8);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --grad: linear-gradient(135deg, #06b6d4, #6366f1);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font: 15px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', Inter, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse 70% 48% at 15% -6%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(ellipse 58% 44% at 88% 4%, rgba(129, 140, 248, 0.16), transparent 55%),
+        var(--bg);
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 18px 18px 44px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 10px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border);
+      backdrop-filter: blur(18px); margin-bottom: 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1rem; color: #fff; text-decoration: none; }
+    .mark {
+      width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+      background: var(--grad); box-shadow: 0 0 22px -2px rgba(56, 189, 248, 0.55);
+    }
+    .top-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 9px;
+      background: rgba(30, 41, 59, 0.72); border: 1px solid var(--border); color: #cbd5e1;
+      text-decoration: none; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .pill-btn:hover { border-color: rgba(56, 189, 248, 0.5); color: #fff; }
+    .pill-btn.lang { border-color: rgba(56, 189, 248, 0.35); color: #bae6fd; }
+
+    .hero { margin-bottom: 22px; }
+    .kicker {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.08em; color: var(--accent); background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.28); font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    h1 {
+      margin: 10px 0 6px; font-size: clamp(1.6rem, 3.4vw, 2.25rem); line-height: 1.15; letter-spacing: -0.03em;
+      background: linear-gradient(90deg, #fff 0%, #bae6fd 100%); -webkit-background-clip: text; color: transparent;
+    }
+    .muted { color: var(--muted); }
+    .small { font-size: 0.85rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+
+    .warn-box {
+      display: none; padding: 12px 15px; border-radius: 12px; margin-bottom: 16px;
+      background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.4); color: #fde68a; font-weight: 600;
+    }
+
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; margin-bottom: 22px;
+    }
+    .profile {
+      text-align: left; padding: 16px; border-radius: 16px; background: var(--surface);
+      border: 1.5px solid var(--border); color: var(--text); cursor: pointer;
+      display: grid; gap: 6px; align-content: start; transition: border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+      font: inherit;
+    }
+    .profile:hover { border-color: rgba(56, 189, 248, 0.45); transform: translateY(-1px); }
+    .profile.on {
+      border-color: var(--accent);
+      background: linear-gradient(155deg, rgba(14, 116, 144, 0.24), rgba(15, 23, 42, 0.88));
+      box-shadow: 0 10px 28px -8px rgba(56, 189, 248, 0.4);
+    }
+    .p-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .p-title { font-weight: 750; font-size: 1rem; color: #fff; }
+    .badge {
+      padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .badge.ok { background: rgba(52, 211, 153, 0.14); color: var(--ok); border-color: rgba(52, 211, 153, 0.35); }
+    .p-models { font-size: 0.83rem; color: #cbd5e1; }
+    .p-proto { font-size: 0.76rem; color: var(--muted); }
+
+    .flash-panel {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 20px 22px; border-radius: 18px; background: var(--surface); border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.6); margin-bottom: 22px;
+    }
+    .flash-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 12px; border: 0;
+      background: var(--grad); color: #fff; font: 700 1rem/1 inherit; cursor: pointer;
+      box-shadow: 0 8px 24px -6px rgba(6, 182, 212, 0.6);
+    }
+    .flash-btn:hover { filter: brightness(1.08); }
+
+    .steps {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 22px;
+    }
+    .step-card {
+      padding: 15px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .step-num {
+      display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px;
+      background: var(--grad); color: #fff; font-weight: 800; font-size: 0.78rem; margin-right: 8px;
+    }
+    .step-card h3 { margin: 0 0 6px; font-size: 0.92rem; display: flex; align-items: center; }
+    .step-card p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+
+    footer {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding-top: 16px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="https://github.com/marion001/ESP32s3_N16R8-AirPrint" target="_blank" rel="noopener">
+        <span class="mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+            <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/>
+            <rect x="6" y="14" width="12" height="8" rx="1"/>
+          </svg>
+        </span>
+        <span>AirPrint ESP · Web Flasher</span>
+      </a>
+      <div class="top-links">
+        <a class="pill-btn" href="https://github.com/marion001/ESP32s3_N16R8-AirPrint" target="_blank" rel="noopener">GitHub ESP32-S3</a>
+        <a class="pill-btn" href="https://github.com/marion001/AirPrint-Linux-Server" target="_blank" rel="noopener">Linux / Armbian Edition</a>
+        <button class="pill-btn lang" id="btnLang" type="button">VI | EN</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <span class="kicker">ESP32-S3 N16R8 · 1-CLICK USB BROWSER FLASHER + IMPROV WI-FI</span>
+      <h1 id="tHeading">Nạp Firmware AirPrint ESP trực tiếp trên trình duyệt</h1>
+      <p class="muted" id="tSub">Chọn đúng dòng máy in USB của bạn bên dưới, cắm cáp USB vào mạch ESP32-S3 N16R8 và bấm 1 nút để nạp — không cần cài đặt phần mềm hay gõ địa chỉ offset.</p>
+    </section>
+
+    <div class="warn-box" id="serialWarn"></div>
+
+    <div class="grid" id="profileGrid"></div>
+
+    <section class="flash-panel">
+      <div>
+        <div class="kicker" id="selTag">PROFILE: CANON</div>
+        <h2 style="margin:6px 0 4px;font-size:1.15rem" id="selTitle">Canon LBP CAPT</h2>
+        <div class="small muted mono" id="selMeta">ESP32-S3 N16R8 · 0x0 / 0x8000 / 0xf000 / 0x20000</div>
+      </div>
+      <esp-web-install-button id="installBtn" manifest="./manifests/canon.json">
+        <button slot="activate" class="flash-btn" id="btnFlash">Nạp Firmware ngay</button>
+        <span slot="unsupported" class="small muted" id="slotUnsupported">Trình duyệt chưa hỗ trợ Web Serial (dùng Chrome hoặc Edge trên máy tính).</span>
+        <span slot="not-allowed" class="small muted" id="slotHttps">Web Serial yêu cầu mở qua HTTPS (GitHub Pages) hoặc localhost.</span>
+      </esp-web-install-button>
+    </section>
+
+    <section class="steps" id="stepsBox"></section>
+
+    <footer>
+      <span>
+        <b>AIRPRINT ESP</b> · GPL-3.0-or-later · code by
+        <a href="https://www.facebook.com/TWFyaW9uMDAx" target="_blank" rel="noopener">Vũ Tuyển</a>
+      </span>
+      <span>
+        <a href="https://github.com/marion001/ESP32s3_N16R8-AirPrint/blob/main/README.md" target="_blank" rel="noopener">Hướng dẫn Tiếng Việt</a> ·
+        <a href="https://github.com/marion001/ESP32s3_N16R8-AirPrint/blob/main/README.en.md" target="_blank" rel="noopener">English Guide</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    const PROFILES = [
+      {
+        id: 'canon',
+        tag: 'Mặc định',
+        tagEn: 'Default',
+        ok: true,
+        title: 'Canon Laser CAPT (LBP2900+)',
+        models: 'Canon LBP2900 / 2900B, LBP3000, LBP3300, LBP3010/3018/3050, LBP3100/3108/3150, LBP3310, LBP6000/6018, LBP6020',
+        proto: 'CAPT / Hi-SCoA · 13 khổ giấy · 8 driver',
+        protoEn: 'CAPT / Hi-SCoA · 13 paper sizes · 8 drivers',
+      },
+      {
+        id: 'standard',
+        tag: 'Brother + Đa hãng',
+        tagEn: 'Brother + Office',
+        title: 'Brother Laser (brlaser) & PCL5 / PS / Epson LQ',
+        models: 'Brother HL-1110/1200/2130/L2300D/L2321D, DCP-1510/L2520D, MFC-L2700DW · HP/Kyocera/Ricoh PCL5 & PS · Epson LQ-310/350',
+        proto: 'brlaser, PCL5, PS, PCL3, PWG, ESC/P 24-pin + RAW TCP 9100 · 13 driver',
+        protoEn: 'brlaser, PCL5, PS, PCL3, PWG, ESC/P 24-pin + RAW TCP 9100 · 13 drivers',
+      },
+      {
+        id: 'hp',
+        tag: 'HP LaserJet',
+        tagEn: 'HP LaserJet',
+        title: 'HP LaserJet Pro P1102 & P1006 Series',
+        models: 'HP P1102 / P1102w / P1566 / P1606dn / M1132 / M1212nf / M12a (không cần .dl) & P1005 / P1006 / P1007 / P1008 / P1505 / M1005 / M1120',
+        proto: 'ZjStream 1bpp + XQX / JBIG1 + RAW TCP 9100 · 14 driver',
+        protoEn: 'ZjStream 1bpp + XQX / JBIG1 + RAW TCP 9100 · 14 drivers',
+      },
+      {
+        id: 'thermal',
+        tag: 'Tem nhãn / POS',
+        tagEn: 'Thermal / POS',
+        title: 'Máy in nhiệt Tem vận đơn & Hóa đơn',
+        models: 'Xprinter XP-420B/470B/350B/80C/58, Gprinter, HPRT N41, TSC, Zebra ZD/GK/GX/LP2844, Godex EZPL, Brother QL, Epson TM-T82/T88',
+        proto: 'TSPL, ZPL II, EPL2, CPCL, EZPL, Brother QL, ESC/POS + RAW TCP 9100 · 8 driver',
+        protoEn: 'TSPL, ZPL II, EPL2, CPCL, EZPL, Brother QL, ESC/POS + RAW TCP 9100 · 8 drivers',
+      },
+      {
+        id: 'pixma',
+        tag: 'Phun màu + Scan',
+        tagEn: 'Color + Scan',
+        title: 'Canon PIXMA Phun màu & Đa năng',
+        models: 'Canon PIXMA MG2400/2500/2900/3000, MP230–MP495, MX340–MX420, E460/E470/E3100, TS3100, iP2700/2800, P200',
+        proto: 'Canon BJL / BJRaster3 + Scanner eSCL · 23 driver',
+        protoEn: 'Canon BJL / BJRaster3 + eSCL Scanner · 23 drivers',
+      },
+      {
+        id: 'hp_p1008',
+        tag: 'Chuyên biệt',
+        tagEn: 'Dedicated',
+        title: 'HP LaserJet P1008 (Bản riêng)',
+        models: 'HP LaserJet P1008 (03f0:4917) — cần tải tệp sihpP1008.dl 1 lần tại /hp-firmware sau khi nạp',
+        proto: 'XQX / JBIG1 + RAW TCP 9100 · 1 driver',
+        protoEn: 'XQX / JBIG1 + RAW TCP 9100 · 1 driver',
+      },
+    ];
+
+    const TEXT = {
+      vi: {
+        heading: 'Nạp Firmware AirPrint ESP trực tiếp trên trình duyệt',
+        sub: 'Chọn đúng dòng máy in USB của bạn bên dưới, cắm cáp USB vào mạch ESP32-S3 N16R8 và bấm 1 nút để nạp — không cần tải flash_download_tool hay gõ địa chỉ offset.',
+        flashBtn: '⚡ Nạp Firmware ngay (ESP32-S3)',
+        warnNoSerial: 'Trình duyệt hiện tại chưa hỗ trợ Web Serial API. Vui lòng mở trang này bằng Google Chrome hoặc Microsoft Edge trên máy tính Windows / macOS / Linux.',
+        steps: [
+          ['Cắm cáp USB', 'Cắm cổng USB-UART (hoặc USB-COM) của mạch ESP32-S3 N16R8 vào máy tính. Nếu không thấy cổng COM, giữ nút BOOT rồi bấm RST.'],
+          ['Chọn dòng máy in', 'Chọn 1 trong 6 profile tương ứng với máy in USB của bạn ở lưới phía trên (mặc định là Canon LBP2900 CAPT).'],
+          ['Bấm Nạp Firmware', 'Chọn đúng cổng COM của ESP32-S3 và đợi ~40 giây. Toàn bộ 4 phân vùng (bootloader, partitions, otadata, firmware) được nạp tự động.'],
+          ['Cài Wi-Fi 1 chạm', 'Nạp xong hộp thoại sẽ tự hiện mục Connect to Wi-Fi (Improv Serial), hoặc bắt Wi-Fi AirPrint-ESP-XXXX trên điện thoại.'],
+        ],
+      },
+      en: {
+        heading: '1-Click Browser Firmware Flasher for AirPrint ESP',
+        sub: 'Pick the firmware profile matching your USB printer below, connect your ESP32-S3 N16R8 over USB, and flash directly in Chrome or Edge — no desktop flasher tool or hex offsets required.',
+        flashBtn: '⚡ Install Firmware (ESP32-S3)',
+        warnNoSerial: 'Web Serial API is not available in this browser. Open this page in Google Chrome or Microsoft Edge on desktop (Windows / macOS / Linux).',
+        steps: [
+          ['Connect USB', 'Plug the ESP32-S3 N16R8 USB-UART port into your PC. If no COM port appears, hold BOOT while tapping RST.'],
+          ['Choose Printer Profile', 'Select one of the 6 firmware profiles above matching your USB printer family (default: Canon LBP2900 CAPT).'],
+          ['Click Install', 'Pick the ESP32-S3 serial port and wait ~40 seconds. All 4 flash regions (0x0, 0x8000, 0xf000, 0x20000) are written automatically.'],
+          ['Set Up Wi-Fi', 'After flashing, configure 2.4 GHz Wi-Fi right in the Improv Serial prompt — or join the AirPrint-ESP-XXXX hotspot on your phone.'],
+        ],
+      },
+    };
+
+    let lang = localStorage.getItem('airprint_flasher_lang') === 'en' ? 'en' : 'vi';
+    let selected = PROFILES[0];
+    const versions = {};
+
+    async function loadVersion(id) {
+      try {
+        const r = await fetch(`./manifests/${id}.json`, { cache: 'no-store' });
+        if (r.ok) {
+          const j = await r.json();
+          versions[id] = j.version || '';
+          updateSelectionMeta();
+        }
+      } catch {}
+    }
+
+    function updateSelectionMeta() {
+      const ver = versions[selected.id] ? `v${versions[selected.id]} · ` : '';
+      document.getElementById('selTag').textContent = `PROFILE: ${selected.id.toUpperCase()}`;
+      document.getElementById('selTitle').textContent = selected.title;
+      document.getElementById('selMeta').textContent = `${ver}ESP32-S3 N16R8 · 0x0 / 0x8000 / 0xf000 / 0x20000`;
+      document.getElementById('installBtn').setAttribute('manifest', `./manifests/${selected.id}.json`);
+    }
+
+    function render() {
+      const tr = TEXT[lang];
+      document.documentElement.lang = lang;
+      document.getElementById('tHeading').textContent = tr.heading;
+      document.getElementById('tSub').textContent = tr.sub;
+      document.getElementById('btnFlash').textContent = tr.flashBtn;
+      document.getElementById('btnLang').textContent = lang === 'vi' ? 'VI | EN' : 'EN | VI';
+
+      const warn = document.getElementById('serialWarn');
+      if (!('serial' in navigator)) {
+        warn.style.display = 'block';
+        warn.textContent = tr.warnNoSerial;
+      } else {
+        warn.style.display = 'none';
+      }
+
+      const grid = document.getElementById('profileGrid');
+      grid.innerHTML = '';
+      for (const p of PROFILES) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'profile' + (p.id === selected.id ? ' on' : '');
+        btn.innerHTML = `
+          <div class="p-top">
+            <span class="p-title">${p.title}</span>
+            <span class="badge ${p.ok ? 'ok' : ''}">${lang === 'en' ? p.tagEn : p.tag}</span>
+          </div>
+          <div class="p-models">${p.models}</div>
+          <div class="p-proto mono">${lang === 'en' ? p.protoEn : p.proto}</div>
+        `;
+        btn.onclick = () => {
+          selected = p;
+          render();
+          loadVersion(p.id);
+        };
+        grid.appendChild(btn);
+      }
+
+      document.getElementById('stepsBox').innerHTML = tr.steps.map(([h, body], i) => `
+        <div class="step-card">
+          <h3><span class="step-num">${i + 1}</span>${h}</h3>
+          <p>${body}</p>
+        </div>
+      `).join('');
+
+      updateSelectionMeta();
+    }
+
+    document.getElementById('btnLang').onclick = () => {
+      lang = lang === 'vi' ? 'en' : 'vi';
+      localStorage.setItem('airprint_flasher_lang', lang);
+      render();
+    };
+
+    render();
+    loadVersion(selected.id);
+  </script>
+</body>
+</html>

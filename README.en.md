@@ -6,6 +6,7 @@ Turn legacy USB printers (focused on **Canon LBP2900** plus 65 additional USB pr
 
 - **Author & Maintainer:** [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
 - **Source & Releases:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
+- **⚡ 1-Click Browser Web Flasher (no software required):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Linux / Armbian / Raspberry Pi / Docker Companion Edition** *(multi-printer CUPS + SANE/eSCL Scanner + USB OTG bridge)*: https://github.com/marion001/AirPrint-Linux-Server
 - **Versioning Convention:** Automatic build-date format (`DD/MM/YYYY`, optional `.rev` same-day revision), current release: **`12/12/2026.1`**.
 
@@ -196,7 +197,13 @@ python tools/package_firmware.py --env canon
 
 ### Step 2 — Initial Flash over UART / COM
 
-#### Option A — Python Flasher (`tools/flash.py`)
+#### ⚡ Option 1 (Recommended) — 1-Click Browser Web Flasher
+
+- Open **[AirPrint ESP Web Flasher](https://marion001.github.io/ESP32s3_N16R8-AirPrint/)** in **Google Chrome** or **Microsoft Edge** on desktop.
+- Select the firmware profile for your USB printer → connect ESP32-S3 over USB → click **Install Firmware** (flashes all 4 partitions automatically and launches **Improv Serial** Wi-Fi setup right in the browser).
+- *(Repo maintainers: enable GitHub Pages under `Settings → Pages → Branch: main / Folder: /docs`.)*
+
+#### Option 2 — Python Flasher (`tools/flash.py`)
 ```bash
 python -m pip install esptool pyserial
 python tools/flash.py --port COM20 --build-dir firmware/canon/lbp2900
