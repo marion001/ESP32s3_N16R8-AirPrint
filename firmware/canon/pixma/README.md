@@ -216,7 +216,10 @@ python tools/flash.py --port COM20 --build-dir firmware/canon/lbp2900
 
 #### Cách B — Nạp thủ công bằng phần mềm Espressif `flash_download_tool` (Windows, không cần cài Python)
 
-1. Tải **Espressif Flash Download Tool** từ trang chủ Espressif, giải nén và mở `flash_download_tool_*.exe`.
+1. Tải **Espressif Flash Download Tool** chính hãng từ Espressif:
+   - **Tải trực tiếp (ZIP):** [flash_download_tool.zip](https://dl.espressif.com/public/flash_download_tool.zip)
+   - **Trang chủ Espressif (Other Tools):** [espressif.com/en/support/download/other-tools](https://www.espressif.com/en/support/download/other-tools)
+   - Giải nén và mở tệp `flash_download_tool_*.exe`.
 2. Ở cửa sổ khởi đầu chọn:
    - **ChipType:** `ESP32-S3`
    - **WorkMode:** `Develop`

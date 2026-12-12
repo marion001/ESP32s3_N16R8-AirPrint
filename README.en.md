@@ -192,7 +192,10 @@ python tools/flash.py --port COM20 --build-dir firmware/canon/lbp2900
 ```
 
 #### Option B — Espressif `flash_download_tool` (Windows GUI, No Python Required)
-1. Open **Espressif Flash Download Tool**, select **ChipType: `ESP32-S3`**, **WorkMode: `Develop`**, **LoadMode: `UART`**.
+1. Download the official **Espressif Flash Download Tool** (Windows):
+   - **Direct download (ZIP):** [flash_download_tool.zip](https://dl.espressif.com/public/flash_download_tool.zip)
+   - **Official Espressif page:** [espressif.com/en/support/download/other-tools](https://www.espressif.com/en/support/download/other-tools)
+   - Extract the archive, run `flash_download_tool_*.exe`, and select **ChipType: `ESP32-S3`**, **WorkMode: `Develop`**, **LoadMode: `UART`**.
 2. In **SPIDownload**, select and check ✅ all **4 `.bin` files** from your chosen `firmware/<brand>/<model>/` folder:
 
 | Check | File | Flash Offset |
