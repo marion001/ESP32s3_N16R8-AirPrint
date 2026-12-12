@@ -11,6 +11,7 @@
   import FileText from '@lucide/svelte/icons/file-text';
   import LoaderCircle from '@lucide/svelte/icons/loader-circle';
   import Pencil from '@lucide/svelte/icons/pencil';
+  import RotateCw from '@lucide/svelte/icons/rotate-cw';
   import { device, type Job, type Supply } from '../lib/device.svelte';
   import { cancelJob, identifyPrinter, statusOk, statusText } from '../lib/ipp';
   import { addFile, formatSize, isSupported } from '../lib/files.svelte';
@@ -25,6 +26,7 @@
   let dragging = $state(false);
   let copied = $state(false);
   let testing = $state(false);
+  let rebooting = $state(false);
   let jobFilter = $state<'all' | 'active' | 'done'>('all');
   let editingName = $state(false);
   let nameDraft = $state('');
@@ -242,6 +244,22 @@
     }
   }
 
+  async function rebootEsp() {
+    if (rebooting) return;
+    if (!confirm('Khởi động lại mạch ESP32-S3 ngay bây giờ?')) return;
+    rebooting = true;
+    try {
+      const r = await fetch('/api/reboot', { method: 'POST' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
+      toast(j.message || 'Đang khởi động lại mạch ESP32-S3… Trang sẽ tự tải lại.', 'ok');
+      setTimeout(() => location.reload(), 7000);
+    } catch (e) {
+      rebooting = false;
+      toast(`Không thể khởi động lại: ${(e as Error).message}`, 'error');
+    }
+  }
+
   async function cancel(id: number) {
     try {
       const r = await cancelJob(id);
@@ -353,6 +371,10 @@
         </button>
         <button class="btn ghost" onclick={identify} disabled={!device.online}>
           <Lightbulb size={16} /> Nháy LED
+        </button>
+        <button class="btn ghost" onclick={rebootEsp} disabled={!device.online || rebooting} title="Khởi động lại mạch ESP32-S3">
+          {#if rebooting}<LoaderCircle size={16} class="spin" />{:else}<RotateCw size={16} />{/if}
+          Khởi động lại ESP
         </button>
       </div>
       <input bind:this={input} type="file" accept="application/pdf,image/*" hidden onchange={upload} />

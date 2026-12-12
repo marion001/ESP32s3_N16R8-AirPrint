@@ -15,6 +15,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_mac.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "events.h"
 #include "fake_scanner.h"
@@ -387,9 +388,51 @@ static bool printer_name_http(airprint_http_t *h, const char *method, const char
     return true;
 }
 
+static void reboot_task(void *arg)
+{
+    (void)arg;
+    vTaskDelay(pdMS_TO_TICKS(500));
+    ESP_LOGW(TAG, "restarting ESP32-S3 by Web UI request");
+    esp_restart();
+}
+
+static bool reboot_http(airprint_http_t *h, const char *method, const char *path)
+{
+    if (strcmp(path, "/api/reboot") != 0)
+        return false;
+    if (strcmp(method, "POST") != 0) {
+        const char *msg = "{\"ok\":false,\"message\":\"Chỉ hỗ trợ POST.\"}";
+        airprint_http_send_ex(h, "405 Method Not Allowed", "application/json",
+                              "Cache-Control: no-store\r\n", msg, strlen(msg));
+        return true;
+    }
+    if (cloud_update_busy()) {
+        const char *msg = "{\"ok\":false,\"message\":\"Đang cập nhật OTA, vui lòng đợi hoàn tất.\"}";
+        airprint_http_send_ex(h, "409 Conflict", "application/json",
+                              "Cache-Control: no-store\r\n", msg, strlen(msg));
+        return true;
+    }
+    static bool s_rebooting = false;
+    if (!s_rebooting) {
+        s_rebooting = true;
+        if (xTaskCreate(reboot_task, "web_reboot", 2048, NULL, 5, NULL) != pdPASS) {
+            s_rebooting = false;
+            const char *msg = "{\"ok\":false,\"message\":\"Không thể khởi tạo tác vụ khởi động lại.\"}";
+            airprint_http_send_ex(h, "500 Internal Server Error", "application/json",
+                                  "Cache-Control: no-store\r\n", msg, strlen(msg));
+            return true;
+        }
+    }
+    const char *ok = "{\"ok\":true,\"message\":\"Đang khởi động lại mạch ESP32-S3…\"}";
+    airprint_http_send_ex(h, "200 OK", "application/json",
+                          "Cache-Control: no-store\r\n", ok, strlen(ok));
+    return true;
+}
+
 static bool web_http(airprint_http_t *h, const char *method, const char *path)
 {
-    return printer_name_http(h, method, path) || scan_service_http(h, method, path) || events_http(h, method, path) ||
+    return printer_name_http(h, method, path) || reboot_http(h, method, path) ||
+           scan_service_http(h, method, path) || events_http(h, method, path) ||
            webui_http(h, method, path);
 }
 

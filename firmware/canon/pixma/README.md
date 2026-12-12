@@ -7,7 +7,7 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 - **Phát triển & tùy biến:** [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
 - **Mã nguồn & bản phát hành:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **Phiên bản chạy trên Linux / Armbian / Raspberry Pi / Docker (đa máy in, hàng nghìn driver CUPS, hỗ trợ cầu USB OTG):** https://github.com/marion001/AirPrint-Linux-Server
-- **Quy ước phiên bản:** Tự động theo ngày build (`DD/MM/YYYY`), bắt đầu từ **`11/12/2026`**.
+- **Quy ước phiên bản:** Tự động theo ngày build (`DD/MM/YYYY`), bản phát hành hiện tại: **`12/12/2026`**.
 
 ```text
   iOS / macOS / Windows / Android / Trình duyệt
@@ -38,7 +38,7 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 - **In 2 mặt thủ công tiện lợi:** lọc **Tất cả / Trang lẻ / Trang chẵn** kết hợp tùy chọn **Đảo ngược thứ tự** (in mặt lẻ → lật xấp giấy → in mặt chẵn đảo ngược).
 - **Ghép nhiều trang trên 1 tờ (N-up):** `1 trang/tờ`, `2 trang/tờ`, `4 trang/tờ` kèm tùy chọn **Kẻ khung viền** xem trước trực tiếp.
 - **Tùy chỉnh lề giấy** (*Chuẩn / Sát lề / Rộng +8 mm đóng gáy*) và thanh trượt **Độ đậm mực & Tương phản (`-30` → `+30`)** (giữ nền trắng sạch cho hóa đơn/bản scan mờ).
-- **Sao chép nhanh địa chỉ IPP** (`http://<IP>:631/ipp/print`), thống kê phiên in, lọc lịch sử lệnh và tự chia lô tối đa **4 tờ/lô** kèm giải phóng bộ nhớ `pdf.js` cho tài liệu dài.
+- **Sao chép nhanh địa chỉ IPP** (`http://<IP>:631/ipp/print`), nút **Khởi động lại ESP** ngay trên Web UI (`POST /api/reboot`), thống kê phiên in, lọc lịch sử lệnh và tự chia lô tối đa **4 tờ/lô** kèm giải phóng bộ nhớ `pdf.js` cho tài liệu dài.
 
 ### 3. Hỗ trợ **13 khổ giấy** cho Canon LBP2900 (Driver CAPT + AirPrint + Web UI)
 - **8 khổ văn phòng:** `A4`, `A5`, `A6`, `B5 (JIS)`, `Letter`, `Legal`, `Executive`, `16K (PRC16K)`.

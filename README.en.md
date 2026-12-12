@@ -7,7 +7,7 @@ Turn legacy USB printers (focused on **Canon LBP2900** plus 57 additional USB pr
 - **Author & Maintainer:** [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
 - **Source & Releases:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **Linux / Armbian / Raspberry Pi / Docker Companion Edition** *(multi-printer CUPS + SANE/eSCL Scanner + USB OTG bridge)*: https://github.com/marion001/AirPrint-Linux-Server
-- **Versioning Convention:** Automatic build-date format (`DD/MM/YYYY`), starting from **`11/12/2026`**.
+- **Versioning Convention:** Automatic build-date format (`DD/MM/YYYY`), current release: **`12/12/2026`**.
 
 ```text
   iOS / macOS / Windows / Android / Browser
@@ -38,7 +38,7 @@ Turn legacy USB printers (focused on **Canon LBP2900** plus 57 additional USB pr
 - **Manual Duplex Helper:** filter **All / Odd / Even** pages combined with **Reverse order** (print odd pages → flip stack → print reversed even pages).
 - **N-up Multi-Page Layout:** `1`, `2`, or `4` pages per sheet with optional cut/frame borders and live preview.
 - **Margin Presets** (*Standard / Narrow / Binding +8 mm*) and **Density & Contrast slider (`-30` → `+30`)** (keeps white backgrounds clean for faded scans/invoices).
-- **One-Click IPP URL Copy** (`http://<IP>:631/ipp/print` with HTTP LAN fallback), job stats, history filter, and automatic **4-sheet batching** with `pdf.js` memory cleanup for long documents.
+- **One-Click IPP URL Copy** (`http://<IP>:631/ipp/print` with HTTP LAN fallback), one-click **Restart ESP** button (`POST /api/reboot`), job stats, history filter, and automatic **4-sheet batching** with `pdf.js` memory cleanup for long documents.
 
 ### 3. **13 Paper Sizes** for Canon LBP2900 (CAPT Driver + AirPrint + Web UI)
 - **8 Office Sizes:** `A4`, `A5`, `A6`, `B5 (JIS)`, `Letter`, `Legal`, `Executive`, `16K (PRC16K)`.

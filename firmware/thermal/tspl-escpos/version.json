@@ -4,7 +4,7 @@
   "name": "Thermal TSPL ESC-POS ESP 32",
   "version": "12/12/2026",
   "file": "firmware.bin",
-  "size": 2142606,
-  "sha256": "6a61d075372085af5c5c028572e3c9b231c0152d04067e417f1cd155c78a312a",
+  "size": 2143504,
+  "sha256": "9a692b2220d5abc83cc10a5b820aa1d475a4c0f0cbdb2f41937b64f595bf10d7",
   "notes": "Bản phát hành 12/12/2026 cho Thermal TSPL ESC-POS ESP 32"
 }
