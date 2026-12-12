@@ -1,14 +1,14 @@
 {
   "chip": "esp32s3",
   "board": "ESP32-S3 N16R8",
-  "version": "11/12/2026",
+  "version": "12/12/2026",
   "physical_printer_tested": false,
   "flash_size": "16MB",
   "flash_mode": "dio",
   "flash_freq": "80m",
   "profile": "hp",
   "model": "p1006",
-  "name": "HP LaserJet P1006 ESP 32",
+  "name": "HP LaserJet P1102 / P1006 ESP 32",
   "files": {
     "0x0": "bootloader.bin",
     "0x8000": "partitions.bin",

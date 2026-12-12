@@ -11,7 +11,7 @@ Trước khi tự viết driver từ đầu, hãy kiểm tra xem máy in của b
 | Hãng / Nhóm máy in | Giao thức in | Kho mã nguồn mở tham khảo | Model tiêu biểu | Mức độ phù hợp với ESP32-S3 |
 |---|---|---|---|---|
 | **Canon Laser đời cũ** | CAPT / Hi-SCoA (2 chiều) | [ValdikSS/captdriver](https://github.com/ValdikSS/captdriver) · [agalakhov/captdriver](https://github.com/agalakhov/captdriver) · [mounaiban/captdriver](https://github.com/mounaiban/captdriver) | LBP1120, LBP1210, **LBP2900**, LBP3000, LBP3010/3018/3050, LBP3250, LBP3300, LBP6000/6018, LBP6200 | **Cao** — đã có nền `components/capt/` trong repo |
-| **HP LaserJet đời cũ** | XQX / ZjStream + JBIG (một số cần nạp firmware `.dl`) | [OpenPrinting/foo2zjs](https://github.com/OpenPrinting/foo2zjs) | HP 1000, 1005, 1018, 1020, P1005, **P1006**, P1007, P1008, P1505, P1102, CP1025 | **Cao** — đã có nền JBIG trong `components/xqx/` và bộ nạp HPDL |
+| **HP LaserJet đời cũ** | XQX / ZjStream + JBIG (một số cần nạp firmware `.dl`) | [OpenPrinting/foo2zjs](https://github.com/OpenPrinting/foo2zjs) | HP 1000, 1005, 1018, 1020, P1005, **P1006**, P1007, P1008, P1505, **P1102/P1102w**, P1566, P1606dn, M1132, M1212nf, M12a | **Đã tích hợp XQX & ZjStream `-z2`** — xem `components/printers/hp_p1006.c` |
 | **Brother Laser đơn sắc** | PJL + nén dòng RLE/PackBits | [Owl-Maintain/brlaser](https://github.com/Owl-Maintain/brlaser) | HL-1110/1111, HL-1200/1201/1211, HL-2030, HL-2140, HL-2240D, HL-L2320D/L2321D, DCP-1510/1600/1610/L2520D, MFC-7360N/L2700D | **Rất cao** — giao thức 1 chiều gọn nhẹ, ít RAM, không cần nạp firmware máy in |
 | **Samsung / Xerox / HP Laser 10x** | SPL2 / SPLc / QPDL | [OpenPrinting/splix](https://github.com/OpenPrinting/splix) · `foo2qpdl` trong `foo2zjs` | Samsung ML-1640, ML-1660/1666, ML-1670, ML-1860/1865, ML-2010, ML-2160, ML-2525, SCX-3200/4300, Xerox Phaser 3117/3120 | **Trung bình – Cao** — mã C++ gọn, cần port phần nén JBIG/RLE |
 | **Epson phun màu** | ESC/P-R (nhận JPEG/raster) | [OpenPrinting/epson-inkjet-printer-escpr](https://github.com/OpenPrinting/epson-inkjet-printer-escpr) · [Gutenprint](https://gimp-print.sourceforge.io/) | Epson EcoTank L-series, Stylus, WorkForce cổng USB | **Cao** — ESC/P-R có thể gửi JPEG (dùng sẵn `components/scanner/jpeg_enc.c`) hoặc raster đơn giản |
@@ -20,10 +20,11 @@ Trước khi tự viết driver từ đầu, hãy kiểm tra xem máy in của b
 | **Máy in nhiệt / hóa đơn / vận đơn** | ESC/POS, TSPL, CPCL, ZPL | Tài liệu chuẩn hãng (Epson ESC/POS, TSC TSPL, Zebra ZPL) | Xprinter, Rongta, HPRT, Zebra, máy in đơn TMĐT 80 mm / A6 | **Rất cao** — chỉ cần đẩy raster 1-bit theo từng dòng |
 | **Nguồn tổng hợp thêm** | Nhiều giao thức đời cũ | [OpenPrinting/legacy-drivers](https://github.com/OpenPrinting) · [OpenPrinting Database](https://www.openprinting.org/printers) | Ricoh SP (`foo2ddst`), Konica Minolta (`foo2lava`), Oki (`foo2hiperc`), Canon LBP6030 (`juliusneu/lbp6030-printer-app`) | Tùy từng model |
 
-### Những dòng máy khó hoặc chưa khuyến nghị tự tích hợp
+### Những dòng máy khó hoặc chưa khuyến nghị tự tích hợp trên ESP32-S3
 - **Máy chỉ có UFR II / UFR II LT** (ví dụ Canon LBP6030, LBP6230dn, LBP121dn/122dw): giao thức USB đóng, chưa có đặc tả đầy đủ (xem ghi chú thực tế tại [docs/LBP6030.md](LBP6030.md)).
 - **Máy chỉ có PCL6 / PCL XL** hoặc **GDI đóng hoàn toàn** không có driver Linux mở: cần phân tích gói USB (reverse-engineering) thủ công rất tốn thời gian.
 - **Máy đã có sẵn Wi-Fi / LAN hoạt động tốt:** không cần thêm ESP32-S3.
+- **Mẹo nhanh nếu có sẵn Armbian / Raspberry Pi / PC Linux:** Thay vì phải port driver C vào RAM hạn chế của ESP32-S3, bạn có thể dùng trực tiếp **[AirPrint-Linux-Server](https://github.com/marion001/AirPrint-Linux-Server)** (cài sẵn CUPS + `captdriver`, `foo2zjs`, `brlaser`, `SpliX`, `Gutenprint`, `ESC/P-R` + Web UI Obsidian).
 
 ---
 

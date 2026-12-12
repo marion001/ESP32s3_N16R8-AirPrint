@@ -2,9 +2,9 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "11/12/2026",
+  "version": "12/12/2026",
   "file": "firmware.bin",
-  "size": 2156645,
-  "sha256": "46e169032e68458648b642fad12b8c8d9ecf1c9b576c41265cb94c934233fcf4",
-  "notes": "Bản phát hành 11/12/2026 cho Canon LBP CAPT ESP 32"
+  "size": 2156885,
+  "sha256": "61885b9ca5305c92b33c2aa25f68e606f011709bd0c8cccc3e932c1c194b05bf",
+  "notes": "Bản phát hành 12/12/2026 cho Canon LBP CAPT ESP 32"
 }

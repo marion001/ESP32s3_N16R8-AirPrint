@@ -880,7 +880,7 @@ static int outstanding_jobs(void)
 
 static bool hp_p1006_selected(void)
 {
-    return !strcmp(s_cfg->driver->id, "hp-p1006");
+    return !strncmp(s_cfg->driver->id, "hp-", 3) && strcmp(s_cfg->driver->id, "hp-p1008") != 0;
 }
 
 // A Create-Job reservation uses a job-table slot, but no print stream.
@@ -1453,7 +1453,7 @@ static int pipe_sync(void *ctx, const char *what)
 static bool hp_raster_300dpi(const printer_driver_t *d)
 {
 #if defined(PRINTSERVER_PROFILE_HP) && !defined(PRINTSERVER_PROFILE_HP_P1008)
-    return strcmp(d->id, "hp-p1006") == 0;
+    return !strncmp(d->id, "hp-", 3);
 #else
     return false;
 #endif

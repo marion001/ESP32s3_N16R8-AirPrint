@@ -2,9 +2,9 @@
   "profile": "standard",
   "model": "generic",
   "name": "USB Printer PCL5 PS ESP 32",
-  "version": "11/12/2026",
+  "version": "12/12/2026",
   "file": "firmware.bin",
-  "size": 2141839,
-  "sha256": "ee79bc6df50c0919a47eab1553dbc20e08bef7685631770b0a2a598ba4f49d9c",
-  "notes": "Bản phát hành 11/12/2026 cho USB Printer PCL5 PS ESP 32"
+  "size": 2142127,
+  "sha256": "c8fabe9d5b2b6987856a2f49e1296baea43095fec1243fdab6a9b6853566245e",
+  "notes": "Bản phát hành 12/12/2026 cho USB Printer PCL5 PS ESP 32"
 }

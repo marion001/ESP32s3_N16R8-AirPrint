@@ -591,11 +591,16 @@ static void open_device(uint8_t addr)
     memset(&s_p.status, 0, sizeof(s_p.status));
     s_p.in_stopped = false;
     const printer_driver_t *driver = printer_driver_match(info.vid, info.pid, info.device_id);
-    s_p.hp = driver && driver->usb_vid == info.vid && driver->usb_pid == info.pid &&
-        !strncmp(driver->id, "hp-", 3);
+    // HP XQX models (P1005/P1006/P1007/P1008/P1505/M1005/M1120, driver->model == NULL)
+    // require a .dl firmware bootstrap. HP Pro ZjStream models (P1102/P1102w/P1566/
+    // P1606dn/M1132/M1212nf/M12a, driver->model != NULL) have flash firmware and must
+    // NOT receive a .dl image.
+    bool is_hp = driver && !strncmp(driver->id, "hp-", 3);
+    s_p.hp = is_hp && driver->model == NULL &&
+        driver->usb_vid == info.vid && driver->usb_pid == info.pid;
     s_p.hp_loaded = s_p.hp && strstr(info.device_id, "FWVER:") != NULL;
     bool non_ivec = driver && (!strncmp(driver->id, "generic-", 8) ||
-        !strncmp(driver->id, "thermal-", 8) || !strncmp(driver->id, "epson-", 6));
+        !strncmp(driver->id, "thermal-", 8) || !strncmp(driver->id, "epson-", 6) || is_hp);
     s_p.lbp2900 = (info.vid == 0x04a9 && info.pid == 0x2676) ||
         (driver && !strncmp(driver->id, "canon-lbp", 9));
     s_p.capt = non_ivec || s_p.lbp2900 || s_p.hp;

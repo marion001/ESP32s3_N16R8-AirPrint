@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILE_NAMES = {
-    'hp': 'HP LaserJet P1006 ESP 32',
+    'hp': 'HP LaserJet P1102 / P1006 ESP 32',
     'hp_p1008': 'HP LaserJet P1008 TEST ESP 32',
     'canon': 'Canon LBP CAPT ESP 32',
     'pixma': 'Canon PIXMA USB ESP 32',

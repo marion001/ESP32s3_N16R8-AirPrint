@@ -1,10 +1,10 @@
 {
   "profile": "hp",
   "model": "p1006",
-  "name": "HP LaserJet P1006 ESP 32",
-  "version": "11/12/2026",
+  "name": "HP LaserJet P1102 / P1006 ESP 32",
+  "version": "12/12/2026",
   "file": "firmware.bin",
-  "size": 2178842,
-  "sha256": "ad8c9ad407b47b231f59ef851ccdfe6f76da5e0843cc8a3260fed6fdc92f6525",
-  "notes": "Bản phát hành 11/12/2026 cho HP LaserJet P1006 ESP 32"
+  "size": 2182923,
+  "sha256": "fff17ebe5690c5d6fd7162421135ce864e8ea4ea345a2c607614f763b4f3e21c",
+  "notes": "Bổ sung 7 driver HP LaserJet Pro ZjStream (P1102/P1102w/P1566/P1606dn/M1132/M1212nf/M12a, 600 dpi 1bpp, không cần file .dl) cùng 7 driver HP XQX."
 }

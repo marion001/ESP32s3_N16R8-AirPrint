@@ -4,7 +4,7 @@
   "name": "HP LaserJet P1008 TEST ESP 32",
   "version": "11/12/2026",
   "file": "firmware.bin",
-  "size": 2164392,
-  "sha256": "1357b7db863d4cc88d75ffa49fca9f3365be287a3d5e0405fd76c395cd788b0b",
+  "size": 2164808,
+  "sha256": "cfea2dd25715f5acffdda9004e4c2de437df1dcefabdd427d46b3a0aff0ece21",
   "notes": "Bản phát hành 11/12/2026 cho HP LaserJet P1008 TEST ESP 32"
 }

@@ -11,7 +11,9 @@
 extern const printer_driver_t canon_lbp2900_driver, canon_lbp3000_driver, canon_lbp3300_driver,
     canon_lbp3010_driver, canon_lbp3100_driver, canon_lbp3310_driver, canon_lbp6000_driver, canon_lbp6020_driver;
 extern const printer_driver_t hp_p1005_driver, hp_p1006_driver, hp_p1007_driver, hp_p1008_driver,
-    hp_p1505_driver, hp_m1005_driver, hp_m1120_driver;
+    hp_p1505_driver, hp_m1005_driver, hp_m1120_driver,
+    hp_p1102_driver, hp_p1102w_driver, hp_p1566_driver, hp_p1606dn_driver,
+    hp_m1132_driver, hp_m1212nf_driver, hp_m12a_driver;
 extern const printer_driver_t generic_pcl5_driver, generic_postscript_driver, generic_pcl3_driver,
     generic_pwg_driver, epson_escp24_driver;
 extern const printer_driver_t thermal_tspl_driver, thermal_zpl_driver, thermal_epl2_driver, thermal_cpcl_driver,
@@ -29,6 +31,8 @@ const printer_driver_t *const printer_drivers[] = {
 #elif defined(PRINTSERVER_PROFILE_HP)
     &hp_p1006_driver, &hp_p1005_driver, &hp_p1007_driver, &hp_p1008_driver,
     &hp_p1505_driver, &hp_m1005_driver, &hp_m1120_driver,
+    &hp_p1102_driver, &hp_p1102w_driver, &hp_p1566_driver, &hp_p1606dn_driver,
+    &hp_m1132_driver, &hp_m1212nf_driver, &hp_m12a_driver,
 #elif defined(PRINTSERVER_PROFILE_CANON)
     &canon_lbp2900_driver, &canon_lbp3000_driver, &canon_lbp3300_driver,
     &canon_lbp3010_driver, &canon_lbp3100_driver, &canon_lbp3310_driver,
@@ -51,6 +55,8 @@ const printer_driver_t *const printer_drivers[] = {
     &canon_lbp6000_driver, &canon_lbp6020_driver,
     &hp_p1006_driver, &hp_p1005_driver, &hp_p1007_driver, &hp_p1008_driver,
     &hp_p1505_driver, &hp_m1005_driver, &hp_m1120_driver,
+    &hp_p1102_driver, &hp_p1102w_driver, &hp_p1566_driver, &hp_p1606dn_driver,
+    &hp_m1132_driver, &hp_m1212nf_driver, &hp_m12a_driver,
     &canon_mg2500_driver, &canon_mg2400_driver, &canon_p200_driver, &canon_mg2900_driver, &canon_mg3000_driver,
     &canon_e470_driver, &canon_e460_driver, &canon_ip2800_driver, &canon_e3100_driver, &canon_ts3100_driver,
     &canon_mp230_driver, &canon_ip2700_driver, &canon_mp250_driver, &canon_mp270_driver, &canon_mp280_driver,
@@ -102,7 +108,7 @@ static bool same_model(const char *a, const char *b)
     return la && la == lb && !strncasecmp(a, b, la);
 }
 
-#if !defined(PRINTSERVER_PROFILE_HP) && !defined(PRINTSERVER_PROFILE_PIXMA)
+#if !defined(PRINTSERVER_PROFILE_HP_P1008) && !defined(PRINTSERVER_PROFILE_PIXMA)
 static bool contains_ci(const char *haystack, const char *needle)
 {
     if (!haystack || !needle || !*needle)
@@ -132,6 +138,27 @@ const printer_driver_t *printer_driver_match(uint16_t vid, uint16_t pid, const c
         if (d->usb_mdl && same_model(d->usb_mdl, mdl) && (!mfg[0] || !d->usb_mfg || !strcasecmp(d->usb_mfg, mfg)))
             return d;
     }
+
+#if (defined(PRINTSERVER_PROFILE_HP) && !defined(PRINTSERVER_PROFILE_HP_P1008)) || (!defined(PRINTSERVER_PROFILE_HP) && !defined(PRINTSERVER_PROFILE_CANON) && !defined(PRINTSERVER_PROFILE_PIXMA) && !defined(PRINTSERVER_PROFILE_STANDARD) && !defined(PRINTSERVER_PROFILE_THERMAL))
+    // Regional / spacing variants of HP LaserJet Pro ZjStream models (e.g., "P 1102", P1106/P1108/P1109, M12w).
+    if (vid == 0x03f0 || contains_ci(mfg, "HP") || contains_ci(mfg, "Hewlett")) {
+        if (contains_ci(mdl, "P1102w") || contains_ci(mdl, "P 1102w"))
+            return &hp_p1102w_driver;
+        if (contains_ci(mdl, "P1102") || contains_ci(mdl, "P 1102") ||
+            contains_ci(mdl, "P1106") || contains_ci(mdl, "P1108") || contains_ci(mdl, "P1109"))
+            return &hp_p1102_driver;
+        if (contains_ci(mdl, "P1566") || contains_ci(mdl, "P1560"))
+            return &hp_p1566_driver;
+        if (contains_ci(mdl, "P1606"))
+            return &hp_p1606dn_driver;
+        if (contains_ci(mdl, "M1132") || contains_ci(mdl, "M1136"))
+            return &hp_m1132_driver;
+        if (contains_ci(mdl, "M1212") || contains_ci(mdl, "M1214") || contains_ci(mdl, "M1217"))
+            return &hp_m1212nf_driver;
+        if (contains_ci(mdl, "M12a") || contains_ci(mdl, "M12w"))
+            return &hp_m12a_driver;
+    }
+#endif
 
 #if defined(PRINTSERVER_PROFILE_CANON) || (!defined(PRINTSERVER_PROFILE_HP) && !defined(PRINTSERVER_PROFILE_PIXMA) && !defined(PRINTSERVER_PROFILE_STANDARD) && !defined(PRINTSERVER_PROFILE_THERMAL))
     // Regional model name aliases for Canon CAPT printers whose MDL lists a single variant.

@@ -4,6 +4,7 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 
 - **Phát triển & tùy biến:** [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
 - **Mã nguồn & bản phát hành:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
+- **Phiên bản chạy trên Linux / Armbian / Raspberry Pi / Docker (đa máy in, hàng nghìn driver CUPS, hỗ trợ cầu USB OTG):** https://github.com/marion001/AirPrint-Linux-Server
 - **Quy ước phiên bản:** Tự động theo ngày build (`DD/MM/YYYY`), bắt đầu từ **`11/12/2026`**.
 
 ```text
@@ -59,12 +60,12 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 
 ## Danh sách máy in được hỗ trợ & Tải nhanh Firmware
 
-Dự án hiện tích hợp **51 driver** (bao phủ hơn **100 dòng máy in USB**) chia thành **6 profile firmware** riêng biệt. Bạn chỉ cần **bấm trực tiếp vào thư mục firmware tương ứng với dòng máy của mình** bên dưới để tải sẵn bộ 4 file `.bin` (`bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin`) + `version.json` và nạp ngay (không cần tự cài môi trường build):
+Dự án hiện tích hợp **58 driver** (bao phủ hơn **115 dòng máy in USB**) chia thành **6 profile firmware** riêng biệt. Bạn chỉ cần **bấm trực tiếp vào thư mục firmware tương ứng với dòng máy của mình** bên dưới để tải sẵn bộ 4 file `.bin` (`bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin`) + `version.json` và nạp ngay (không cần tự cài môi trường build):
 
 | Profile (`-e`) | Dòng máy in áp dụng | Số driver | Giao thức chính | Thư mục Firmware & OTA |
 |---|---|---:|---|---|
 | **`canon`** *(mặc định)* | Canon Laser Shot / i-SENSYS CAPT (`LBP2900`, `3000`, `3300`, `3010–3150`, `6000/6018`, `6020`) | **8** *(14 mã)* | CAPT / Hi-SCoA (13 khổ giấy) | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) |
-| **`hp`** | HP LaserJet XQX (`P1006`, `P1005`, `P1007`, `P1008`, `P1505`, `M1005`, `M1120`) | **7** | XQX / JBIG1 *(tải `.dl` 1 lần tại `/hp-firmware`)* | [firmware/hp/p1006/](firmware/hp/p1006/) |
+| **`hp`** | **HP LaserJet Pro ZjStream** (`P1102`, `P1102w`, `P1566`, `P1606dn`, `M1132`, `M1212nf`, `M12a`) & **HP XQX** (`P1006`, `P1005`, `P1007`, `P1008`, `P1505`, `M1005`, `M1120`) | **14** *(20+ mã)* | ZjStream 1bpp *(không cần `.dl`)* & XQX / JBIG1 *(tải `.dl` 1 lần tại `/hp-firmware`)* | [firmware/hp/p1006/](firmware/hp/p1006/) |
 | **`hp_p1008`** | HP LaserJet `P1008` *(bản chuyên biệt riêng)* | **1** | XQX / JBIG1 | [firmware/hp/p1008/](firmware/hp/p1008/) |
 | **`pixma`** | Canon PIXMA phun màu & đa năng (`MG`, `MP`, `MX`, `E`, `TS`, `iP`, `P200`) | **23** | BJL / BJRaster3 + Scanner eSCL | [firmware/canon/pixma/](firmware/canon/pixma/) |
 | **`standard`** | Máy in văn phòng đa hãng (HP, Brother, Kyocera, Ricoh, Lexmark, Pantum...) & máy in kim Epson `LQ` | **5** | PCL 5, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster, Epson ESC/P 24-pin | [firmware/standard/generic/](firmware/standard/generic/) |
@@ -89,9 +90,25 @@ Dự án hiện tích hợp **51 driver** (bao phủ hơn **100 dòng máy in US
 | `canon-lbp6000` | **Canon LBP6000 / LBP6018** | `04a9:271a` | `lbp6000_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
 | `canon-lbp6020` | **Canon LBP6020 / LBP6020B** | `04a9:2771` | `lbp6000_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
 
-### 2. Máy in Laser đơn sắc HP XQX (`pio run -e hp` hoặc `hp_p1008` — 7 mã máy)
+### 2. Máy in Laser đơn sắc HP ZjStream & HP XQX (`pio run -e hp` hoặc `hp_p1008` — 14 driver / 20+ mã máy)
 
-- **Tải firmware dựng sẵn:** [firmware/hp/p1006/](firmware/hp/p1006/) *(dùng cho cả 7 mã HP XQX)* hoặc [firmware/hp/p1008/](firmware/hp/p1008/) *(bản riêng cho P1008)*.
+- **Tải firmware dựng sẵn:** [firmware/hp/p1006/](firmware/hp/p1006/) *(dùng chung cho cả 14 driver HP: 7 mã ZjStream + 7 mã XQX)* hoặc [firmware/hp/p1008/](firmware/hp/p1008/) *(bản riêng cho P1008)*.
+
+#### 2A. Nhóm HP LaserJet Pro **ZjStream** (`foo2zjs -z2`, 600 dpi 1bpp — **KHÔNG cần nạp `.dl`**)
+- Firmware nằm sẵn trong bộ nhớ flash của máy in; hỗ trợ **11 khổ giấy**: `A4`, `Letter`, `Legal`, `B5 (JIS)`, `Executive`, `A5`, `A6`, `Phong bì DL`, `C5`, `#10`, `Monarch`.
+- **Lưu ý quan trọng (HP Smart Install):** Một số máy HP P1102 / P1102w / P1566 / M1132 mới xuất xưởng mặc định giả lập ổ đĩa CD ảo (*HP Smart Install*) thay vì hiện cổng USB Printer (`07/01/02`). Nếu ESP32 không nhận máy in khi cắm cáp USB, hãy cắm máy in vào máy tính Windows **1 lần duy nhất** và chạy công cụ chính hãng **`SIUtility.exe`** (HP Smart Install Utility) để chọn **Disable Smart Install**. Sau khi tắt 1 lần, máy in sẽ nhớ vĩnh viễn và luôn nhận ngay trên ESP32.
+
+| Driver ID | Model máy in & biến thể vùng | USB VID:PID | Giao thức | Profile (`-e`) | Trạng thái |
+|---|---|---|---|---|---|
+| `hp-p1102` | **HP LaserJet Pro P1102** *(khớp cả `P1106`, `P1108`, `P1109`)* | `03f0:002a` | ZjStream (`-z2`) | `hp` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `hp-p1102w` | **HP LaserJet Pro P1102w** | `03f0:092a` | ZjStream (`-z2`) | `hp` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `hp-p1566` | **HP LaserJet Pro P1566** *(khớp cả `P1560`)* | `03f0:022a` | ZjStream (`-z2`) | `hp` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `hp-p1606dn` | **HP LaserJet Pro P1606dn** *(in 1 mặt)* | `03f0:032a` | ZjStream (`-z2`) | `hp` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `hp-m1132` | **HP LaserJet Pro M1132 MFP** *(khớp cả `M1136`, chỉ in)* | `03f0:042a` | ZjStream (`-z2`) | `hp` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `hp-m1212nf` | **HP LaserJet Pro M1212nf MFP** *(khớp cả `M1214`, `M1217`, chỉ in)* | `03f0:052a` | ZjStream (`-z2`) | `hp` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+| `hp-m12a` | **HP LaserJet Pro M12a / M12w** | `03f0:7d2a` | ZjStream (`-z2`) | `hp` | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
+
+#### 2B. Nhóm HP LaserJet **XQX** (`foo2xqx`, 600 dpi 2bpp — cần tải file `.dl` 1 lần tại `/hp-firmware`)
 - Hỗ trợ khổ giấy **A4, Letter, A5, A6** (600 dpi đen trắng, 1 mặt, nén JBIG1). Bản phát hành công khai **không nhúng tệp nhị phân độc quyền của HP** — sau khi nạp firmware ESP, bạn chỉ cần mở `http://<IP-ESP>/hp-firmware` để tải đúng file `.dl` của máy lên 1 lần (ESP tự lưu vào flash):
 
 | Driver ID | Model máy in | USB VID:PID | File `.dl` cần nạp | Profile (`-e`) | Trạng thái |
@@ -147,10 +164,11 @@ Dự án hiện tích hợp **51 driver** (bao phủ hơn **100 dòng máy in US
 
 *(Ghi chú: Toàn bộ các driver mới bổ sung đều đã biên dịch sạch `-Wall -Wextra -Werror` trên cả 7 profile, ở trạng thái **thử nghiệm — chưa kiểm chứng in thực tế trên giấy**. Riêng board thật đã xác nhận kết nối Wi-Fi và nhận USB **Canon LBP2900** `04a9:2676`.)*
 
-### 6. Các dòng máy CHƯA hỗ trợ
+### 6. Các dòng máy CHƯA hỗ trợ trên ESP32-S3 & giải pháp thay thế bằng Linux
 
 - Máy chỉ dùng **UFR II / UFR II LT** (Canon LBP6030, LBP6230dn, LBP121dn/122dw, LBP151dw).
 - Máy chỉ có **PCL6 / PCL XL**, **Brother HBP GDI** (HL-1111/L2321D chưa có bộ giải mã HBP) hoặc **Samsung SPL/QPDL** (xem [docs/ADD-PRINTER.md](docs/ADD-PRINTER.md) để tự tích hợp thêm).
+- **Cần cắm nhiều máy in cùng lúc, cần các dòng máy trên (Brother `brlaser`, Samsung `SpliX`, Epson `ESC/P-R`, HP `foo2zjs`...) hoặc muốn dùng TV Box Armbian / Raspberry Pi / Mini PC / Docker làm Print Server?** Hãy dùng dự án chị em cùng tác giả: **[AirPrint-Linux-Server](https://github.com/marion001/AirPrint-Linux-Server)** (CUPS + Avahi AirPrint + Web UI Obsidian + gói `.deb` / Docker + cầu nối USB Gadget vừa in Wi-Fi vừa in USB trực tiếp từ PC).
 
 ---
 
@@ -300,7 +318,7 @@ ASAN_OPTIONS=detect_leaks=0 host/capt_host
 python tools/test_capt_ipp.py
 ```
 
-**Phạm vi kiểm chứng:** Mạch **ESP32-S3 N16R8** thực tế đã được kiểm chứng khởi động ổn định, kết nối Wi-Fi, Web UI Obsidian Cyber Glass, lưu tên máy in NVS, nguồn GitHub OTA và **nhận diện USB máy in thật Canon LBP2900 (`04a9:2676`, `CMD:CAPT`)**. Các khổ giấy mở rộng (A6, B5, Legal, phong bì, thẻ 3×5") và các driver mới bổ sung (`LBP3000/3010/3100/3300/6000/6020`, HP XQX mở rộng, PCL3/PWG/ESC-P 24-pin, máy in nhiệt TSPL/ZPL/EPL2/CPCL/EZPL/Brother QL/ESC-POS) đã qua kiểm tra biên dịch tĩnh (`-Wall -Wextra -Werror`) nhưng vẫn cần thử in giấy vật lý trên máy thật. Nếu gặp sự cố, hãy tải `/diagnostics.txt` trước khi rút nguồn.
+**Phạm vi kiểm chứng:** Mạch **ESP32-S3 N16R8** thực tế đã được kiểm chứng khởi động ổn định, kết nối Wi-Fi, Web UI Obsidian Cyber Glass, lưu tên máy in NVS, nguồn GitHub OTA và **nhận diện USB máy in thật Canon LBP2900 (`04a9:2676`, `CMD:CAPT`)**. Các khổ giấy mở rộng (A6, B5, Legal, phong bì, thẻ 3×5") và các driver mới bổ sung (`LBP3000/3010/3100/3300/6000/6020`, HP ZjStream `P1102/P1102w/P1566/P1606dn/M1132/M1212nf/M12a`, HP XQX mở rộng, PCL3/PWG/ESC-P 24-pin, máy in nhiệt TSPL/ZPL/EPL2/CPCL/EZPL/Brother QL/ESC-POS) đã qua kiểm tra biên dịch tĩnh (`-Wall -Wextra -Werror`) và build firmware thành công nhưng vẫn cần thử in giấy vật lý trên máy thật. Nếu gặp sự cố, hãy tải `/diagnostics.txt` trước khi rút nguồn.
 
 ---
 
@@ -308,5 +326,5 @@ python tools/test_capt_ipp.py
 
 - Firmware tổng hợp phân phối theo giấy phép **GNU GPL-3.0-or-later** ([LICENSE](LICENSE)).
 - Giữ nguyên thông báo bản quyền MIT của dự án nền tảng [ngxson/esp32-usb-to-airprint](https://github.com/ngxson/esp32-usb-to-airprint) ([LICENSE.upstream-MIT](LICENSE.upstream-MIT)).
-- Phần CAPT/Hi-SCoA kế thừa từ [ValdikSS/captdriver](https://github.com/ValdikSS/captdriver/tree/val) (xem `components/capt/UPSTREAM.md`); phần JBIG/XQX tham chiếu `components/xqx/UPSTREAM.md`.
+- Phần CAPT/Hi-SCoA kế thừa từ [ValdikSS/captdriver](https://github.com/ValdikSS/captdriver/tree/val) (xem `components/capt/UPSTREAM.md`); phần JBIG/XQX/ZjStream tham chiếu `components/xqx/UPSTREAM.md` và `OpenPrinting/foo2zjs` (GPL-2.0-or-later).
 - Dự án độc lập, không liên kết hay được chứng nhận bởi Canon hoặc HP.
