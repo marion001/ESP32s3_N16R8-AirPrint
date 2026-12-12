@@ -1,5 +1,7 @@
 # AirPrint ESP (ESP32-S3 N16R8)
 
+**Ngôn ngữ / Language:** **Tiếng Việt** | [English](README.en.md)
+
 Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiều dòng máy in USB khác) thành máy in không dây hỗ trợ **AirPrint / IPP**, **giao diện Web Obsidian Cyber Glass hiện đại**, **13 khổ giấy**, **đặt tên máy in tùy chỉnh lưu NVS** và **tự động cập nhật OTA từ GitHub** — chạy hoàn toàn độc lập trên board **ESP32-S3 N16R8**.
 
 - **Phát triển & tùy biến:** [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
