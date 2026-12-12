@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onMount, type Component } from 'svelte';
   import { AudioAlerts } from './lib/audio-alerts';
-  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Printer from '@lucide/svelte/icons/printer';
   import ScanLine from '@lucide/svelte/icons/scan-line';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
@@ -14,18 +13,39 @@
   import PrinterView from './views/PrinterView.svelte';
   import FilesView from './views/FilesView.svelte';
   import ProcessView from './views/ProcessView.svelte';
+  import SystemView, { type SystemTab } from './views/SystemView.svelte';
   import { connect, device, onState } from './lib/device.svelte';
   import { loadFiles } from './lib/files.svelte';
   import { loadWork } from './lib/process.svelte';
   import { ui, toast } from './lib/ui.svelte';
+  import { i18n, t } from './lib/i18n.svelte';
 
-  const ROUTES = ['printer', 'scanner', 'files', 'process'] as const;
+  const ROUTES = ['printer', 'scanner', 'files', 'process', 'setup', 'network', 'update', 'diagnostics'] as const;
   type Route = (typeof ROUTES)[number];
-  const TITLES: Record<Route, string> = {
-    printer: 'Máy in',
-    scanner: 'Quét tài liệu',
-    files: 'Kho tệp',
-    process: 'Biên tập trang',
+
+  function isSystemTab(r: Route): r is SystemTab {
+    return r === 'setup' || r === 'network' || r === 'update' || r === 'diagnostics';
+  }
+
+  const routeTitle = (r: Route): string => {
+    switch (r) {
+      case 'printer':
+        return t('tabPrinter');
+      case 'scanner':
+        return t('tabScanner');
+      case 'files':
+        return t('tabFiles');
+      case 'process':
+        return t('tabProcessTitle');
+      case 'setup':
+        return t('tabSetup');
+      case 'network':
+        return t('tabNetwork');
+      case 'update':
+        return t('tabUpdate');
+      case 'diagnostics':
+        return t('tabLogs');
+    }
   };
 
   const hasScanner = $derived(Boolean(device.scan?.scanner));
@@ -48,10 +68,10 @@
   });
 
   const dockItems = $derived([
-    { id: 'printer' as Route, label: 'In', icon: Printer },
-    ...(hasScanner ? [{ id: 'scanner' as Route, label: 'Quét', icon: ScanLine }] : []),
-    { id: 'files' as Route, label: 'Tệp', icon: FolderOpen },
-    { id: 'process' as Route, label: 'Xử lý', icon: Layers },
+    { id: 'printer' as Route, label: t('dockPrint'), icon: Printer },
+    ...(hasScanner ? [{ id: 'scanner' as Route, label: t('dockScan'), icon: ScanLine }] : []),
+    { id: 'files' as Route, label: t('dockFiles'), icon: FolderOpen },
+    { id: 'process' as Route, label: t('dockProcess'), icon: Layers },
   ]);
 
   let audioEnabled = $state(false);
@@ -59,19 +79,26 @@
   let audioReady = $state(false);
   let nextSound = 0;
   const audioSupported = typeof AudioContext !== 'undefined';
-  const alerts = new AudioAlerts(() => localStorage, () => new AudioContext(), (state) => {
-    audioEnabled = state.enabled;
-    audioReady = state.ready;
-    audioPending = state.pending;
-    if (!state.ready) nextSound = 0;
-  });
+  const alerts = new AudioAlerts(
+    () => localStorage,
+    () => new AudioContext(),
+    (state) => {
+      audioEnabled = state.enabled;
+      audioReady = state.ready;
+      audioPending = state.pending;
+      if (!state.ready) nextSound = 0;
+    },
+  );
 
   function chime(repeats: number) {
     const ctx = alerts.context;
     if (!audioEnabled || !ctx || ctx.state !== 'running') return;
     let start = Math.max(ctx.currentTime + 0.015, nextSound);
     for (let i = 0; i < repeats; i++) {
-      for (const [frequency, delay] of [[880, 0], [660, 0.16]]) {
+      for (const [frequency, delay] of [
+        [880, 0],
+        [660, 0.16],
+      ]) {
         const at = start + delay;
         const note = ctx.createOscillator();
         const level = ctx.createGain();
@@ -101,11 +128,12 @@
     if (await alerts.activate()) {
       if (device.printer?.reasons.includes('media-empty-error')) chime(3);
     } else if (audioEnabled) {
-      toast('Đã lưu âm báo. Chạm vào trang để trình duyệt cho phép phát tiếng.', 'error');
+      toast(t('audioToastUnlock'), 'error');
     }
   }
 
   onMount(() => {
+    document.documentElement.lang = i18n.lang;
     const unlock = () => {
       if (audioSupported && audioEnabled && !audioReady) void alerts.activate();
     };
@@ -138,7 +166,7 @@
     return unsubscribe;
   });
 
-  let firmware = $state('Đang đọc…');
+  let firmware = $state('');
   onMount(() => {
     fetch('/api/setup/status', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
@@ -153,13 +181,12 @@
   let hash = $state(location.hash);
   let narrow = $state(false);
 
-  const route = $derived.by((): Route | null => {
+  const current = $derived.by((): Route => {
     const r = hash.replace(/^#\/?/, '').split('/')[0];
-    if (!(ROUTES as readonly string[]).includes(r)) return null;
+    if (!(ROUTES as readonly string[]).includes(r)) return 'printer';
     if (r === 'scanner' && !hasScanner) return 'printer';
     return r as Route;
   });
-  const current = $derived<Route | null>(route ?? (narrow ? null : 'printer'));
 
   onMount(() => {
     const mq = matchMedia('(max-width: 760px)');
@@ -174,83 +201,65 @@
   });
 
   $effect(() => {
+    void i18n.lang;
     const devName = device.printer?.name?.trim();
+    const label = routeTitle(current);
     if (devName) {
-      document.title = current && current !== 'printer' ? `${devName} · ${TITLES[current]}` : `${devName} · AirPrint ESP`;
+      document.title = current !== 'printer' ? `${devName} · ${label}` : `${devName} · AirPrint ESP`;
     } else {
-      document.title = current ? `${TITLES[current]} · AirPrint ESP` : 'AirPrint ESP';
+      document.title = `${label} · AirPrint ESP`;
     }
   });
 </script>
 
-<div class="app" class:home={narrow && !current}>
+<div class="app">
   <Sidebar
-    {firmware}
     {audioSupported}
     {audioEnabled}
     {audioReady}
     {audioPending}
     {toggleAudio}
-    current={current ?? ''}
-    home={narrow && !current}
+    {current}
   />
-  {#if current}
-    <main>
-      {#if narrow}
-        <header class="topbar">
-          <a class="m-back" href="#/" aria-label="Quay lại bảng chọn"><ArrowLeft size={19} /></a>
-          <div class="grow ellipsis">
-            <span class="m-brand">AIRPRINT ESP</span>
-            <h1>{TITLES[current]}</h1>
-          </div>
-          {#if current === 'printer' && audioSupported}
-            <button class="m-audio" class:on={audioEnabled} type="button" onclick={toggleAudio} disabled={audioPending && !audioEnabled}>
-              {audioEnabled ? 'Âm báo: Bật' : 'Âm báo: Tắt'}
-            </button>
-          {/if}
-        </header>
-        {#if current === 'printer' && audioSupported && audioEnabled && !audioReady}
-          <div class="audio-banner small">Đã lưu âm báo · Chạm bất kỳ đâu để kích hoạt tiếng.</div>
-        {/if}
+  <main>
+    <div class="content">
+      {#if current === 'printer'}
+        <PrinterView />
+      {:else if current === 'scanner' && hasScanner && ScannerComp}
+        <ScannerComp />
+      {:else if current === 'files'}
+        <FilesView />
+      {:else if current === 'process'}
+        <ProcessView />
+      {:else if isSystemTab(current)}
+        <SystemView tab={current} />
       {/if}
+    </div>
 
-      <div class="content">
-        {#if current === 'printer'}
-          <PrinterView />
-        {:else if current === 'scanner' && hasScanner && ScannerComp}
-          <ScannerComp />
-        {:else if current === 'files'}
-          <FilesView />
-        {:else}
-          <ProcessView />
-        {/if}
-      </div>
+    <footer class="copyright">
+      <span class="credit-line">
+        <b class="brand-foot">AIRPRINT ESP</b> · {t('versionLabel')}: <span class="mono">{firmware || t('readingVer')}</span> · code by:
+        <a href="https://www.facebook.com/TWFyaW9uMDAx" target="_blank" rel="noopener noreferrer">Vũ Tuyển</a>
+        ·
+        <a class="src-link" href="https://github.com/marion001/ESP32s3_N16R8-AirPrint" target="_blank" rel="noopener noreferrer">GitHub Source</a>
+      </span>
+      <span class="foot-links">
+        <a href="#/setup">{t('tabSetup')}</a> · <a href="#/network">{t('footerIp')}</a> · <a href="#/update">{t('footerOta')}</a> · <a href="#/diagnostics">{t('footerLogs')}</a>
+      </span>
+    </footer>
 
-      <footer class="copyright">
-        <span class="credit-line">
-          <b class="brand-foot">AIRPRINT ESP</b> · Phiên Bản: <span class="mono">{firmware}</span> · code by:
-          <a href="https://www.facebook.com/TWFyaW9uMDAx" target="_blank" rel="noopener noreferrer">Vũ Tuyển</a>
-          ·
-          <a class="src-link" href="https://github.com/marion001/ESP32s3_N16R8-AirPrint" target="_blank" rel="noopener noreferrer">GitHub Source</a>
-        </span>
-        <span class="foot-links">
-          <a href="/setup">Wi-Fi</a> · <a href="/network">Địa chỉ IP</a> · <a href="/update">OTA GitHub</a> · <a href="/diagnostics">Nhật ký</a>
-        </span>
-      </footer>
-
-      {#if narrow}
-        <nav class="mobile-dock" style:grid-template-columns={`repeat(${dockItems.length}, 1fr)`} aria-label="Điều hướng nhanh">
-          {#each dockItems as d (d.id)}
-            {@const Icon = d.icon}
-            <a href={'#/' + d.id} class:on={current === d.id}>
-              <Icon size={18} />
-              <span>{d.label}</span>
-            </a>
-          {/each}
-        </nav>
-      {/if}
-    </main>
-  {/if}
+    {#if narrow}
+      <nav class="mobile-dock" style:grid-template-columns={`repeat(${dockItems.length}, 1fr)`} aria-label={t('navQuick')}>
+        {#each dockItems as d (d.id)}
+          {@const Icon = d.icon}
+          <a href={'#/' + d.id} class:on={current === d.id}>
+            <Icon size={18} />
+            <span>{d.label}</span>
+          </a>
+        {/each}
+      </nav>
+    {/if}
+  </main>
 </div>
 
 {#if ui.printFile}
@@ -318,65 +327,6 @@
     text-decoration: none;
     font-weight: 600;
   }
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    padding-top: max(10px, env(safe-area-inset-top));
-    background: rgba(7, 11, 20, 0.88);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-bottom: 1px solid var(--border);
-  }
-  .m-back {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: rgba(30, 41, 59, 0.72);
-    border: 1px solid var(--border);
-    color: var(--text);
-    text-decoration: none;
-    flex: none;
-  }
-  .m-brand {
-    display: block;
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: var(--accent);
-  }
-  .topbar h1 {
-    font-size: 1.02rem;
-    line-height: 1.2;
-  }
-  .m-audio {
-    border: 1px solid var(--border);
-    background: rgba(30, 41, 59, 0.72);
-    color: var(--muted);
-    border-radius: 9px;
-    padding: 6px 10px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .m-audio.on {
-    border-color: rgba(56, 189, 248, 0.45);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  .audio-banner {
-    background: var(--warn-soft);
-    color: var(--warn);
-    padding: 8px 14px;
-    font-weight: 600;
-    border-bottom: 1px solid var(--border);
-  }
   .mobile-dock {
     position: sticky;
     bottom: 0;
@@ -406,11 +356,8 @@
     box-shadow: 0 4px 16px -3px rgba(6, 182, 212, 0.5);
   }
   @media (max-width: 760px) {
-    .app:not(.home) :global(.sidebar) {
-      display: none;
-    }
     .content {
-      padding: 16px 14px 24px;
+      padding: 14px 12px 24px;
     }
     .copyright {
       padding: 14px 14px 18px;

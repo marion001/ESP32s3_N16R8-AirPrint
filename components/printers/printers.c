@@ -16,6 +16,9 @@ extern const printer_driver_t hp_p1005_driver, hp_p1006_driver, hp_p1007_driver,
     hp_m1132_driver, hp_m1212nf_driver, hp_m12a_driver;
 extern const printer_driver_t generic_pcl5_driver, generic_postscript_driver, generic_pcl3_driver,
     generic_pwg_driver, epson_escp24_driver;
+extern const printer_driver_t brother_hl_1110_driver, brother_hl_1200_driver, brother_hl_2130_driver,
+    brother_hl_l2300d_driver, brother_dcp_1510_driver, brother_dcp_l2520d_driver,
+    brother_mfc_l2700d_driver, brother_brlaser_driver;
 extern const printer_driver_t thermal_tspl_driver, thermal_zpl_driver, thermal_epl2_driver, thermal_cpcl_driver,
     thermal_ezpl_driver, thermal_brother_ql_driver, thermal_escpos_80_driver, thermal_escpos_58_driver;
 
@@ -46,6 +49,9 @@ const printer_driver_t *const printer_drivers[] = {
 #elif defined(PRINTSERVER_PROFILE_STANDARD)
     &generic_pcl5_driver, &generic_postscript_driver, &generic_pcl3_driver,
     &generic_pwg_driver, &epson_escp24_driver,
+    &brother_hl_1110_driver, &brother_hl_1200_driver, &brother_hl_2130_driver,
+    &brother_hl_l2300d_driver, &brother_dcp_1510_driver, &brother_dcp_l2520d_driver,
+    &brother_mfc_l2700d_driver, &brother_brlaser_driver,
 #elif defined(PRINTSERVER_PROFILE_THERMAL)
     &thermal_tspl_driver, &thermal_zpl_driver, &thermal_epl2_driver, &thermal_cpcl_driver,
     &thermal_ezpl_driver, &thermal_brother_ql_driver, &thermal_escpos_80_driver, &thermal_escpos_58_driver,
@@ -64,6 +70,9 @@ const printer_driver_t *const printer_drivers[] = {
     &canon_mx360_driver, &canon_mx410_driver, &canon_mx420_driver,
     &generic_pcl5_driver, &generic_postscript_driver, &generic_pcl3_driver,
     &generic_pwg_driver, &epson_escp24_driver,
+    &brother_hl_1110_driver, &brother_hl_1200_driver, &brother_hl_2130_driver,
+    &brother_hl_l2300d_driver, &brother_dcp_1510_driver, &brother_dcp_l2520d_driver,
+    &brother_mfc_l2700d_driver, &brother_brlaser_driver,
     &thermal_tspl_driver, &thermal_zpl_driver, &thermal_epl2_driver, &thermal_cpcl_driver,
     &thermal_ezpl_driver, &thermal_brother_ql_driver, &thermal_escpos_80_driver, &thermal_escpos_58_driver,
 #endif
@@ -216,6 +225,30 @@ const printer_driver_t *printer_driver_match(uint16_t vid, uint16_t pid, const c
         (contains_ci(mdl, "LQ-") || contains_ci(mdl, "LQ3") || contains_ci(mdl, "LQ5") ||
          contains_ci(mdl, "LQ6") || contains_ci(mdl, "LQ2")))
         return &epson_escp24_driver;
+    // Brother monochrome laser GDI printers (brlaser). Exclude QL/PT/PJ/TD/RJ label/mobile series.
+    if ((vid == 0x04f9 || contains_ci(mfg, "Brother")) &&
+        !contains_ci(mdl, "QL-") && !contains_ci(mdl, "PT-") &&
+        !contains_ci(mdl, "PJ-") && !contains_ci(mdl, "TD-") && !contains_ci(mdl, "RJ-")) {
+        if (contains_ci(mdl, "HL-111") || contains_ci(mdl, "HL-11"))
+            return &brother_hl_1110_driver;
+        if (contains_ci(mdl, "HL-120") || contains_ci(mdl, "HL-121"))
+            return &brother_hl_1200_driver;
+        if (contains_ci(mdl, "HL-20") || contains_ci(mdl, "HL-21") || contains_ci(mdl, "HL-22"))
+            return &brother_hl_2130_driver;
+        if (contains_ci(mdl, "HL-L23") || contains_ci(mdl, "HL-L22") || contains_ci(mdl, "HL-L24"))
+            return &brother_hl_l2300d_driver;
+        if (contains_ci(mdl, "DCP-15") || contains_ci(mdl, "DCP-16") ||
+            contains_ci(mdl, "DCP-70") || contains_ci(mdl, "DCP-705") || contains_ci(mdl, "DCP-706"))
+            return &brother_dcp_1510_driver;
+        if (contains_ci(mdl, "DCP-L25") || contains_ci(mdl, "DCP-L26") || contains_ci(mdl, "DCP-B75"))
+            return &brother_dcp_l2520d_driver;
+        if (contains_ci(mdl, "MFC-73") || contains_ci(mdl, "MFC-74") || contains_ci(mdl, "MFC-78") ||
+            contains_ci(mdl, "MFC-L27") || contains_ci(mdl, "MFC-L26") || contains_ci(mdl, "MFC-B77"))
+            return &brother_mfc_l2700d_driver;
+        if (contains_ci(mdl, "HL-") || contains_ci(mdl, "DCP-") || contains_ci(mdl, "MFC-") ||
+            contains_ci(mdl, "FAX-"))
+            return &brother_brlaser_driver;
+    }
 #endif
 #if !defined(PRINTSERVER_PROFILE_STANDARD)
     // Brother QL label printers (VID 0x04f9 + MDL "QL-...")

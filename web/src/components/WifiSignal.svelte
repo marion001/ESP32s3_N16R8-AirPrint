@@ -2,11 +2,21 @@
   import { onMount } from 'svelte';
   import { device } from '../lib/device.svelte';
   import { wifiSignal } from '../lib/wifi-signal';
+  import { i18n, t } from '../lib/i18n.svelte';
   let connected = $state<boolean | null>(null);
   let rssi = $state<unknown>(null);
   let ssid = $state('');
   let failed = $state(false);
   const signal = $derived(wifiSignal(connected, rssi));
+  const signalLabel = $derived.by(() => {
+    void i18n.lang;
+    if (connected === false) return t('wifiDisconnected');
+    if (signal.rssi === null) return signal.label;
+    if (signal.bars >= 4) return t('wifiStrong');
+    if (signal.bars === 3) return t('wifiGood');
+    if (signal.bars === 2) return t('wifiFair');
+    return t('wifiWeak');
+  });
   const printing = $derived(device.printer?.state === 'processing');
 
   onMount(() => {
@@ -59,10 +69,10 @@
   });
 </script>
 
-<section class="card wifi-meter" class:weak={signal.weak} aria-label="Chất lượng sóng Wi-Fi">
+<section class="card wifi-meter" class:weak={signal.weak} aria-label={t('wifiKicker')}>
   <div class="meter-head">
-    <span class="kicker">SÓNG WI-FI 2.4 GHZ</span>
-    <a class="cfg" href="/setup">Đổi Wi-Fi</a>
+    <span class="kicker">{t('wifiKicker')}</span>
+    <a class="cfg" href="#/setup">{t('wifiChange')}</a>
   </div>
   <div class="meter-row">
     <span class="bars" aria-hidden="true">
@@ -72,18 +82,18 @@
     </span>
     <div class="grow">
       <div class="lbl-row">
-        <span class="lbl">{signal.label}</span>
+        <span class="lbl">{signalLabel}</span>
         {#if ssid}<span class="ssid ellipsis" title={ssid}>{ssid}</span>{/if}
       </div>
       <div class="sub mono">
-        {#if signal.rssi !== null}{signal.rssi} dBm · {signal.bars}/4 vạch{:else if failed}Đang thử đọc lại…{:else}Đang đo sóng…{/if}
+        {#if signal.rssi !== null}{t('wifiBars', { rssi: signal.rssi, bars: signal.bars })}{:else if failed}{t('wifiRetry')}{:else}{t('wifiMeasuring')}{/if}
       </div>
     </div>
   </div>
   {#if signal.weak}
-    <p class="warn-note">Sóng yếu có thể làm chậm nhận lệnh in. Nên đặt ESP gần bộ phát Wi-Fi hơn.</p>
+    <p class="warn-note">{t('wifiWeakWarn')}</p>
   {:else if printing && signal.rssi !== null}
-    <p class="hint-note">Số đo trước khi in · Tự cập nhật sau khi in xong.</p>
+    <p class="hint-note">{t('wifiPausedHint')}</p>
   {/if}
 </section>
 

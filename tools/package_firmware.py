@@ -13,7 +13,7 @@ PROFILE_NAMES = {
     'hp_p1008': 'HP LaserJet P1008 TEST ESP 32',
     'canon': 'Canon LBP CAPT ESP 32',
     'pixma': 'Canon PIXMA USB ESP 32',
-    'standard': 'USB Printer PCL5 PS ESP 32',
+    'standard': 'USB Printer PCL5 PS Brother ESP 32',
     'thermal': 'Thermal TSPL ESC-POS ESP 32',
 }
 DEFAULT_MODELS = {

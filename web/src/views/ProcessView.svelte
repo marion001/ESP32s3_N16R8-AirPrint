@@ -29,6 +29,7 @@
     type Item,
   } from '../lib/process.svelte';
   import { go, openPrint, openViewer, pickFiles, toast } from '../lib/ui.svelte';
+  import { t } from '../lib/i18n.svelte';
 
   let paper = $state<ExportPaper>(defaultPaper());
   let dpi = $state(200);
@@ -40,7 +41,7 @@
   let input: HTMLInputElement;
 
   async function fromFiles() {
-    const fs = await pickFiles('Chọn trang từ Kho tệp');
+    const fs = await pickFiles(t('pickFromFiles'));
     if (fs.length) await addFilesToWork(fs);
   }
 
@@ -80,21 +81,21 @@
   }
 
   function clear() {
-    if (confirm('Xóa toàn bộ trang khỏi khu Biên tập? Các tệp gốc vẫn được giữ nguyên trong Kho tệp.')) setItems([]);
+    if (confirm(t('confirmClearWork'))) setItems([]);
   }
 
   async function exportIt() {
     exporting = true;
     progress = 0;
     try {
-      const f = await exportPdf(work.items, { paper, dpi, fallback: defaultPaper() }, (d, t) => (progress = d / t));
-      toast(`Đã lưu ${f.name} vào Kho tệp`, 'ok', [
-        { label: 'In ngay', run: () => openPrint(f) },
-        { label: 'Tải về', run: () => download(f.blob, f.name) },
-        { label: 'Xem', run: () => openViewer(f) },
+      const f = await exportPdf(work.items, { paper, dpi, fallback: defaultPaper() }, (d, tot) => (progress = d / tot));
+      toast(t('savedToFiles', { name: f.name }), 'ok', [
+        { label: t('actPrintNow'), run: () => openPrint(f) },
+        { label: t('actDownload'), run: () => download(f.blob, f.name) },
+        { label: t('actView'), run: () => openViewer(f) },
       ]);
     } catch (e) {
-      toast(`Xuất PDF thất bại: ${(e as Error).message}`, 'error');
+      toast(t('exportPdfErr', { err: (e as Error).message }), 'error');
     } finally {
       exporting = false;
     }
@@ -105,19 +106,19 @@
 
 <div class="head row wrap">
   <div class="grow">
-    <h1>Biên tập trang</h1>
-    <p class="muted small">Gộp nhiều trang, xoay và cắt khung, ghép 2 mặt thẻ CCCD/CMND rồi xuất thành tệp PDF.</p>
+    <h1>{t('tabProcessTitle')}</h1>
+    <p class="muted small">{t('procDesc')}</p>
   </div>
 </div>
 
 <div class="toolbar row wrap">
-  <button class="btn" onclick={fromFiles}><FolderOpen size={17} /> Chọn từ Kho tệp</button>
-  <button class="btn" onclick={() => input.click()}><Upload size={17} /> Tải tệp lên</button>
-  <button class="btn" onclick={card}><IdCard size={17} /> Ghép 2 mặt thẻ</button>
+  <button class="btn" onclick={fromFiles}><FolderOpen size={17} /> {t('btnFromFiles')}</button>
+  <button class="btn" onclick={() => input.click()}><Upload size={17} /> {t('btnUploadFile')}</button>
+  <button class="btn" onclick={card}><IdCard size={17} /> {t('btnIdCard')}</button>
   <input bind:this={input} type="file" accept="application/pdf,image/*" multiple hidden onchange={upload} />
   <span class="grow"></span>
   {#if work.items.length}
-    <button class="btn ghost danger" onclick={clear}>Xóa hết</button>
+    <button class="btn ghost danger" onclick={clear}>{t('btnClearAll')}</button>
   {/if}
 </div>
 
@@ -125,12 +126,12 @@
   <div class="card empty">
     <Layers size={40} strokeWidth={1.4} />
     <div>
-      <b>Chưa có trang nào</b>
-      <p class="small">Thêm ảnh hoặc trang PDF từ Kho tệp, hoặc tạo bản ghép 2 mặt thẻ CCCD/CMND trên cùng 1 trang.</p>
+      <b>{t('procEmptyTitle')}</b>
+      <p class="small">{t('procEmptyDesc')}</p>
     </div>
     <div class="row wrap" style="justify-content:center">
-      <button class="btn primary" onclick={fromFiles}><FolderOpen size={17} /> Chọn từ Kho tệp</button>
-      <button class="btn" onclick={card}><IdCard size={17} /> Ghép 2 mặt thẻ</button>
+      <button class="btn primary" onclick={fromFiles}><FolderOpen size={17} /> {t('btnFromFiles')}</button>
+      <button class="btn" onclick={card}><IdCard size={17} /> {t('btnIdCard')}</button>
     </div>
   </div>
 {:else}
@@ -150,24 +151,24 @@
         <button
           class="preview"
           onclick={() => (it.kind === 'card' ? (carding = it.id) : (cropping = it.id))}
-          aria-label="Chỉnh sửa trang {i + 1}"
+          aria-label={t('pageNum', { n: i + 1 })}
         >
           <ItemThumb item={it} />
           <span class="num">{i + 1}</span>
-          {#if it.kind === 'card'}<span class="tag"><IdCard size={13} /> Thẻ 2 mặt</span>{/if}
+          {#if it.kind === 'card'}<span class="tag"><IdCard size={13} /> {t('cardTag')}</span>{/if}
         </button>
         <div class="tools">
           {#if it.kind === 'page'}
-            <button class="icon-btn" onclick={() => rotate(it, -90)} title="Xoay trái" aria-label="Xoay trái"><RotateCcw size={17} /></button>
-            <button class="icon-btn" onclick={() => rotate(it, 90)} title="Xoay phải" aria-label="Xoay phải"><RotateCw size={17} /></button>
-            <button class="icon-btn" onclick={() => (cropping = it.id)} title="Cắt khung" aria-label="Cắt khung"><Crop size={17} /></button>
+            <button class="icon-btn" onclick={() => rotate(it, -90)} title={t('rotLeft')} aria-label={t('rotLeft')}><RotateCcw size={17} /></button>
+            <button class="icon-btn" onclick={() => rotate(it, 90)} title={t('rotRight')} aria-label={t('rotRight')}><RotateCw size={17} /></button>
+            <button class="icon-btn" onclick={() => (cropping = it.id)} title={t('cropBtn')} aria-label={t('cropBtn')}><Crop size={17} /></button>
           {:else}
-            <button class="icon-btn" onclick={() => (carding = it.id)} title="Chỉnh sửa thẻ" aria-label="Chỉnh sửa thẻ"><Pencil size={17} /></button>
+            <button class="icon-btn" onclick={() => (carding = it.id)} title={t('editCardBtn')} aria-label={t('editCardBtn')}><Pencil size={17} /></button>
           {/if}
           <span class="grow"></span>
-          <button class="icon-btn" onclick={() => moveItem(i, i - 1)} disabled={i === 0} title="Chuyển lên trước" aria-label="Chuyển lên trước"><ChevronLeft size={17} /></button>
-          <button class="icon-btn" onclick={() => moveItem(i, i + 1)} disabled={i === work.items.length - 1} title="Chuyển ra sau" aria-label="Chuyển ra sau"><ChevronRight size={17} /></button>
-          <button class="icon-btn" onclick={() => remove(it.id)} title="Xóa trang" aria-label="Xóa trang"><Trash2 size={17} /></button>
+          <button class="icon-btn" onclick={() => moveItem(i, i - 1)} disabled={i === 0} title={t('movePrev')} aria-label={t('movePrev')}><ChevronLeft size={17} /></button>
+          <button class="icon-btn" onclick={() => moveItem(i, i + 1)} disabled={i === work.items.length - 1} title={t('moveNext')} aria-label={t('moveNext')}><ChevronRight size={17} /></button>
+          <button class="icon-btn" onclick={() => remove(it.id)} title={t('removePage')} aria-label={t('removePage')}><Trash2 size={17} /></button>
         </div>
       </li>
     {/each}
@@ -175,19 +176,19 @@
 
   <section class="card card-pad export">
     <div class="field">
-      <span class="label">Khổ trang xuất</span>
+      <span class="label">{t('exportPaper')}</span>
       <div class="seg">
         <button class:on={paper === 'a4'} onclick={() => (paper = 'a4')}>A4</button>
         <button class:on={paper === 'letter'} onclick={() => (paper = 'letter')}>Letter</button>
-        <button class:on={paper === 'original'} onclick={() => (paper = 'original')}>Theo khung cắt</button>
+        <button class:on={paper === 'original'} onclick={() => (paper = 'original')}>{t('byCrop')}</button>
       </div>
     </div>
     <div class="field">
-      <span class="label">Chất lượng</span>
+      <span class="label">{t('exportQuality')}</span>
       <div class="seg">
-        <button class:on={dpi === 150} onclick={() => (dpi = 150)}>Nhẹ</button>
-        <button class:on={dpi === 200} onclick={() => (dpi = 200)}>Tiêu chuẩn</button>
-        <button class:on={dpi === 300} onclick={() => (dpi = 300)}>Sắc nét</button>
+        <button class:on={dpi === 150} onclick={() => (dpi = 150)}>{t('qLight')}</button>
+        <button class:on={dpi === 200} onclick={() => (dpi = 200)}>{t('qStd')}</button>
+        <button class:on={dpi === 300} onclick={() => (dpi = 300)}>{t('qSharp')}</button>
       </div>
     </div>
     <div class="go">
@@ -196,9 +197,9 @@
       {/if}
       <button class="btn primary big" onclick={exportIt} disabled={exporting}>
         {#if exporting}<LoaderCircle size={18} class="spin" />{:else}<FileDown size={18} />{/if}
-        Xuất thành PDF
+        {t('exportPdfBtn')}
       </button>
-      <span class="small muted">Lưu vào <a href="#/files" onclick={() => go('files')}>Kho tệp</a>, sẵn sàng để in hoặc tải về.</span>
+      <span class="small muted"><a href="#/files" onclick={() => go('files')}>{t('tabFiles')}</a> · {t('saveToFilesNote')}</span>
     </div>
   </section>
 {/if}

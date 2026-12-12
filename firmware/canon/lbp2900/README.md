@@ -7,38 +7,40 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 - **Phát triển & tùy biến:** [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
 - **Mã nguồn & bản phát hành:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **Phiên bản chạy trên Linux / Armbian / Raspberry Pi / Docker (đa máy in, hàng nghìn driver CUPS, hỗ trợ cầu USB OTG):** https://github.com/marion001/AirPrint-Linux-Server
-- **Quy ước phiên bản:** Tự động theo ngày build (`DD/MM/YYYY`), bản phát hành hiện tại: **`12/12/2026`**.
+- **Quy ước phiên bản:** Tự động theo ngày build (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày), bản phát hành hiện tại: **`12/12/2026.1`**.
 
 ```text
-  iOS / macOS / Windows / Android / Trình duyệt
-                │  Wi-Fi 2.4 GHz (mDNS + IPP :631 + Web :80)
+  iOS / macOS / Windows / Android / Trình duyệt / Phần mềm POS
+                │  Wi-Fi 2.4 GHz (mDNS + IPP :631 + RAW TCP :9100 + Web :80)
                 ▼
      ┌─────────────────────────────┐
      │     ESP32-S3 N16R8          │  • 8 MB PSRAM: đệm IPP 2 MiB + hàng đợi nén + cache trang
-     │     Core 0/1 Song Song      │  • URF/PWG → Dither → Hi-SCoA → USB CAPT
+     │     Core 0/1 Song Song      │  • URF/PWG → Dither → CAPT / JBIG1 / brlaser / PCL → USB
      │     GitHub Auto-OTA         │  • Tự kiểm tra firmware/<hãng>/<model>/version.json
      └─────────────────────────────┘
                 │  USB OTG (Full-Speed + 5 V VBUS)
                 ▼
-         Canon LBP2900 (USB)
+         Canon LBP2900 / HP / Brother / Thermal (USB)
 ```
 
 ---
 
 ## Điểm nổi bật của bản phát hành
 
-### 1. Giao diện **Obsidian Cyber Glass** hiện đại & nhẹ RAM
-- Thiết kế tối sâu hiện đại (`#070B14`), thẻ kính mờ viền ánh sáng xanh ngọc–chàm, thanh điều hướng nổi trên máy tính và bottom dock tiện dụng trên điện thoại; đồng bộ xuyên suốt cả Web UI chính lẫn 4 trang hệ thống (`/setup`, `/network`, `/update`, `/diagnostics`).
+### 1. Giao diện **Obsidian Cyber Glass** hiện đại, song ngữ **VI | EN** & thanh điều hướng cố định
+- Thiết kế tối sâu hiện đại (`#070B14`), thẻ kính mờ viền ánh sáng xanh ngọc–chàm; **thanh điều hướng `.nav-glass` luôn hiển thị cố định** khi chuyển giữa mọi tab (`Máy in`, `Kho tệp`, `Biên tập`, `Wi-Fi`, `IP`, `OTA`, `Nhật ký`) trên cả máy tính lẫn điện thoại.
+- **Chuyển đổi song ngữ tức thì `VI | EN`** (lưu trình duyệt) ngay trên thanh điều hướng.
 - **Tự ẩn mục Quét tài liệu (Scanner)** trên các dòng máy chỉ in như **Canon LBP2900** (tách chunk tải lười trên trình duyệt và không cấp phát bộ đệm PSRAM quét trên ESP32).
 - **Đặt tên riêng cho máy in ngay trên Web UI (`Đổi tên`):** lưu vĩnh viễn vào phân vùng NVS và lập tức cập nhật lên **AirPrint / mDNS / IPP** trong mạng LAN mà không cần khởi động lại — dễ dàng phân biệt khi dùng nhiều máy in cùng mạng.
 
-### 2. Tính năng in ấn nâng cao ngay trên trình duyệt
+### 2. Tính năng in ấn nâng cao & cổng **RAW TCP `9100` (JetDirect / AppSocket)**
+- **Cổng RAW TCP `9100` đa năng trên mọi profile** (quảng bá mDNS `_pdl-datastream._tcp`): cho phép máy tính Windows (**Standard TCP/IP Port 9100** dùng trực tiếp driver gốc hãng) hoặc phần mềm bán hàng **KiotViet / Sapo / Bartender / POS** đẩy thẳng dữ liệu in ra máy in USB (PCL5, Brother, HP, máy in tem/hóa đơn nhiệt...). *(An toàn: tự từ chối trên Canon CAPT hai chiều để tránh treo máy — Canon CAPT dùng IPP `:631`.)*
 - **Kéo thả tệp (Drag & Drop)** PDF hoặc ảnh trực tiếp lên Máy in để mở ngay xem trước.
-- **In trang thử không dây (`In trang thử`):** tự tạo trang hiệu chuẩn tiếng Việt (khung canh lề, thang 8 mức xám, cỡ chữ 7–18 pt) và gửi thẳng tới máy in mà không cần bấm nút BOOT.
+- **In trang thử không dây (`In trang thử`):** tự tạo trang hiệu chuẩn (khung canh lề, thang 8 mức xám, cỡ chữ 7–18 pt) và gửi thẳng tới máy in mà không cần bấm nút BOOT.
 - **In 2 mặt thủ công tiện lợi:** lọc **Tất cả / Trang lẻ / Trang chẵn** kết hợp tùy chọn **Đảo ngược thứ tự** (in mặt lẻ → lật xấp giấy → in mặt chẵn đảo ngược).
 - **Ghép nhiều trang trên 1 tờ (N-up):** `1 trang/tờ`, `2 trang/tờ`, `4 trang/tờ` kèm tùy chọn **Kẻ khung viền** xem trước trực tiếp.
 - **Tùy chỉnh lề giấy** (*Chuẩn / Sát lề / Rộng +8 mm đóng gáy*) và thanh trượt **Độ đậm mực & Tương phản (`-30` → `+30`)** (giữ nền trắng sạch cho hóa đơn/bản scan mờ).
-- **Sao chép nhanh địa chỉ IPP** (`http://<IP>:631/ipp/print`), nút **Khởi động lại ESP** ngay trên Web UI (`POST /api/reboot`), thống kê phiên in, lọc lịch sử lệnh và tự chia lô tối đa **4 tờ/lô** kèm giải phóng bộ nhớ `pdf.js` cho tài liệu dài.
+- **Sao chép nhanh địa chỉ IPP** (`http://<IP>:631/ipp/print`) & **TCP RAW `9100`** (`<IP>:9100`), nút **Khởi động lại ESP** ngay trên Web UI (`POST /api/reboot`), thống kê phiên in, lọc lịch sử lệnh và tự chia lô tối đa **4 tờ/lô** kèm giải phóng bộ nhớ `pdf.js` cho tài liệu dài.
 
 ### 3. Hỗ trợ **13 khổ giấy** cho Canon LBP2900 (Driver CAPT + AirPrint + Web UI)
 - **8 khổ văn phòng:** `A4`, `A5`, `A6`, `B5 (JIS)`, `Letter`, `Legal`, `Executive`, `16K (PRC16K)`.
@@ -62,16 +64,16 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 
 ## Danh sách máy in được hỗ trợ & Tải nhanh Firmware
 
-Dự án hiện tích hợp **58 driver** (bao phủ hơn **115 dòng máy in USB**) chia thành **6 profile firmware** riêng biệt. Bạn chỉ cần **bấm trực tiếp vào thư mục firmware tương ứng với dòng máy của mình** bên dưới để tải sẵn bộ 4 file `.bin` (`bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin`) + `version.json` và nạp ngay (không cần tự cài môi trường build):
+Dự án hiện tích hợp **66 driver** (bao phủ hơn **145 dòng máy in USB**) chia thành **6 profile firmware** riêng biệt. Bạn chỉ cần **bấm trực tiếp vào thư mục firmware tương ứng với dòng máy của mình** bên dưới để tải sẵn bộ 4 file `.bin` (`bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin`) + `version.json` và nạp ngay (không cần tự cài môi trường build):
 
 | Profile (`-e`) | Dòng máy in áp dụng | Số driver | Giao thức chính | Thư mục Firmware & OTA |
 |---|---|---:|---|---|
 | **`canon`** *(mặc định)* | Canon Laser Shot / i-SENSYS CAPT (`LBP2900`, `3000`, `3300`, `3010–3150`, `6000/6018`, `6020`) | **8** *(14 mã)* | CAPT / Hi-SCoA (13 khổ giấy) | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) |
-| **`hp`** | **HP LaserJet Pro ZjStream** (`P1102`, `P1102w`, `P1566`, `P1606dn`, `M1132`, `M1212nf`, `M12a`) & **HP XQX** (`P1006`, `P1005`, `P1007`, `P1008`, `P1505`, `M1005`, `M1120`) | **14** *(20+ mã)* | ZjStream 1bpp *(không cần `.dl`)* & XQX / JBIG1 *(tải `.dl` 1 lần tại `/hp-firmware`)* | [firmware/hp/p1006/](firmware/hp/p1006/) |
-| **`hp_p1008`** | HP LaserJet `P1008` *(bản chuyên biệt riêng)* | **1** | XQX / JBIG1 | [firmware/hp/p1008/](firmware/hp/p1008/) |
+| **`hp`** | **HP LaserJet Pro ZjStream** (`P1102`, `P1102w`, `P1566`, `P1606dn`, `M1132`, `M1212nf`, `M12a`) & **HP XQX** (`P1006`, `P1005`, `P1007`, `P1008`, `P1505`, `M1005`, `M1120`) | **14** *(20+ mã)* | ZjStream 1bpp *(không cần `.dl`)*, XQX / JBIG1 & RAW TCP `9100` | [firmware/hp/p1006/](firmware/hp/p1006/) |
+| **`hp_p1008`** | HP LaserJet `P1008` *(bản chuyên biệt riêng)* | **1** | XQX / JBIG1 & RAW TCP `9100` | [firmware/hp/p1008/](firmware/hp/p1008/) |
 | **`pixma`** | Canon PIXMA phun màu & đa năng (`MG`, `MP`, `MX`, `E`, `TS`, `iP`, `P200`) | **23** | BJL / BJRaster3 + Scanner eSCL | [firmware/canon/pixma/](firmware/canon/pixma/) |
-| **`standard`** | Máy in văn phòng đa hãng (HP, Brother, Kyocera, Ricoh, Lexmark, Pantum...) & máy in kim Epson `LQ` | **5** | PCL 5, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster, Epson ESC/P 24-pin | [firmware/standard/generic/](firmware/standard/generic/) |
-| **`thermal`** | Máy in tem nhãn vận đơn, công nghiệp & hóa đơn nhiệt (Xprinter, Zebra, Brother QL, Godex, TSC, HPRT, Epson TM...) | **8** | TSPL/TSPL2, ZPL II, EPL2, CPCL, Godex EZPL, Brother QL, ESC/POS 80/58 mm | [firmware/thermal/tspl-escpos/](firmware/thermal/tspl-escpos/) |
+| **`standard`** | **Brother Laser GDI (`brlaser`: HL-1110/1200/2130/L2300D/L2321D, DCP-1510/L2520D, MFC-L2700DW...)**, máy in văn phòng đa hãng (HP, Kyocera, Ricoh, Lexmark, Pantum...) & máy in kim Epson `LQ` | **13** *(35+ mã)* | **Brother `brlaser`**, PCL 5, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster, Epson ESC/P 24-pin & RAW TCP `9100` | [firmware/standard/generic/](firmware/standard/generic/) |
+| **`thermal`** | Máy in tem nhãn vận đơn, công nghiệp & hóa đơn nhiệt (Xprinter, Zebra, Brother QL, Godex, TSC, HPRT, Epson TM...) | **8** | TSPL/TSPL2, ZPL II, EPL2, CPCL, Godex EZPL, Brother QL, ESC/POS 80/58 mm & RAW TCP `9100` | [firmware/thermal/tspl-escpos/](firmware/thermal/tspl-escpos/) |
 
 > **Cách chọn nhanh bản nạp:**
 > 1. Xác định dòng máy in của bạn trong bảng trên và mở đúng thư mục `firmware/<hãng>/<mã-máy>/`.
@@ -136,13 +138,21 @@ Dự án hiện tích hợp **58 driver** (bao phủ hơn **115 dòng máy in US
 | **E / TS series** | `E460`, `E470`, `E3100`, `TS3100` | `1788`, `180c`, `1828`, `1827` | Có |
 | **Chỉ in (không scan)** | `iP2700`, `iP2800`, `P200` | Khớp theo tên IEEE 1284 `MDL` | Không |
 
-### 4. Máy in văn phòng chuẩn & máy in kim hóa đơn (`pio run -e standard` — 5 giao thức)
+### 4. Brother Laser GDI (`brlaser`), máy in văn phòng chuẩn & máy in kim (`pio run -e standard` — 13 driver)
 
 - **Tải firmware dựng sẵn:** [firmware/standard/generic/](firmware/standard/generic/).
 - Tất cả hỗ trợ **7 khổ giấy**: `A4`, `Letter`, `Legal`, `B5 (JIS)`, `Executive`, `A5`, `A6` (đen trắng, 1 mặt):
 
 | Driver ID | Giao thức / chuẩn tự nhận diện (`CMD:` / `MDL:`) | Dòng máy tương thích tiêu biểu |
 |---|---|---|
+| `brother-hl-1110` | **Brother `brlaser`** (600 dpi 1bpp, `1030m` RLE) *(thử nghiệm — chưa thử giấy thật)* | **Brother** `HL-1110`, `HL-1111`, `HL-1112`, `HL-1118` |
+| `brother-hl-1200` | **Brother `brlaser`** (600 dpi 1bpp) *(thử nghiệm)* | **Brother** `HL-1200`, `HL-1201`, `HL-1210W`, `HL-1211W` |
+| `brother-hl-2130` | **Brother `brlaser`** (600 dpi 1bpp) *(thử nghiệm)* | **Brother** `HL-2030`, `HL-2130`, `HL-2140`, `HL-2240`, `HL-2240D`, `HL-2270DW` |
+| `brother-hl-l2300d` | **Brother `brlaser`** (600 dpi 1bpp) *(thử nghiệm)* | **Brother** `HL-L2300D`, `HL-L2320D`, `HL-L2321D`, `HL-L2340DW`, `HL-L2360D` |
+| `brother-dcp-1510` | **Brother `brlaser`** (600 dpi 1bpp, chỉ in) *(thử nghiệm)* | **Brother** `DCP-1510`, `DCP-1600`, `DCP-1601`, `DCP-1610W`, `DCP-7055`, `DCP-7065DN` |
+| `brother-dcp-l2520d` | **Brother `brlaser`** (600 dpi 1bpp, chỉ in) *(thử nghiệm)* | **Brother** `DCP-L2500D`, `DCP-L2520D`, `DCP-L2520DW`, `DCP-L2540DW` |
+| `brother-mfc-l2700d` | **Brother `brlaser`** (600 dpi 1bpp, chỉ in) *(thử nghiệm)* | **Brother** `MFC-7360N`, `MFC-7860DW`, `MFC-L2700D`, `MFC-L2700DN`, `MFC-L2700DW` |
+| `brother-brlaser` | **Brother `brlaser` Generic** (`VID 04f9`, `HL-/DCP-/MFC-/FAX-`) *(thử nghiệm)* | Các dòng Brother laser đơn sắc GDI khác (không xung đột Brother `QL-` nhãn nhiệt & Brother PCL5/BR-Script) |
 | `generic-pcl5` | **PCL 5 / PCL 5e / PCL 5c** (300/600 dpi) | HP LaserJet (`1320`, `P2015`, `P2055`, `M401`, `M402`, `M404`...), Brother, Canon, Ricoh, Lexmark, Xerox, Oki, Samsung, Pantum có PCL5 |
 | `generic-postscript` | **PostScript Level 2 / BR-Script / KPDL** (300/600 dpi) | Brother doanh nghiệp (`BR-SCRIPT`: `HL-L5000D/5100DN/5200DW`, `MFC-L5900`), Kyocera (`KPDL`: `ECOSYS P2040/P2235`, `FS-1040/1370`), HP/Xerox/Ricoh PS |
 | `generic-pcl3` | **PCL 3 / PCL 4** (300 dpi) | HP DeskJet / OfficeJet / Photosmart / LaserJet `III, 4, 5, 6, 1100, 1200, 1300, 2100, 2200` (`CMD:PCL3/PCL4`) |
@@ -323,7 +333,7 @@ ASAN_OPTIONS=detect_leaks=0 host/capt_host
 python tools/test_capt_ipp.py
 ```
 
-**Phạm vi kiểm chứng:** Mạch **ESP32-S3 N16R8** thực tế đã được kiểm chứng khởi động ổn định, kết nối Wi-Fi, Web UI Obsidian Cyber Glass, lưu tên máy in NVS, nguồn GitHub OTA và **nhận diện USB máy in thật Canon LBP2900 (`04a9:2676`, `CMD:CAPT`)**. Các khổ giấy mở rộng (A6, B5, Legal, phong bì, thẻ 3×5") và các driver mới bổ sung (`LBP3000/3010/3100/3300/6000/6020`, HP ZjStream `P1102/P1102w/P1566/P1606dn/M1132/M1212nf/M12a`, HP XQX mở rộng, PCL3/PWG/ESC-P 24-pin, máy in nhiệt TSPL/ZPL/EPL2/CPCL/EZPL/Brother QL/ESC-POS) đã qua kiểm tra biên dịch tĩnh (`-Wall -Wextra -Werror`) và build firmware thành công nhưng vẫn cần thử in giấy vật lý trên máy thật. Nếu gặp sự cố, hãy tải `/diagnostics.txt` trước khi rút nguồn.
+**Phạm vi kiểm chứng:** Mạch **ESP32-S3 N16R8** thực tế đã được kiểm chứng khởi động ổn định, kết nối Wi-Fi, Web UI Obsidian Cyber Glass, lưu tên máy in NVS, nguồn GitHub OTA và **nhận diện USB máy in thật Canon LBP2900 (`04a9:2676`, `CMD:CAPT`)**. Các khổ giấy mở rộng (A6, B5, Legal, phong bì, thẻ 3×5"), cổng **RAW TCP `9100`** đa năng và các driver mới bổ sung (`LBP3000/3010/3100/3300/6000/6020`, HP ZjStream `P1102/P1102w/P1566/P1606dn/M1132/M1212nf/M12a`, **Brother `brlaser` (`HL-1110/1200/2130/L2300D`, `DCP-1510/L2520D`, `MFC-L2700D`)**, HP XQX mở rộng, PCL3/PWG/ESC-P 24-pin, máy in nhiệt TSPL/ZPL/EPL2/CPCL/EZPL/Brother QL/ESC-POS) đã qua kiểm tra biên dịch tĩnh (`-Wall -Wextra -Werror`) và build firmware thành công nhưng vẫn cần thử in giấy vật lý trên máy thật. Nếu gặp sự cố, hãy tải `/diagnostics.txt` trước khi rút nguồn.
 
 ---
 
@@ -331,5 +341,5 @@ python tools/test_capt_ipp.py
 
 - Firmware tổng hợp phân phối theo giấy phép **GNU GPL-3.0-or-later** ([LICENSE](LICENSE)).
 - Giữ nguyên thông báo bản quyền MIT của dự án nền tảng [ngxson/esp32-usb-to-airprint](https://github.com/ngxson/esp32-usb-to-airprint) ([LICENSE.upstream-MIT](LICENSE.upstream-MIT)).
-- Phần CAPT/Hi-SCoA kế thừa từ [ValdikSS/captdriver](https://github.com/ValdikSS/captdriver/tree/val) (xem `components/capt/UPSTREAM.md`); phần JBIG/XQX/ZjStream tham chiếu `components/xqx/UPSTREAM.md` và `OpenPrinting/foo2zjs` (GPL-2.0-or-later).
-- Dự án độc lập, không liên kết hay được chứng nhận bởi Canon hoặc HP.
+- Phần CAPT/Hi-SCoA kế thừa từ [ValdikSS/captdriver](https://github.com/ValdikSS/captdriver/tree/val) (xem `components/capt/UPSTREAM.md`); phần JBIG/XQX/ZjStream tham chiếu `components/xqx/UPSTREAM.md` và `OpenPrinting/foo2zjs` (GPL-2.0-or-later); phần Brother Laser GDI (`components/brlaser/`) tham chiếu [pdewacht/brlaser](https://github.com/pdewacht/brlaser) / [Owl-Maintain/brlaser](https://github.com/Owl-Maintain/brlaser) (GPL-2.0-or-later, xem `components/brlaser/UPSTREAM.md`).
+- Dự án độc lập, không liên kết hay được chứng nhận bởi Canon, HP, Brother hoặc Epson.

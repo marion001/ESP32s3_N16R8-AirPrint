@@ -3,8 +3,10 @@
 #include "hp_raw_xqx.h"
 
 #include <errno.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/time.h>
 #include <unistd.h>
 
@@ -14,6 +16,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "lwip/sockets.h"
+#include "print_job.h"
+#include "printer_driver.h"
 #include "status_led.h"
 #include "usb_printer.h"
 #include "wifi.h"
@@ -23,7 +27,7 @@
 #define RAW_PREAMBLE_SECONDS 60
 #define RAW_BUFFER_SIZE 4096
 
-static const char *TAG = "hp_raw_bridge";
+static const char *TAG = "raw9100";
 
 static ssize_t timed_recv(int fd, uint8_t *buffer, size_t size, int64_t *elapsed_us)
 {
@@ -84,10 +88,19 @@ static void forward_job(int fd, uint8_t *buffer)
     }
 
     usb_printer_info_t printer;
-    if (!usb_printer_get_info(&printer) || printer.vid != 0x03f0 || printer.pid != 0x3e17) {
-        ESP_LOGW(TAG, "RAW rejected: HP P1006 not connected");
+    if (!usb_printer_get_info(&printer)) {
+        ESP_LOGW(TAG, "RAW 9100 rejected: no USB printer connected");
         return;
     }
+    const printer_driver_t *drv = print_job_driver();
+    bool is_capt = (printer.vid == 0x04a9 && printer.pid == 0x2676) ||
+                   (print_job_supported() && drv && !strncmp(drv->id, "canon-lbp", 9));
+    if (is_capt) {
+        ESP_LOGW(TAG, "RAW 9100 rejected: Canon CAPT (%04x:%04x) requires bidirectional protocol; use IPP :631",
+                 printer.vid, printer.pid);
+        return;
+    }
+    bool hp_p1006_xqx = (printer.vid == 0x03f0 && printer.pid == 0x3e17);
     esp_err_t result = usb_printer_job_begin();
     if (result != ESP_OK) {
         ESP_LOGW(TAG, "RAW printer unavailable: %s", esp_err_to_name(result));
@@ -101,9 +114,10 @@ static void forward_job(int fd, uint8_t *buffer)
     int64_t tcp_us = 0, usb_us = 0;
     int64_t page_tcp_us = 0, page_usb_us = 0;
     TickType_t job_start = xTaskGetTickCount();
-    ESP_LOGI(TAG, "RAW job started, first read %d bytes", (int)count);
+    ESP_LOGI(TAG, "RAW 9100 job started (%04x:%04x%s), first read %d bytes",
+             printer.vid, printer.pid, hp_p1006_xqx ? ", HP XQX" : "", (int)count);
     for (;;) {
-        if (xqx.state == XQX_PREAMBLE &&
+        if (hp_p1006_xqx && xqx.state == XQX_PREAMBLE &&
             (TickType_t)(xTaskGetTickCount() - job_start) >= pdMS_TO_TICKS(RAW_PREAMBLE_SECONDS * 1000)) {
             ESP_LOGW(TAG, "RAW timed out waiting for XQX start after %zu bytes", sent);
             result = ESP_ERR_TIMEOUT;
@@ -117,15 +131,17 @@ static void forward_job(int fd, uint8_t *buffer)
                      sent, esp_err_to_name(result));
             break;
         }
-        unsigned pages_before = xqx.pages_done;
-        hp_raw_xqx_feed(&xqx, buffer, (size_t)count);
         sent += (size_t)count;
-        if (xqx.pages_done != pages_before) {
-            ESP_LOGI(TAG, "RAW XQX page %u boundary at %zu bytes: TCP recv %lld ms, USB write/flush %lld ms since previous boundary",
-                     xqx.pages_done, sent, (long long)((tcp_us - page_tcp_us) / 1000),
-                     (long long)((usb_us - page_usb_us) / 1000));
-            page_tcp_us = tcp_us;
-            page_usb_us = usb_us;
+        if (hp_p1006_xqx) {
+            unsigned pages_before = xqx.pages_done;
+            hp_raw_xqx_feed(&xqx, buffer, (size_t)count);
+            if (xqx.pages_done != pages_before) {
+                ESP_LOGI(TAG, "RAW XQX page %u boundary at %zu bytes: TCP recv %lld ms, USB write/flush %lld ms since previous boundary",
+                         xqx.pages_done, sent, (long long)((tcp_us - page_tcp_us) / 1000),
+                         (long long)((usb_us - page_usb_us) / 1000));
+                page_tcp_us = tcp_us;
+                page_usb_us = usb_us;
+            }
         }
         TickType_t idle_start = xTaskGetTickCount();
         bool drained = false;
@@ -140,9 +156,11 @@ static void forward_job(int fd, uint8_t *buffer)
                 }
                 drained = true;
             }
-            result = relay_reply(fd);
-            if (result != ESP_OK)
-                break;
+            if (printer.bidirectional) {
+                result = relay_reply(fd);
+                if (result != ESP_OK)
+                    break;
+            }
             if ((TickType_t)(xTaskGetTickCount() - idle_start) >= pdMS_TO_TICKS(RAW_IDLE_SECONDS * 1000)) {
                 errno = ETIMEDOUT;
                 break;
@@ -151,8 +169,8 @@ static void forward_job(int fd, uint8_t *buffer)
         if (result != ESP_OK)
             break;
         if (count < 0) {
-            if (errno == ECONNRESET && hp_raw_xqx_complete(&xqx)) {
-                ESP_LOGI(TAG, "RAW TCP reset after XQX end-document; flushing %zu bytes", sent);
+            if (errno == ECONNRESET && (!hp_p1006_xqx || hp_raw_xqx_complete(&xqx))) {
+                ESP_LOGI(TAG, "RAW TCP reset after %zu bytes; flushing", sent);
                 result = timed_usb_flush(&usb_us);
                 break;
             }

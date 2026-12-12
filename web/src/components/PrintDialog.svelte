@@ -35,6 +35,7 @@
   import { batchPrintPlan, renderJob, sendJob, type PrintOptions } from '../lib/print';
   import { whiteCanvas, type Source } from '../lib/source';
   import { toast } from '../lib/ui.svelte';
+  import { i18n, t } from '../lib/i18n.svelte';
 
   let { file, onclose }: { file: StoredFile; onclose: () => void } = $props();
 
@@ -106,14 +107,15 @@
   const totalSheets = $derived(sheets.length * copies);
 
   const blocker = $derived.by(() => {
-    if (!device.online) return 'Không kết nối được với mạch ESP32.';
-    if (!p?.connected) return 'Chưa cắm máy in vào cổng USB.';
+    void i18n.lang;
+    if (!device.online) return t('blkOffline');
+    if (!p?.connected) return t('blkNoUsb');
     if ((p.jobLimit ?? 1) > 1) {
-      if ((p.jobCount ?? 0) >= (p.jobLimit ?? 1)) return 'Hàng đợi đã đầy. Hãy thử lại khi có lệnh hoàn tất.';
+      if ((p.jobCount ?? 0) >= (p.jobLimit ?? 1)) return t('blkQueueFull');
     } else if (p.state === 'processing') {
-      return 'Máy in đang xử lý một lệnh khác.';
+      return t('blkBusy');
     }
-    if (device.scan?.state === 'scanning') return 'Máy đang bận quét tài liệu.';
+    if (device.scan?.state === 'scanning') return t('blkScanning');
     return '';
   });
 
@@ -322,7 +324,7 @@
   });
 </script>
 
-<Modal title="In: {file.name}" onclose={close} wide>
+<Modal title={t('printPrefix', { name: file.name })} onclose={close} wide>
   <div class="layout">
     <div class="left">
       <div class="preview-meta mono">
@@ -336,15 +338,15 @@
       </div>
       {#if sheets.length > 1}
         <div class="pager row">
-          <button class="icon-btn" onclick={() => sheetIdx--} disabled={sheetIdx === 0} aria-label="Tờ trước"><ChevronLeft /></button>
-          <span class="small mono">Tờ {sheetIdx + 1} / {sheets.length}</span>
-          <button class="icon-btn" onclick={() => sheetIdx++} disabled={sheetIdx >= sheets.length - 1} aria-label="Tờ sau"><ChevronRight /></button>
+          <button class="icon-btn" onclick={() => sheetIdx--} disabled={sheetIdx === 0} aria-label={t('movePrev')}><ChevronLeft /></button>
+          <span class="small mono">{t('sheetOf', { cur: sheetIdx + 1, total: sheets.length })}</span>
+          <button class="icon-btn" onclick={() => sheetIdx++} disabled={sheetIdx >= sheets.length - 1} aria-label={t('moveNext')}><ChevronRight /></button>
         </div>
       {/if}
       <p class="small muted center">
-        Viền nét đứt là vùng in khả dụng.
+        {t('dashedHint')}
         {#if selected}
-          <br /><span class="mono">{selected.length} trang nguồn → {totalSheets} tờ giấy</span>
+          <br /><span class="mono">{t('pagesToSheets', { pages: selected.length, sheets: totalSheets })}</span>
         {/if}
       </p>
     </div>
@@ -356,64 +358,64 @@
           <div class="bar"><div style:width={`${Math.max(2, frac * 100)}%`}></div></div>
           <p class="small muted">
             {#if phase === 'render'}
-              Trình duyệt đang dựng trang và nén dữ liệu in…
+              {t('renderingHint')}
             {:else}
-              Máy in vừa nhận vừa in. Bạn có thể ẩn cửa sổ này và theo dõi trên Máy in.
+              {t('sendingHint')}
             {/if}
           </p>
-          <button class="btn danger" onclick={() => abort?.abort()}>Hủy</button>
+          <button class="btn danger" onclick={() => abort?.abort()}>{t('btnCancel')}</button>
         </div>
       {/if}
 
       <fieldset disabled={phase !== 'setup'}>
         <div class="two-col">
           <div class="field">
-            <span class="label">Số bản in</span>
+            <span class="label">{t('copiesLbl')}</span>
             <div class="stepper">
-              <button class="icon-btn" onclick={() => (copies = Math.max(1, copies - 1))} aria-label="Giảm"><Minus size={16} /></button>
-              <input class="input mono" type="number" min="1" max="99" bind:value={copies} aria-label="Số bản in" />
-              <button class="icon-btn" onclick={() => (copies = Math.min(99, copies + 1))} aria-label="Tăng"><Plus size={16} /></button>
+              <button class="icon-btn" onclick={() => (copies = Math.max(1, copies - 1))} aria-label="-"><Minus size={16} /></button>
+              <input class="input mono" type="number" min="1" max="99" bind:value={copies} aria-label={t('copiesLbl')} />
+              <button class="icon-btn" onclick={() => (copies = Math.min(99, copies + 1))} aria-label="+"><Plus size={16} /></button>
             </div>
           </div>
 
           <div class="field">
-            <span class="label">Chất lượng (DPI)</span>
+            <span class="label">{t('dpiLbl')}</span>
             <div class="seg">
               {#if p?.resolutions?.includes(300) || isCanon}
-                <button class:on={dpi === 300} onclick={() => (dpi = 300)}>Nhanh 300</button>
+                <button class:on={dpi === 300} onclick={() => (dpi = 300)}>{t('dpiFast')}</button>
               {/if}
-              <button class:on={dpi === 600} onclick={() => (dpi = 600)}>Nét 600</button>
+              <button class:on={dpi === 600} onclick={() => (dpi = 600)}>{t('dpiSharp')}</button>
             </div>
           </div>
         </div>
 
         {#if count > 1}
           <div class="field">
-            <span class="label">Trang cần in &amp; In 2 mặt thủ công</span>
-            <input class="input" placeholder="Tất cả {count} trang, hoặc vd: 1-3, 5" bind:value={range} />
+            <span class="label">{t('pagesDuplexLbl')}</span>
+            <input class="input" placeholder={t('rangePlaceholder', { count })} bind:value={range} />
             {#if !parsedRange}
-              <span class="err small">Nhập từ trang 1 đến {count}, ví dụ "1-3, 5"</span>
+              <span class="err small">{t('rangeErr', { count })}</span>
             {:else if !selected?.length}
-              <span class="err small">Không có trang nào khớp bộ lọc đang chọn.</span>
+              <span class="err small">{t('rangeEmpty')}</span>
             {/if}
             <div class="row wrap subset-row">
               <div class="seg">
-                <button class:on={subset === 'all'} onclick={() => (subset = 'all')}>Tất cả</button>
-                <button class:on={subset === 'odd'} onclick={() => (subset = 'odd')}>Trang lẻ</button>
-                <button class:on={subset === 'even'} onclick={() => (subset = 'even')}>Trang chẵn</button>
+                <button class:on={subset === 'all'} onclick={() => (subset = 'all')}>{t('filterAll')}</button>
+                <button class:on={subset === 'odd'} onclick={() => (subset = 'odd')}>{t('subsetOdd')}</button>
+                <button class:on={subset === 'even'} onclick={() => (subset = 'even')}>{t('subsetEven')}</button>
               </div>
               <button class="toggle-chip" class:on={reverse} type="button" onclick={() => (reverse = !reverse)}>
-                Đảo ngược thứ tự
+                {t('reverseOrder')}
               </button>
             </div>
           </div>
         {/if}
 
         <div class="field">
-          <span class="label">Khổ giấy ({paperOptions.length} lựa chọn)</span>
+          <span class="label">{t('paperCountLbl', { n: paperOptions.length })}</span>
           {#if standardPapers.length}
             <div class="paper-group">
-              <span class="grp-tag mono">KHỔ VĂN PHÒNG</span>
+              <span class="grp-tag mono">{t('grpOffice')}</span>
               <div class="paper-grid">
                 {#each standardPapers as id (id)}
                   <button type="button" class="paper-btn" class:on={paper === id} onclick={() => (paper = id)}>
@@ -426,7 +428,7 @@
           {/if}
           {#if envelopePapers.length}
             <div class="paper-group">
-              <span class="grp-tag mono">PHONG BÌ &amp; THẺ</span>
+              <span class="grp-tag mono">{t('grpEnvelope')}</span>
               <div class="paper-grid">
                 {#each envelopePapers as id (id)}
                   <button type="button" class="paper-btn" class:on={paper === id} onclick={() => (paper = id)}>
@@ -439,7 +441,7 @@
           {/if}
           {#if thermalPapers.length}
             <div class="paper-group">
-              <span class="grp-tag mono">TEM NHÃN &amp; HÓA ĐƠN NHIỆT</span>
+              <span class="grp-tag mono">{t('grpThermal')}</span>
               <div class="paper-grid">
                 {#each thermalPapers as id (id)}
                   <button type="button" class="paper-btn" class:on={paper === id} onclick={() => (paper = id)}>
@@ -456,51 +458,51 @@
         </div>
 
         <div class="field">
-          <span class="label">Ghép nhiều trang trên 1 tờ (N-up)</span>
+          <span class="label">{t('nupLbl')}</span>
           <div class="row wrap">
             <div class="seg">
-              <button class:on={nup === 1} onclick={() => (nup = 1)}>1 trang/tờ</button>
-              <button class:on={nup === 2} onclick={() => (nup = 2)}>2 trang/tờ</button>
-              <button class:on={nup === 4} onclick={() => (nup = 4)}>4 trang/tờ</button>
+              <button class:on={nup === 1} onclick={() => (nup = 1)}>{t('nup1')}</button>
+              <button class:on={nup === 2} onclick={() => (nup = 2)}>{t('nup2')}</button>
+              <button class:on={nup === 4} onclick={() => (nup = 4)}>{t('nup4')}</button>
             </div>
             <button class="toggle-chip" class:on={border} type="button" onclick={() => (border = !border)}>
-              Kẻ khung viền
+              {t('drawBorder')}
             </button>
           </div>
         </div>
 
         <div class="two-col">
           <div class="field">
-            <span class="label">Tỉ lệ nội dung</span>
+            <span class="label">{t('scaleLbl')}</span>
             <div class="seg">
-              <button class:on={fit === 'fit'} onclick={() => (fit = 'fit')}>Vừa lề</button>
-              <button class:on={fit === 'fill'} onclick={() => (fit = 'fill')}>Phủ kín</button>
+              <button class:on={fit === 'fit'} onclick={() => (fit = 'fit')}>{t('fitMargin')}</button>
+              <button class:on={fit === 'fill'} onclick={() => (fit = 'fill')}>{t('fitFill')}</button>
               <button class:on={fit === 'actual'} onclick={() => (fit = 'actual')} disabled={nup > 1}>1:1</button>
             </div>
           </div>
 
           <div class="field">
-            <span class="label">Hướng trang</span>
+            <span class="label">{t('orientLbl')}</span>
             <div class="seg">
-              <button class:on={orientation === 'auto'} onclick={() => (orientation = 'auto')}>Tự động</button>
-              <button class:on={orientation === 'portrait'} onclick={() => (orientation = 'portrait')}>Dọc</button>
-              <button class:on={orientation === 'landscape'} onclick={() => (orientation = 'landscape')}>Ngang</button>
+              <button class:on={orientation === 'auto'} onclick={() => (orientation = 'auto')}>{t('orientAuto')}</button>
+              <button class:on={orientation === 'portrait'} onclick={() => (orientation = 'portrait')}>{t('orientPortrait')}</button>
+              <button class:on={orientation === 'landscape'} onclick={() => (orientation = 'landscape')}>{t('orientLandscape')}</button>
             </div>
           </div>
         </div>
 
         <div class="field">
-          <span class="label">Chế độ lề giấy</span>
+          <span class="label">{t('marginLbl')}</span>
           <div class="seg">
-            <button class:on={marginMode === 'normal'} onclick={() => (marginMode = 'normal')}>Chuẩn</button>
-            <button class:on={marginMode === 'narrow'} onclick={() => (marginMode = 'narrow')}>Sát lề</button>
-            <button class:on={marginMode === 'wide'} onclick={() => (marginMode = 'wide')}>Rộng (+8 mm đóng gáy)</button>
+            <button class:on={marginMode === 'normal'} onclick={() => (marginMode = 'normal')}>{t('marginNormal')}</button>
+            <button class:on={marginMode === 'narrow'} onclick={() => (marginMode = 'narrow')}>{t('marginNarrow')}</button>
+            <button class:on={marginMode === 'wide'} onclick={() => (marginMode = 'wide')}>{t('marginWide')}</button>
           </div>
         </div>
 
         <div class="field tone-box">
           <div class="row">
-            <span class="label grow">Độ đậm mực &amp; tương phản (hữu ích cho bản scan mờ)</span>
+            <span class="label grow">{t('toneLbl')}</span>
             {#if darkness !== 0 || contrast !== 0}
               <button
                 type="button"
@@ -510,17 +512,17 @@
                   contrast = 0;
                 }}
               >
-                <RotateCcw size={12} /> Mặc định
+                <RotateCcw size={12} /> {t('renameDefault')}
               </button>
             {/if}
           </div>
           <label class="slider-row">
-            <span class="small">Độ đậm</span>
+            <span class="small">{t('darknessLbl')}</span>
             <input type="range" min="-30" max="30" step="2" bind:value={darkness} />
             <span class="mono val">{darkness > 0 ? '+' + darkness : darkness}</span>
           </label>
           <label class="slider-row">
-            <span class="small">Tương phản</span>
+            <span class="small">{t('contrastLbl')}</span>
             <input type="range" min="-30" max="30" step="2" bind:value={contrast} />
             <span class="mono val">{contrast > 0 ? '+' + contrast : contrast}</span>
           </label>
@@ -537,9 +539,9 @@
         <span class="muted">{p?.name} · {PAPERS[paper].name} · {dpi} dpi · {inkSummary(p)}</span>
       {/if}
     </div>
-    <button class="btn" onclick={close}>{phase === 'setup' ? 'Đóng' : 'Ẩn cửa sổ'}</button>
+    <button class="btn" onclick={close}>{phase === 'setup' ? t('btnClose') : t('btnHide')}</button>
     <button class="btn primary" onclick={print} disabled={!src || !selected?.length || !!blocker || phase !== 'setup'}>
-      <Printer size={17} /> In {totalSheets > 1 ? `${totalSheets} tờ` : 'ngay'}
+      <Printer size={17} /> {totalSheets > 1 ? t('btnPrintSheets', { n: totalSheets }) : t('actPrintNow')}
     </button>
   {/snippet}
 </Modal>

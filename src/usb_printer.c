@@ -599,8 +599,9 @@ static void open_device(uint8_t addr)
     s_p.hp = is_hp && driver->model == NULL &&
         driver->usb_vid == info.vid && driver->usb_pid == info.pid;
     s_p.hp_loaded = s_p.hp && strstr(info.device_id, "FWVER:") != NULL;
-    bool non_ivec = driver && (!strncmp(driver->id, "generic-", 8) ||
-        !strncmp(driver->id, "thermal-", 8) || !strncmp(driver->id, "epson-", 6) || is_hp);
+    bool non_ivec = !driver || !strncmp(driver->id, "generic-", 8) ||
+        !strncmp(driver->id, "thermal-", 8) || !strncmp(driver->id, "epson-", 6) ||
+        !strncmp(driver->id, "brother-", 8) || is_hp;
     s_p.lbp2900 = (info.vid == 0x04a9 && info.pid == 0x2676) ||
         (driver && !strncmp(driver->id, "canon-lbp", 9));
     s_p.capt = non_ivec || s_p.lbp2900 || s_p.hp;
@@ -1006,7 +1007,6 @@ esp_err_t usb_printer_flush(void)
     return flush_with_timeout(0);
 }
 
-#ifdef PRINTSERVER_HP_RAW_BRIDGE
 esp_err_t usb_printer_raw_write(const uint8_t *data, size_t len)
 {
     return write_with_timeout(data, len, pdMS_TO_TICKS(12000));
@@ -1041,8 +1041,6 @@ int usb_printer_raw_poll_reply(uint8_t *buf, size_t len)
         usb_host_client_unblock(s_p.client);
     return (int)n;
 }
-
-#endif
 
 int usb_printer_read(uint8_t *buf, size_t len, uint32_t timeout_ms)
 {

@@ -36,6 +36,7 @@
 static const char *TAG = "airprint_esp";
 
 #define IPP_PORT 631
+#define RAW_PORT 9100           // JetDirect / AppSocket raw TCP printing
 #define WEB_PORT 80             // the web UI for browsers (also on 631)
 #define CANCEL_FORCE_MS 8000    // graceful cancel didn't finish: abort the USB transfer
 
@@ -576,6 +577,28 @@ static esp_err_t announce(const char *hostname)
     // "_universal" is what iOS looks for; "_print" is IPP Everywhere
     mdns_service_subtype_add_for_host(inst, "_ipp", "_tcp", NULL, "_universal");
     mdns_service_subtype_add_for_host(inst, "_ipp", "_tcp", NULL, "_print");
+
+    // JetDirect / AppSocket RAW TCP 9100 discovery (all non-CAPT printers)
+    if (strncmp(drv->id, "canon-lbp", 9) != 0) {
+        mdns_txt_item_t pdl_txt[] = {
+            {"txtvers", "1"},
+            {"qtotal", "1"},
+            {"ty", s_cfg.make_model},
+            {"product", product},
+            {"note", ""},
+            {"adminurl", adminurl},
+            {"priority", "60"},
+            {"pdl", "application/octet-stream"},
+            {"usb_MFG", drv->usb_mfg},
+            {"usb_MDL", drv->usb_mdl},
+            {"Transparent", "T"},
+            {"Binary", "T"},
+            {"TBCP", "F"},
+        };
+        if (mdns_service_add(inst, "_pdl-datastream", "_tcp", RAW_PORT, pdl_txt,
+                             sizeof(pdl_txt) / sizeof(pdl_txt[0])) != ESP_OK)
+            ESP_LOGW(TAG, "cannot announce _pdl-datastream on port %d", RAW_PORT);
+    }
 
     if (!drv->scanner) {
         ESP_LOGI(TAG, "announced \"%s\" as %s.local:%d", inst, hostname, IPP_PORT);

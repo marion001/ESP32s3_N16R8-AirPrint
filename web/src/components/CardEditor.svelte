@@ -16,6 +16,7 @@
   import { startKept, whenSaved } from '../lib/scan.svelte';
   import type { StoredFile } from '../lib/files.svelte';
   import { pickFiles, toast } from '../lib/ui.svelte';
+  import { t } from '../lib/i18n.svelte';
 
   type Card = Extract<Item, { kind: 'card' }>;
   let { id, onclose }: { id: string; onclose: () => void } = $props();
@@ -51,7 +52,7 @@
   }
 
   async function fromFiles(side: 'front' | 'back') {
-    const [f] = await pickFiles(`Chọn ảnh ${side === 'front' ? 'mặt trước' : 'mặt sau'} của thẻ`, false);
+    const [f] = await pickFiles(side === 'front' ? t('cardFront') : t('cardBack'), false);
     if (f) set(side, await autoRef(f));
   }
 
@@ -75,34 +76,28 @@
 </script>
 
 {#if card}
-  <Modal title="Ghép 2 mặt thẻ CCCD / CMND" {onclose} wide>
+  <Modal title={t('cardTitle')} {onclose} wide>
     <div class="layout">
       <div class="sides">
-        <p class="muted small">
-          {#if device.scan?.scanner}
-            Ghép cả 2 mặt thẻ lên 1 trang theo đúng kích thước thật (85.6 × 54 mm). Quét lần lượt mặt trước và mặt sau, hoặc chọn ảnh từ Kho tệp.
-          {:else}
-            Ghép cả 2 mặt thẻ lên 1 trang theo đúng kích thước thật (85.6 × 54 mm). Chọn ảnh mặt trước và mặt sau từ Kho tệp.
-          {/if}
-        </p>
+        <p class="muted small">85.6 × 54 mm (ISO/IEC 7810 ID-1)</p>
         {#each ['front', 'back'] as const as side}
           {@const ref = card[side]}
-          {@const sideName = side === 'front' ? 'Mặt trước' : 'Mặt sau'}
+          {@const sideName = side === 'front' ? t('cardFront') : t('cardBack')}
           <div class="side card">
             <div class="row">
               <h3 class="grow">{sideName}</h3>
               {#if ref}
-                <button class="icon-btn" onclick={() => (editing = side)} aria-label="Chỉnh khung cắt" title="Chỉnh khung cắt"><Crop size={18} /></button>
-                <button class="icon-btn" onclick={() => set(side, null)} aria-label="Xóa" title="Xóa"><X size={18} /></button>
+                <button class="icon-btn" onclick={() => (editing = side)} aria-label={t('cropBtn')} title={t('cropBtn')}><Crop size={18} /></button>
+                <button class="icon-btn" onclick={() => set(side, null)} aria-label={t('actDelete')} title={t('actDelete')}><X size={18} /></button>
               {/if}
             </div>
             <div class="slot" style:aspect-ratio={aspect}>
               {#if scanning === side}
-                <div class="center muted"><LoaderCircle class="spin" /> Đang quét…</div>
+                <div class="center muted"><LoaderCircle class="spin" /> {t('stScanning')}…</div>
               {:else if ref}
                 <ItemThumb item={{ id: `${id}-${side}`, kind: 'page', ref }} max={300} />
               {:else}
-                <div class="center muted small">Chưa chọn ảnh</div>
+                <div class="center muted small">{t('cardNoImg')}</div>
               {/if}
             </div>
             <div class="row wrap">
@@ -111,10 +106,10 @@
                   class="btn primary"
                   onclick={() => scan(side)}
                   disabled={!!scanning || device.scan?.state === 'scanning'}
-                  ><ScanLine size={17} /> Quét {side === 'front' ? 'mặt trước' : 'mặt sau'}</button
+                  ><ScanLine size={17} /> {t('btnScan')}</button
                 >
               {/if}
-              <button class="btn" class:primary={!device.scan?.scanner} onclick={() => fromFiles(side)} disabled={!!scanning}><FolderOpen size={17} /> Chọn từ Kho tệp</button>
+              <button class="btn" class:primary={!device.scan?.scanner} onclick={() => fromFiles(side)} disabled={!!scanning}><FolderOpen size={17} /> {t('btnFromFiles')}</button>
             </div>
           </div>
         {/each}
@@ -122,12 +117,12 @@
       <div class="sheet">
         <div class="page"><ItemThumb item={card} max={420} /></div>
         <button class="btn ghost" onclick={turn}>
-          {#if card.vertical}<RectangleHorizontal size={17} /> Thẻ nằm ngang{:else}<RectangleVertical size={17} /> Thẻ nằm dọc{/if}
+          {#if card.vertical}<RectangleHorizontal size={17} /> {t('cardHoriz')}{:else}<RectangleVertical size={17} /> {t('cardVert')}{/if}
         </button>
       </div>
     </div>
     {#snippet footer()}
-      <button class="btn primary" onclick={onclose}>Xong</button>
+      <button class="btn primary" onclick={onclose}>{t('btnDone')}</button>
     {/snippet}
   </Modal>
 
@@ -136,7 +131,7 @@
     <CropEditor
       ref={card[side]!}
       {aspect}
-      title={`Chỉnh khung ${side === 'front' ? 'mặt trước' : 'mặt sau'}`}
+      title={side === 'front' ? t('cardFront') : t('cardBack')}
       onsave={(r) => set(side, r)}
       onclose={() => (editing = '')}
     />

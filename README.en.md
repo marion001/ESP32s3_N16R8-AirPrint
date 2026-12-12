@@ -2,43 +2,45 @@
 
 **Language / Ngôn ngữ:** [Tiếng Việt](README.md) | **English**
 
-Turn legacy USB printers (focused on **Canon LBP2900** plus 57 additional USB printer drivers) into a standalone wireless **AirPrint / IPP** printer with a modern **Obsidian Cyber Glass Web UI**, **13 paper sizes**, **custom NVS printer naming**, and **automatic GitHub OTA firmware updates** — running directly on an **ESP32-S3 N16R8** board with zero PC or Raspberry Pi required.
+Turn legacy USB printers (focused on **Canon LBP2900** plus 65 additional USB printer drivers) into a standalone wireless **AirPrint / IPP + RAW TCP `9100`** printer with a bilingual **EN | VI Obsidian Cyber Glass Web UI**, **13 paper sizes**, **custom NVS printer naming**, and **automatic GitHub OTA firmware updates** — running directly on an **ESP32-S3 N16R8** board with zero PC or Raspberry Pi required.
 
 - **Author & Maintainer:** [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
 - **Source & Releases:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **Linux / Armbian / Raspberry Pi / Docker Companion Edition** *(multi-printer CUPS + SANE/eSCL Scanner + USB OTG bridge)*: https://github.com/marion001/AirPrint-Linux-Server
-- **Versioning Convention:** Automatic build-date format (`DD/MM/YYYY`), current release: **`12/12/2026`**.
+- **Versioning Convention:** Automatic build-date format (`DD/MM/YYYY`, optional `.rev` same-day revision), current release: **`12/12/2026.1`**.
 
 ```text
-  iOS / macOS / Windows / Android / Browser
-                │  Wi-Fi 2.4 GHz (mDNS + IPP :631 + Web :80)
+  iOS / macOS / Windows / Android / Browser / POS
+                │  Wi-Fi 2.4 GHz (mDNS + IPP :631 + RAW TCP :9100 + Web :80)
                 ▼
      ┌─────────────────────────────┐
      │     ESP32-S3 N16R8          │  • 8 MB PSRAM: 2 MiB IPP read-ahead + band queue + page cache
-     │     Dual-Core 0/1 Pipeline  │  • URF/PWG → Dither → Hi-SCoA / JBIG1 / PCL → USB OTG
+     │     Dual-Core 0/1 Pipeline  │  • URF/PWG → Dither → CAPT / JBIG1 / brlaser / PCL → USB OTG
      │     GitHub Auto-OTA         │  • Auto-checks firmware/<brand>/<model>/version.json
      └─────────────────────────────┘
                 │  USB OTG (Full-Speed + 5 V VBUS)
                 ▼
-         Canon LBP2900 / HP P1102 / USB Printer
+         Canon LBP2900 / HP / Brother / Thermal (USB)
 ```
 
 ---
 
 ## Highlights
 
-### 1. Lightweight **Obsidian Cyber Glass** Web UI
-- Deep dark modern interface (`#070B14`) with frosted cyan–indigo glass cards, floating desktop top bar, and mobile bottom dock — unified across the main Svelte app and all 4 embedded device pages (`/setup`, `/network`, `/update`, `/diagnostics`).
+### 1. Bilingual **EN | VI Obsidian Cyber Glass** Web UI with Persistent Navigation
+- Deep dark modern interface (`#070B14`) with frosted cyan–indigo glass cards; the **`.nav-glass` top navigation bar stays persistently visible** across every tab (`Printer`, `Files`, `Process`, `Wi-Fi`, `IP`, `OTA`, `Logs`) on both desktop and mobile.
+- **Instant `EN | VI` language switcher** right in the navigation bar (saved in browser `localStorage`).
 - **Automatic Scanner UI hiding** on print-only models such as **Canon LBP2900** (lazy-loaded browser chunk + zero scanner PSRAM allocation on ESP32).
 - **Custom Printer Name saved in NVS (`Rename`):** persists across reboots and immediately updates **AirPrint / mDNS / IPP** names on the LAN without restarting — ideal when running multiple printers on the same network.
 
-### 2. Built-in Browser Printing Tools
+### 2. Browser Printing Tools & Universal **RAW TCP `9100` (JetDirect / AppSocket)**
+- **Universal RAW TCP `9100` Print Server across all profiles** (with mDNS `_pdl-datastream._tcp` discovery): print directly from Windows **Standard TCP/IP Port 9100** using native vendor drivers or POS/label software (PCL5, Brother, HP, thermal printers). *(Safety guard: automatically rejected on bidirectional Canon CAPT printers — use IPP `:631` for CAPT.)*
 - **Drag & Drop** PDF or images directly onto the Printer view for instant preview and printing.
 - **Wireless Test Page:** generates a calibration sheet (margins, 8-step grayscale ramp, 7–18 pt font test) straight from the browser without pressing the physical BOOT button.
 - **Manual Duplex Helper:** filter **All / Odd / Even** pages combined with **Reverse order** (print odd pages → flip stack → print reversed even pages).
 - **N-up Multi-Page Layout:** `1`, `2`, or `4` pages per sheet with optional cut/frame borders and live preview.
 - **Margin Presets** (*Standard / Narrow / Binding +8 mm*) and **Density & Contrast slider (`-30` → `+30`)** (keeps white backgrounds clean for faded scans/invoices).
-- **One-Click IPP URL Copy** (`http://<IP>:631/ipp/print` with HTTP LAN fallback), one-click **Restart ESP** button (`POST /api/reboot`), job stats, history filter, and automatic **4-sheet batching** with `pdf.js` memory cleanup for long documents.
+- **One-Click Copy for IPP & RAW TCP `9100`** (`http://<IP>:631/ipp/print` & `<IP>:9100`), one-click **Restart ESP** button (`POST /api/reboot`), job stats, history filter, and automatic **4-sheet batching** with `pdf.js` memory cleanup for long documents.
 
 ### 3. **13 Paper Sizes** for Canon LBP2900 (CAPT Driver + AirPrint + Web UI)
 - **8 Office Sizes:** `A4`, `A5`, `A6`, `B5 (JIS)`, `Letter`, `Legal`, `Executive`, `16K (PRC16K)`.
@@ -62,16 +64,16 @@ Turn legacy USB printers (focused on **Canon LBP2900** plus 57 additional USB pr
 
 ## Supported Printers & Prebuilt Firmware Downloads
 
-This project currently bundles **58 drivers** (covering **115+ USB printer models**) organized into **6 firmware profiles**. Click any folder below to download the ready-to-flash 4-file set (`bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin`) + `version.json` (no build toolchain required):
+This project currently bundles **66 drivers** (covering **145+ USB printer models**) organized into **6 firmware profiles**. Click any folder below to download the ready-to-flash 4-file set (`bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin`) + `version.json` (no build toolchain required):
 
 | Profile (`-e`) | Supported Printer Families | Drivers | Primary Protocol | Prebuilt Firmware & OTA Folder |
 |---|---|---:|---|---|
 | **`canon`** *(default)* | Canon Laser Shot / i-SENSYS CAPT (`LBP2900`, `3000`, `3300`, `3010–3150`, `6000/6018`, `6020`) | **8** *(14 models)* | CAPT / Hi-SCoA (13 paper sizes) | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) |
-| **`hp`** | **HP LaserJet Pro ZjStream** (`P1102`, `P1102w`, `P1566`, `P1606dn`, `M1132`, `M1212nf`, `M12a`) & **HP XQX** (`P1006`, `P1005`, `P1007`, `P1008`, `P1505`, `M1005`, `M1120`) | **14** *(20+ models)* | ZjStream 1bpp *(no `.dl` needed)* & XQX / JBIG1 *(upload `.dl` once at `/hp-firmware`)* | [firmware/hp/p1006/](firmware/hp/p1006/) |
-| **`hp_p1008`** | HP LaserJet `P1008` *(dedicated experimental build)* | **1** | XQX / JBIG1 | [firmware/hp/p1008/](firmware/hp/p1008/) |
+| **`hp`** | **HP LaserJet Pro ZjStream** (`P1102`, `P1102w`, `P1566`, `P1606dn`, `M1132`, `M1212nf`, `M12a`) & **HP XQX** (`P1006`, `P1005`, `P1007`, `P1008`, `P1505`, `M1005`, `M1120`) | **14** *(20+ models)* | ZjStream 1bpp *(no `.dl` needed)*, XQX / JBIG1 & RAW TCP `9100` | [firmware/hp/p1006/](firmware/hp/p1006/) |
+| **`hp_p1008`** | HP LaserJet `P1008` *(dedicated experimental build)* | **1** | XQX / JBIG1 & RAW TCP `9100` | [firmware/hp/p1008/](firmware/hp/p1008/) |
 | **`pixma`** | Canon PIXMA Color Inkjet & AIO (`MG`, `MP`, `MX`, `E`, `TS`, `iP`, `P200`) | **23** | BJL / BJRaster3 + eSCL Scanner | [firmware/canon/pixma/](firmware/canon/pixma/) |
-| **`standard`** | Standard Office Printers (HP, Brother, Kyocera, Ricoh, Lexmark, Pantum...) & Epson `LQ` dot-matrix | **5** | PCL 5, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster, Epson ESC/P 24-pin | [firmware/standard/generic/](firmware/standard/generic/) |
-| **`thermal`** | Shipping Label, Industrial & Receipt Thermal Printers (Xprinter, Zebra, Brother QL, Godex, TSC, HPRT, Epson TM...) | **8** | TSPL/TSPL2, ZPL II, EPL2, CPCL, Godex EZPL, Brother QL, ESC/POS 80/58 mm | [firmware/thermal/tspl-escpos/](firmware/thermal/tspl-escpos/) |
+| **`standard`** | **Brother Laser GDI (`brlaser`: HL-1110/1200/2130/L2300D/L2321D, DCP-1510/L2520D, MFC-L2700DW...)**, Standard Office Printers (HP, Kyocera, Ricoh, Lexmark, Pantum...) & Epson `LQ` dot-matrix | **13** *(35+ models)* | **Brother `brlaser`**, PCL 5, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster, Epson ESC/P 24-pin & RAW TCP `9100` | [firmware/standard/generic/](firmware/standard/generic/) |
+| **`thermal`** | Shipping Label, Industrial & Receipt Thermal Printers (Xprinter, Zebra, Brother QL, Godex, TSC, HPRT, Epson TM...) | **8** | TSPL/TSPL2, ZPL II, EPL2, CPCL, Godex EZPL, Brother QL, ESC/POS 80/58 mm & RAW TCP `9100` | [firmware/thermal/tspl-escpos/](firmware/thermal/tspl-escpos/) |
 
 > **Quick-Flash Note:** All 6 profiles use the **exact same 4 flash offsets**: `0x0000` (`bootloader.bin`), `0x8000` (`partitions.bin`), `0xf000` (`ota_data_initial.bin`), and `0x20000` (`firmware.bin`). After the initial USB flash, future updates for that profile are delivered automatically over Wi-Fi OTA from GitHub.
 
@@ -129,9 +131,18 @@ This project currently bundles **58 drivers** (covering **115+ USB printer model
   - **E / TS series:** `E460`, `E470`, `E3100`, `TS3100` (`1788/180c/1828/1827`, with scanner)
   - **Print-only:** `iP2700`, `iP2800`, `P200` (matched via IEEE 1284 `MDL`)
 
-### 4. Standard Office & Dot-Matrix Printers (`pio run -e standard` — 5 protocols)
+### 4. Brother Laser GDI (`brlaser`), Standard Office & Dot-Matrix Printers (`pio run -e standard` — 13 drivers)
 
 - **Prebuilt firmware:** [firmware/standard/generic/](firmware/standard/generic/) (7 paper sizes: `A4`, `Letter`, `Legal`, `B5`, `Executive`, `A5`, `A6`):
+  - **Brother Laser GDI (`brlaser`, 600 dpi 1bpp, `1030m` RLE — experimental / compile-verified):**
+    - `brother-hl-1110`: `HL-1110`, `HL-1111`, `HL-1112`, `HL-1118`
+    - `brother-hl-1200`: `HL-1200`, `HL-1201`, `HL-1210W`, `HL-1211W`
+    - `brother-hl-2130`: `HL-2030`, `HL-2130`, `HL-2140`, `HL-2240`, `HL-2240D`, `HL-2270DW`
+    - `brother-hl-l2300d`: `HL-L2300D`, `HL-L2320D`, `HL-L2321D`, `HL-L2340DW`, `HL-L2360D`
+    - `brother-dcp-1510`: `DCP-1510`, `DCP-1600`, `DCP-1601`, `DCP-1610W`, `DCP-7055`, `DCP-7065DN` *(print only)*
+    - `brother-dcp-l2520d`: `DCP-L2500D`, `DCP-L2520D`, `DCP-L2520DW`, `DCP-L2540DW` *(print only)*
+    - `brother-mfc-l2700d`: `MFC-7360N`, `MFC-7860DW`, `MFC-L2700D`, `MFC-L2700DN`, `MFC-L2700DW` *(print only)*
+    - `brother-brlaser`: Generic fallback for other Brother GDI `HL-/DCP-/MFC-/FAX-` laser printers (does not conflict with Brother `QL-` label printers or Brother PCL5/BR-Script)
   - `generic-pcl5`: **PCL 5 / 5e / 5c** (300/600 dpi) — HP LaserJet `1320/P2015/P2055/M401/M402`, Brother, Ricoh, Kyocera, Lexmark, Pantum
   - `generic-postscript`: **PostScript Level 2 / BR-Script / KPDL** (300/600 dpi) — Brother `HL-L5000D/5100DN`, Kyocera `ECOSYS P2040/P2235`, HP/Xerox PS
   - `generic-pcl3`: **PCL 3 / PCL 4** (300 dpi) — Legacy HP DeskJet / LaserJet `III–2200`
@@ -151,8 +162,8 @@ This project currently bundles **58 drivers** (covering **115+ USB printer model
 
 ### 6. Unsupported on ESP32-S3 & Linux Alternative
 
-- Printers using proprietary **Canon UFR II / UFR II LT** (`LBP6030`, `LBP6230dn`, `MF4122`, `LBP121dn/151dw`), **PCL6 / PCL XL only**, **Brother HBP GDI** (`HL-1111/L2321D`), or **Samsung SPL/QPDL** are not supported natively on ESP32-S3.
-- **Need multi-printer support, USB scanning, or those drivers (Brother `brlaser`, Samsung `SpliX`, Canon `CARPS`/`UFR II`, Epson `ESC/P-R`, simultaneous USB + Wi-Fi)?** Use our companion project **[AirPrint-Linux-Server](https://github.com/marion001/AirPrint-Linux-Server)** on any Armbian TV Box, Raspberry Pi, Debian/Ubuntu PC, or Docker host.
+- Printers using proprietary **Canon UFR II / UFR II LT** (`LBP6030`, `LBP6230dn`, `MF4122`, `LBP121dn/151dw`), **PCL6 / PCL XL only**, or **Samsung SPL/QPDL** are not supported natively on ESP32-S3.
+- **Need multi-printer support, USB scanning, or those drivers (Samsung `SpliX`, Canon `CARPS`/`UFR II`, Epson `ESC/P-R`, simultaneous USB + Wi-Fi)?** Use our companion project **[AirPrint-Linux-Server](https://github.com/marion001/AirPrint-Linux-Server)** on any Armbian TV Box, Raspberry Pi, Debian/Ubuntu PC, or Docker host.
 
 ---
 
@@ -259,7 +270,7 @@ python tools/flash.py --port COM20 --build-dir firmware/canon/lbp2900
 ## Extending to New Printers & Verification Scope
 
 - See [docs/ADD-PRINTER.md](docs/ADD-PRINTER.md) for the full step-by-step guide to adding new USB printer drivers under `components/printers/`.
-- **Verification Scope:** Real **ESP32-S3 N16R8** hardware has been verified for stable boot, Wi-Fi station/portal, Obsidian Cyber Glass Web UI, NVS custom naming, GitHub OTA metadata, and **USB enumeration of a physical Canon LBP2900 (`04a9:2676`, `CMD:CAPT`)**. Extended paper sizes and newly added drivers (`LBP3000–6020`, HP ZjStream `P1102–M12a`, extended HP XQX, PCL3/PWG/ESC-P 24-pin, thermal printers) are compile-verified (`-Wall -Wextra -Werror`) across all profiles and remain experimental until validated on physical paper.
+- **Verification Scope:** Real **ESP32-S3 N16R8** hardware has been verified for stable boot, Wi-Fi station/portal, Obsidian Cyber Glass Web UI, NVS custom naming, GitHub OTA metadata, and **USB enumeration of a physical Canon LBP2900 (`04a9:2676`, `CMD:CAPT`)**. Extended paper sizes, universal **RAW TCP `9100`**, and newly added drivers (`LBP3000–6020`, HP ZjStream `P1102–M12a`, **Brother `brlaser` (`HL-1110/1200/2130/L2300D`, `DCP-1510/L2520D`, `MFC-L2700D`)**, extended HP XQX, PCL3/PWG/ESC-P 24-pin, thermal printers) are compile-verified (`-Wall -Wextra -Werror`) across all profiles and remain experimental until validated on physical paper.
 
 ---
 
@@ -267,5 +278,5 @@ python tools/flash.py --port COM20 --build-dir firmware/canon/lbp2900
 
 - Distributed under **GNU GPL-3.0-or-later** ([LICENSE](LICENSE)).
 - Preserves MIT attribution of upstream [ngxson/esp32-usb-to-airprint](https://github.com/ngxson/esp32-usb-to-airprint) ([LICENSE.upstream-MIT](LICENSE.upstream-MIT)).
-- CAPT / Hi-SCoA derives from [ValdikSS/captdriver](https://github.com/ValdikSS/captdriver/tree/val) (`components/capt/UPSTREAM.md`); JBIG / XQX / ZjStream references `components/xqx/UPSTREAM.md` and `OpenPrinting/foo2zjs` (GPL-2.0-or-later).
+- CAPT / Hi-SCoA derives from [ValdikSS/captdriver](https://github.com/ValdikSS/captdriver/tree/val) (`components/capt/UPSTREAM.md`); JBIG / XQX / ZjStream references `components/xqx/UPSTREAM.md` and `OpenPrinting/foo2zjs` (GPL-2.0-or-later); Brother Laser GDI (`components/brlaser/`) derives from [pdewacht/brlaser](https://github.com/pdewacht/brlaser) / [Owl-Maintain/brlaser](https://github.com/Owl-Maintain/brlaser) (GPL-2.0-or-later, see `components/brlaser/UPSTREAM.md`).
 - Independent open-source project — not affiliated with or endorsed by Canon, HP, Epson, Brother, or Apple.

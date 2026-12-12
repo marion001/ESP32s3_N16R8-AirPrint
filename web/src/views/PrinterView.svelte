@@ -19,12 +19,14 @@
   import { sendJob } from '../lib/print';
   import { renderTestSheet } from '../lib/test-sheet';
   import { openPrint, pickFiles, toast } from '../lib/ui.svelte';
+  import { i18n, t } from '../lib/i18n.svelte';
 
   const p = $derived(device.printer);
   const active = $derived(p?.jobs.find((j) => j.id === p.active && (j.state === 'processing' || j.state === 'pending')));
   let input: HTMLInputElement;
   let dragging = $state(false);
   let copied = $state(false);
+  let copiedRaw = $state(false);
   let testing = $state(false);
   let rebooting = $state(false);
   let jobFilter = $state<'all' | 'active' | 'done'>('all');
@@ -41,8 +43,8 @@
   async function saveRename(reset = false) {
     if (savingName) return;
     const value = reset ? '' : nameDraft.trim();
-    if (!reset && !value) return toast('Nhập tên máy in hoặc bấm Mặc định', 'error');
-    if (new TextEncoder().encode(value).length > 48) return toast('Tên máy in tối đa 48 byte', 'error');
+    if (!reset && !value) return toast(t('renameErrEmpty'), 'error');
+    if (new TextEncoder().encode(value).length > 48) return toast(t('renameErrLen'), 'error');
     savingName = true;
     try {
       const r = await fetch('/api/printer-name', {
@@ -52,26 +54,30 @@
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
-      toast(j.message || 'Đã cập nhật tên máy in', 'ok');
+      toast(j.message || t('renameOk'), 'ok');
       editingName = false;
     } catch (e) {
-      toast(`Không đổi được tên: ${(e as Error).message}`, 'error');
+      toast(t('renameFail', { err: (e as Error).message }), 'error');
     } finally {
       savingName = false;
     }
   }
 
   const status = $derived.by(() => {
-    if (!device.loaded) return { text: 'Đang kết nối…', tone: '' };
-    if (!p) return { text: 'Chưa sẵn sàng', tone: 'err' };
+    void i18n.lang;
+    if (!device.loaded) return { text: t('stConnecting'), tone: '' };
+    if (!p) return { text: t('stNotReady'), tone: 'err' };
     if (p.reasons.some((r) => r.endsWith('-error'))) return { text: p.message, tone: 'err' };
-    if (!p.connected) return { text: 'Chưa cắm máy in', tone: 'warn' };
-    if (p.state === 'processing') return { text: 'Đang in', tone: 'busy' };
-    if (device.scan?.state === 'scanning') return { text: 'Đang quét', tone: 'busy' };
-    return { text: 'Sẵn sàng', tone: 'ok' };
+    if (!p.connected) return { text: t('stNoPrinter'), tone: 'warn' };
+    if (p.state === 'processing') return { text: t('stPrinting'), tone: 'busy' };
+    if (device.scan?.state === 'scanning') return { text: t('stScanning'), tone: 'busy' };
+    return { text: t('stReady'), tone: 'ok' };
   });
 
-  const ippUrl = $derived(`http://${location.hostname || 'esp32.local'}:631/ipp/print`);
+  const hostAddr = $derived(location.hostname || 'esp32.local');
+  const ippUrl = $derived(`http://${hostAddr}:631/ipp/print`);
+  const rawAddr = $derived(`${hostAddr}:9100`);
+  const isCapt = $derived(/LBP\d{4}/i.test(p?.model || ''));
 
   const supportedPapers = $derived.by(() => {
     const ids = Object.keys(PAPERS) as PaperId[];
@@ -90,18 +96,18 @@
     return list;
   });
 
-  const REASONS: Record<string, string> = {
-    'marker-supply-low-warning': 'Mực in sắp hết',
-    'marker-supply-empty-error': 'Hộp mực cạn hoặc chưa lắp',
-    'media-empty-error': 'Hết giấy: nạp thêm giấy rồi bấm nút giấy trên máy in',
-    'media-jam-error': 'Kẹt giấy: kiểm tra khay nạp và cửa sau máy in',
-    'cover-open-error': 'Nắp máy in đang mở',
-    'offline-report': 'Máy in chưa kết nối qua USB',
-    'other-error': 'Máy in đang chờ khôi phục',
-  };
-
   function reasonText(r: string): string {
-    return REASONS[r] || r.replace(/-(error|warning|report)$/, '').replace(/-/g, ' ');
+    void i18n.lang;
+    const map: Record<string, string> = {
+      'marker-supply-low-warning': t('rLowInk'),
+      'marker-supply-empty-error': t('rEmptyInk'),
+      'media-empty-error': t('rNoPaper'),
+      'media-jam-error': t('rJam'),
+      'cover-open-error': t('rCover'),
+      'offline-report': t('rOffline'),
+      'other-error': t('rOther'),
+    };
+    return map[r] || r.replace(/-(error|warning|report)$/, '').replace(/-/g, ' ');
   }
 
   function inkColor(s: Supply): string {
@@ -109,55 +115,81 @@
     return cs.length > 1 ? `linear-gradient(90deg, ${cs.join(', ')})` : cs[0];
   }
 
-  const LED_GUIDE = [
-    { color: '#fbbf24', anim: '', title: 'Vàng sáng đứng', desc: 'Đang chờ — chưa cắm máy in hỗ trợ vào cổng USB OTG.' },
-    { color: '#34d399', anim: '', title: 'Xanh lá sáng đứng', desc: 'Đã nhận máy in và sẵn sàng nhận lệnh in.' },
-    { color: '#34d399', anim: 'blink', title: 'Xanh lá nháy đều', desc: 'Đang in tài liệu hoặc đang in trang kiểm tra (250 ms/nhịp).' },
-    { color: '#38bdf8', anim: 'fast', title: 'Xanh dương nháy 5 lần', desc: 'Phản hồi khi bấm nút Nháy LED trên Web UI để nhận diện mạch.' },
-    { color: '#f87171', anim: 'fast', title: 'Đỏ nháy nhanh', desc: 'Lỗi tạm thời khi in trang kiểm tra bằng nút BOOT.' },
-    { color: '#ef4444', anim: 'fault', title: 'Đỏ nháy 5 lần → nghỉ 2s', desc: 'Lỗi USB/CAPT cần khôi phục: tắt bật lại máy in hoặc rút cắm lại cáp USB.' },
-  ];
+  const LED_GUIDE = $derived(
+    i18n.lang === 'en'
+      ? [
+          { color: '#fbbf24', anim: '', title: 'Solid Yellow', desc: 'Waiting — no supported USB printer attached to OTG port.' },
+          { color: '#34d399', anim: '', title: 'Solid Green', desc: 'Printer detected and ready to accept print jobs.' },
+          { color: '#34d399', anim: 'blink', title: 'Blinking Green', desc: 'Printing a document, RAW 9100 stream, or test page (250 ms).' },
+          { color: '#38bdf8', anim: 'fast', title: '5× Blue Flashes', desc: 'Response to Identify / Blink LED from the Web UI.' },
+          { color: '#f87171', anim: 'fast', title: 'Fast Red Blink', desc: 'Temporary error during BOOT button test page.' },
+          { color: '#ef4444', anim: 'fault', title: '5× Red → 2s Pause', desc: 'USB/CAPT recovery needed: power-cycle printer or replug USB cable.' },
+        ]
+      : [
+          { color: '#fbbf24', anim: '', title: 'Vàng sáng đứng', desc: 'Đang chờ — chưa cắm máy in hỗ trợ vào cổng USB OTG.' },
+          { color: '#34d399', anim: '', title: 'Xanh lá sáng đứng', desc: 'Đã nhận máy in và sẵn sàng nhận lệnh in.' },
+          { color: '#34d399', anim: 'blink', title: 'Xanh lá nháy đều', desc: 'Đang in tài liệu, RAW 9100 hoặc trang kiểm tra (250 ms/nhịp).' },
+          { color: '#38bdf8', anim: 'fast', title: 'Xanh dương nháy 5 lần', desc: 'Phản hồi khi bấm nút Nháy LED trên Web UI để nhận diện mạch.' },
+          { color: '#f87171', anim: 'fast', title: 'Đỏ nháy nhanh', desc: 'Lỗi tạm thời khi in trang kiểm tra bằng nút BOOT.' },
+          { color: '#ef4444', anim: 'fault', title: 'Đỏ nháy 5 lần → nghỉ 2s', desc: 'Lỗi USB/CAPT cần khôi phục: tắt bật lại máy in hoặc rút cắm lại cáp USB.' },
+        ],
+  );
 
-  const BTN_GUIDE = [
-    { key: 'Nhấn nhanh 1 lần', desc: 'In trang kiểm tra ngay (trên máy đa năng có scan: quét nhanh).' },
-    { key: 'Nhấn đúp 2 lần', desc: 'In trang kiểm tra cho mọi dòng máy (hoặc chạy thử nếu chưa cắm máy).' },
-    { key: 'Giữ 2 giây', desc: 'Hủy lệnh in hoặc lệnh quét đang chạy.' },
-    { key: 'Giữ 5 giây', desc: 'Mở Wi-Fi thiết lập AirPrint-ESP-XXXX & cho phép xóa Wi-Fi (hiệu lực 2 phút).' },
-    { key: 'Giữ 10 giây', desc: 'Khôi phục IP động (DHCP) và khởi động lại (vẫn giữ Wi-Fi đã lưu).' },
-    { key: 'Giữ BOOT + RST', desc: 'Vào chế độ Download Mode thủ công khi nạp firmware qua cổng COM.' },
-  ];
+  const BTN_GUIDE = $derived(
+    i18n.lang === 'en'
+      ? [
+          { key: '1× Short Press', desc: 'Print a test page (or quick scan on scanner-equipped models).' },
+          { key: '2× Double Press', desc: 'Print a test page on any model (or dry-run when unplugged).' },
+          { key: 'Hold 2 sec', desc: 'Cancel the active print or scan job.' },
+          { key: 'Hold 5 sec', desc: 'Open AirPrint-ESP-XXXX setup AP & unlock Wi-Fi reset (valid 2 min).' },
+          { key: 'Hold 10 sec', desc: 'Restore DHCP and reboot (keeps saved Wi-Fi credentials).' },
+          { key: 'Hold BOOT + RST', desc: 'Enter manual USB Download Mode for flashing firmware.' },
+        ]
+      : [
+          { key: 'Nhấn nhanh 1 lần', desc: 'In trang kiểm tra ngay (trên máy đa năng có scan: quét nhanh).' },
+          { key: 'Nhấn đúp 2 lần', desc: 'In trang kiểm tra cho mọi dòng máy (hoặc chạy thử nếu chưa cắm máy).' },
+          { key: 'Giữ 2 giây', desc: 'Hủy lệnh in hoặc lệnh quét đang chạy.' },
+          { key: 'Giữ 5 giây', desc: 'Mở Wi-Fi thiết lập AirPrint-ESP-XXXX & cho phép xóa Wi-Fi (hiệu lực 2 phút).' },
+          { key: 'Giữ 10 giây', desc: 'Khôi phục IP động (DHCP) và khởi động lại (vẫn giữ Wi-Fi đã lưu).' },
+          { key: 'Giữ BOOT + RST', desc: 'Vào chế độ Download Mode thủ công khi nạp firmware qua cổng COM.' },
+        ],
+  );
 
-  const STATE: Record<Job['state'], [string, string]> = {
-    pending: ['Đang chờ', 'busy'],
-    held: ['Tạm giữ', 'warn'],
-    processing: ['Đang in', 'busy'],
-    completed: ['Hoàn tất', 'ok'],
-    canceled: ['Đã hủy', ''],
-    aborted: ['Thất bại', 'err'],
-  };
+  function jobStateMeta(st: Job['state']): [string, string] {
+    void i18n.lang;
+    const map: Record<Job['state'], [string, string]> = {
+      pending: [t('jsPending'), 'busy'],
+      held: [t('jsHeld'), 'warn'],
+      processing: [t('jsProcessing'), 'busy'],
+      completed: [t('jsCompleted'), 'ok'],
+      canceled: [t('jsCanceled'), ''],
+      aborted: [t('jsAborted'), 'err'],
+    };
+    return map[st] || [st, ''];
+  }
 
-  function ago(t: number): string {
-    if (t < 1.6e9) return '';
-    const s = Math.max(0, Date.now() / 1000 - t);
-    if (s < 60) return 'vừa xong';
-    if (s < 3600) return `${Math.round(s / 60)} phút trước`;
-    if (s < 86400) return `${Math.round(s / 3600)} giờ trước`;
-    return `${Math.round(s / 86400)} ngày trước`;
+  function ago(ts: number): string {
+    if (ts < 1.6e9) return '';
+    const s = Math.max(0, Date.now() / 1000 - ts);
+    if (s < 60) return t('justNow');
+    if (s < 3600) return t('minsAgo', { n: Math.round(s / 60) });
+    if (s < 86400) return t('hoursAgo', { n: Math.round(s / 3600) });
+    return t('daysAgo', { n: Math.round(s / 86400) });
   }
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
-    if (!isSupported(file.type, file.name)) return toast('Chỉ hỗ trợ tệp PDF hoặc ảnh (JPG, PNG, WebP)', 'error');
+    if (!isSupported(file.type, file.name)) return toast(t('errOnlyPdfImg'), 'error');
     try {
       const f = await addFile({ name: file.name, blob: file, source: 'upload' });
       openPrint(f);
     } catch (err) {
-      toast(`Không mở được ${file.name}: ${(err as Error).message}`, 'error');
+      toast(t('errOpenFile', { name: file.name, err: (err as Error).message }), 'error');
     }
   }
 
   async function chooseFile() {
-    const [f] = await pickFiles('Chọn tệp để in', false);
+    const [f] = await pickFiles(t('pickToPrint'), false);
     if (f) openPrint(f);
   }
 
@@ -171,46 +203,58 @@
   function onDrop(e: DragEvent) {
     e.preventDefault();
     dragging = false;
-    if (!p?.connected) return toast('Chưa cắm máy in USB', 'error');
+    if (!p?.connected) return toast(t('errNoUsb'), 'error');
     const file = e.dataTransfer?.files?.[0];
     void handleFile(file);
   }
 
-  async function copyIpp() {
-    let ok = false;
+  async function copyText(text: string): Promise<boolean> {
     if (window.isSecureContext && navigator.clipboard?.writeText) {
       try {
-        await navigator.clipboard.writeText(ippUrl);
-        ok = true;
+        await navigator.clipboard.writeText(text);
+        return true;
       } catch {
-        ok = false;
+        /* fallback */
       }
     }
-    if (!ok) {
-      const ta = document.createElement('textarea');
-      ta.value = ippUrl;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '0';
-      ta.style.left = '-9999px';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      ta.setSelectionRange(0, ippUrl.length);
-      try {
-        ok = document.execCommand('copy');
-      } catch {
-        ok = false;
-      }
-      document.body.removeChild(ta);
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
     }
-    if (ok) {
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  async function copyIpp() {
+    if (await copyText(ippUrl)) {
       copied = true;
-      toast('Đã sao chép địa chỉ IPP', 'ok');
+      toast(t('copiedIpp'), 'ok');
       setTimeout(() => (copied = false), 2200);
     } else {
-      toast('Không sao chép được tự động, hãy bôi đen địa chỉ IPP', 'error');
+      toast(t('copyFail'), 'error');
+    }
+  }
+
+  async function copyRaw() {
+    if (await copyText(rawAddr)) {
+      copiedRaw = true;
+      toast(t('copiedRaw'), 'ok');
+      setTimeout(() => (copiedRaw = false), 2200);
+    } else {
+      toast(t('copyFail'), 'error');
     }
   }
 
@@ -226,10 +270,10 @@
         paper: 'a4',
         dpi,
       });
-      const r = await sendJob(doc, 'Trang kiem tra AirPrint ESP', () => {}, ctrl.signal);
-      toast(r.queued ? `Đã xếp hàng trang thử #${r.jobId}` : 'Đã gửi trang kiểm tra tới máy in', 'ok');
+      const r = await sendJob(doc, 'AirPrint ESP Test Page', () => {}, ctrl.signal);
+      toast(r.queued ? t('testQueued', { id: r.jobId }) : t('testSent'), 'ok');
     } catch (e) {
-      toast(`Không in được trang thử: ${(e as Error).message}`, 'error');
+      toast(t('testFail', { err: (e as Error).message }), 'error');
     } finally {
       testing = false;
     }
@@ -238,25 +282,25 @@
   async function identify() {
     try {
       await identifyPrinter();
-      toast('Đèn trên mạch ESP32 đang nháy xanh', 'ok');
+      toast(t('identifyOk'), 'ok');
     } catch (e) {
-      toast(`Thất bại: ${(e as Error).message}`, 'error');
+      toast(t('failedMsg', { err: (e as Error).message }), 'error');
     }
   }
 
   async function rebootEsp() {
     if (rebooting) return;
-    if (!confirm('Khởi động lại mạch ESP32-S3 ngay bây giờ?')) return;
+    if (!confirm(t('rebootConfirm'))) return;
     rebooting = true;
     try {
       const r = await fetch('/api/reboot', { method: 'POST' });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
-      toast(j.message || 'Đang khởi động lại mạch ESP32-S3… Trang sẽ tự tải lại.', 'ok');
+      toast(j.message || t('rebootOk'), 'ok');
       setTimeout(() => location.reload(), 7000);
     } catch (e) {
       rebooting = false;
-      toast(`Không thể khởi động lại: ${(e as Error).message}`, 'error');
+      toast(t('rebootFail', { err: (e as Error).message }), 'error');
     }
   }
 
@@ -264,9 +308,9 @@
     try {
       const r = await cancelJob(id);
       if (!statusOk(r.status)) throw new Error(statusText(r));
-      toast('Đã gửi yêu cầu hủy lệnh in');
+      toast(t('cancelSent'));
     } catch (e) {
-      toast(`Không thể hủy: ${(e as Error).message}`, 'error');
+      toast(t('cancelFail', { err: (e as Error).message }), 'error');
     }
   }
 </script>
@@ -285,25 +329,25 @@
         <input
           class="input rename-input"
           bind:value={nameDraft}
-          placeholder="VD: Canon Ke Toan, LBP2900 Tang 2"
+          placeholder={t('renamePlaceholder')}
           maxlength="48"
-          aria-label="Tên riêng cho máy in trong mạng LAN"
+          aria-label={t('renameTip')}
         />
-        <button class="btn primary small-btn" type="submit" disabled={savingName || nameBytes > 48}>Lưu tên</button>
-        <button class="btn small-btn" type="button" onclick={() => saveRename(true)} disabled={savingName}>Mặc định</button>
-        <button class="btn ghost small-btn" type="button" onclick={() => (editingName = false)} disabled={savingName}>Hủy</button>
+        <button class="btn primary small-btn" type="submit" disabled={savingName || nameBytes > 48}>{t('renameSave')}</button>
+        <button class="btn small-btn" type="button" onclick={() => saveRename(true)} disabled={savingName}>{t('renameDefault')}</button>
+        <button class="btn ghost small-btn" type="button" onclick={() => (editingName = false)} disabled={savingName}>{t('renameCancel')}</button>
         <span class="mono small" class:err={nameBytes > 48}>{nameBytes}/48 B</span>
       </form>
-      <p class="muted small">Tên mới được lưu vào bộ nhớ ESP32 và cập nhật ngay cho AirPrint / mDNS khi quét máy in trong LAN.</p>
+      <p class="muted small">{t('renameHelp')}</p>
     {:else}
       <div class="row wrap title-row">
-        <h1>{p?.name || 'Trạm in không dây'}</h1>
-        <button class="rename-btn" type="button" onclick={startRename} disabled={!device.online} title="Đặt tên riêng cho máy in">
-          <Pencil size={13} /> Đổi tên
+        <h1>{p?.name || t('defaultStation')}</h1>
+        <button class="rename-btn" type="button" onclick={startRename} disabled={!device.online} title={t('renameTip')}>
+          <Pencil size={13} /> {t('renameBtn')}
         </button>
       </div>
       <p class="muted small">
-        {p?.model || 'Đang chờ nhận diện máy in qua USB OTG'}{p?.connected && p.message && p.message !== status.text ? ` · ${p.message}` : ''}
+        {p?.model || t('waitingUsb')}{p?.connected && p.message && p.message !== status.text ? ` · ${p.message}` : ''}
       </p>
     {/if}
   </div>
@@ -325,14 +369,14 @@
   <section class="card card-pad active-job">
     <div class="row wrap">
       <div class="grow">
-        <span class="mono job-tag">LỆNH ĐANG CHẠY #{active.id}</span>
+        <span class="mono job-tag">{t('activeJobTag', { id: active.id })}</span>
         <h2 class="ellipsis">{active.name}</h2>
         <p class="muted small mono">
-          {active.state === 'pending' ? 'Đang chờ dữ liệu…' : `Trang ${active.pages + 1}`} · {formatSize(active.bytes)}
+          {active.state === 'pending' ? t('waitingData') : t('pageNum', { n: active.pages + 1 })} · {formatSize(active.bytes)}
           {active.user ? ` · ${active.user}` : ''}
         </p>
       </div>
-      <button class="btn danger" onclick={() => cancel(active.id)}><CircleStop size={17} /> Hủy lệnh</button>
+      <button class="btn danger" onclick={() => cancel(active.id)}><CircleStop size={17} /> {t('cancelJob')}</button>
     </div>
     <div class="bar indeterminate"><div></div></div>
   </section>
@@ -341,7 +385,7 @@
 <section
   class="card drop-deck"
   class:dragging
-  aria-label="Vùng thả tệp in nhanh"
+  aria-label={t('dropTitle')}
   ondragover={(e) => {
     e.preventDefault();
     dragging = true;
@@ -354,27 +398,25 @@
       <Printer size={30} strokeWidth={1.7} />
     </div>
     <div class="grow">
-      <h2>Thả tệp PDF / ảnh vào đây hoặc chọn từ máy</h2>
-      <p class="muted small">
-        Hỗ trợ in nhiều trang trên 1 tờ (2-up / 4-up), lọc trang lẻ/chẵn, đảo thứ tự in 2 mặt thủ công và chỉnh độ đậm mực.
-      </p>
+      <h2>{t('dropTitle')}</h2>
+      <p class="muted small">{t('dropDesc')}</p>
       <div class="actions row wrap">
         <button class="btn primary" onclick={() => input.click()} disabled={!p?.connected}>
-          <Upload size={16} /> Chọn tệp &amp; in ngay
+          <Upload size={16} /> {t('btnPickPrint')}
         </button>
         <button class="btn" onclick={chooseFile} disabled={!p?.connected}>
-          <FolderOpen size={16} /> Kho tệp đã lưu
+          <FolderOpen size={16} /> {t('btnSavedFiles')}
         </button>
         <button class="btn" onclick={printTestPage} disabled={!p?.connected || testing}>
           {#if testing}<LoaderCircle size={16} class="spin" />{:else}<FileText size={16} />{/if}
-          In trang thử
+          {t('btnTestPage')}
         </button>
         <button class="btn ghost" onclick={identify} disabled={!device.online}>
-          <Lightbulb size={16} /> Nháy LED
+          <Lightbulb size={16} /> {t('btnIdentify')}
         </button>
-        <button class="btn ghost" onclick={rebootEsp} disabled={!device.online || rebooting} title="Khởi động lại mạch ESP32-S3">
+        <button class="btn ghost" onclick={rebootEsp} disabled={!device.online || rebooting} title={t('btnRebootTip')}>
           {#if rebooting}<LoaderCircle size={16} class="spin" />{:else}<RotateCw size={16} />{/if}
-          Khởi động lại ESP
+          {t('btnReboot')}
         </button>
       </div>
       <input bind:this={input} type="file" accept="application/pdf,image/*" hidden onchange={upload} />
@@ -387,29 +429,36 @@
 
   <section class="card tile">
     <div class="tile-head">
-      <span class="mono tile-kicker">KẾT NỐI IPP / AIRPRINT</span>
+      <span class="mono tile-kicker">{t('connKicker')}</span>
       <button class="copy-btn" type="button" onclick={copyIpp}>
-        {#if copied}<Check size={13} /> Đã chép{:else}<Copy size={13} /> Chép{/if}
+        {#if copied}<Check size={13} /> {t('copiedBtn')}{:else}<Copy size={13} /> IPP{/if}
       </button>
     </div>
     <div class="ipp-box mono ellipsis" title={ippUrl}>{ippUrl}</div>
-    <p class="muted small">Dán vào Windows (Add Printer by IP/IPP) hoặc in trực tiếp qua AirPrint trên iOS/macOS.</p>
+    <div class="tile-head" style="margin-top:2px">
+      <span class="small muted">{t('rawLabel')}</span>
+      <button class="copy-btn" type="button" onclick={copyRaw}>
+        {#if copiedRaw}<Check size={13} /> {t('copiedBtn')}{:else}<Copy size={13} /> 9100{/if}
+      </button>
+    </div>
+    <div class="ipp-box raw-box mono ellipsis" title={rawAddr}>{rawAddr}</div>
+    <p class="muted small">{isCapt ? t('rawCaptNote') : t('rawHint')}</p>
   </section>
 
   <section class="card tile stats-tile">
-    <span class="mono tile-kicker">THÔNG SỐ PHIÊN IN</span>
+    <span class="mono tile-kicker">{t('statsKicker')}</span>
     <div class="metrics">
       <div>
         <div class="m-val mono">{sessionPages}</div>
-        <div class="m-lbl">Trang hoàn tất</div>
+        <div class="m-lbl">{t('metricPages')}</div>
       </div>
       <div>
         <div class="m-val mono">{p?.jobCount ?? 0}/{p?.jobLimit ?? 1}</div>
-        <div class="m-lbl">Hàng đợi</div>
+        <div class="m-lbl">{t('metricQueue')}</div>
       </div>
       <div>
         <div class="m-val mono">{supportedPapers.length}</div>
-        <div class="m-lbl">Khổ giấy</div>
+        <div class="m-lbl">{t('metricPapers')}</div>
       </div>
     </div>
   </section>
@@ -418,10 +467,10 @@
 <section class="card card-pad papers-card">
   <div class="row wrap papers-head">
     <div>
-      <h2>Khổ giấy hỗ trợ</h2>
-      <p class="muted small">Tự động nhận diện theo kích thước trang khi in từ điện thoại, máy tính hoặc Web UI.</p>
+      <h2>{t('papersTitle')}</h2>
+      <p class="muted small">{t('papersDesc')}</p>
     </div>
-    <span class="pill mono">{p?.resolutions?.join(' / ') || '300'} DPI · Đen trắng</span>
+    <span class="pill mono">{p?.resolutions?.join(' / ') || '300'} DPI · {t('monoTag')}</span>
   </div>
   <div class="paper-chips">
     {#each supportedPapers as sp (sp.pwg)}
@@ -436,42 +485,42 @@
 <div class="bento-2">
   <section class="card card-pad">
     <div class="row wrap jobs-head">
-      <h2>Lịch sử &amp; hàng đợi</h2>
+      <h2>{t('jobsTitle')}</h2>
       <div class="mini-tabs">
-        <button class:on={jobFilter === 'all'} onclick={() => (jobFilter = 'all')}>Tất cả</button>
-        <button class:on={jobFilter === 'active'} onclick={() => (jobFilter = 'active')}>Đang chạy</button>
-        <button class:on={jobFilter === 'done'} onclick={() => (jobFilter = 'done')}>Hoàn tất</button>
+        <button class:on={jobFilter === 'all'} onclick={() => (jobFilter = 'all')}>{t('filterAll')}</button>
+        <button class:on={jobFilter === 'active'} onclick={() => (jobFilter = 'active')}>{t('filterActive')}</button>
+        <button class:on={jobFilter === 'done'} onclick={() => (jobFilter = 'done')}>{t('filterDone')}</button>
       </div>
     </div>
 
     {#if filteredJobs.length}
       <ul class="jobs">
         {#each filteredJobs as j (j.id)}
-          {@const [label, tone] = STATE[j.state] || [j.state, '']}
+          {@const [label, tone] = jobStateMeta(j.state)}
           <li class="row">
             <span class="mono jid">#{j.id}</span>
             <div class="grow">
               <div class="ellipsis jname">{j.name}</div>
               <div class="muted small">
-                {[`${j.pages} trang`, ago(j.time), j.user].filter(Boolean).join(' · ')}
+                {[t('pagesCount', { n: j.pages }), ago(j.time), j.user].filter(Boolean).join(' · ')}
               </div>
             </div>
             {#if j.state === 'pending' && j.id !== p?.active}
-              <button class="btn small-btn" onclick={() => cancel(j.id)}>Hủy</button>
+              <button class="btn small-btn" onclick={() => cancel(j.id)}>{t('btnCancel')}</button>
             {/if}
             <span class="pill {tone}">
-              {j.receiving ? 'Đang nhận' : j.queuePosition ? `Chờ #${j.queuePosition}` : label}
+              {j.receiving ? t('receiving') : j.queuePosition ? t('queuedPos', { n: j.queuePosition }) : label}
             </span>
           </li>
         {/each}
       </ul>
     {:else}
-      <p class="muted small empty-jobs">Chưa có lệnh in nào trong mục này.</p>
+      <p class="muted small empty-jobs">{t('jobsEmpty')}</p>
     {/if}
   </section>
 
   <section class="card card-pad">
-    <h2>Vật tư &amp; hướng dẫn nhanh</h2>
+    <h2>{t('suppliesTitle')}</h2>
     {#if p?.supplies.length}
       <div class="inks">
         {#each p.supplies as s}
@@ -485,17 +534,13 @@
       </div>
     {:else}
       <p class="muted small">
-        {p?.connected
-          ? 'Dòng máy in đơn sắc / nhiệt không báo phần trăm mực qua USB. Bạn vẫn in bình thường.'
-          : 'Cắm cáp USB của máy in vào cổng USB OTG trên mạch ESP32-S3.'}
+        {p?.connected ? t('noInkReport') : t('plugUsbHint')}
       </p>
     {/if}
 
     <div class="tip-box">
-      <div class="mono tip-title">MẸO IN 2 MẶT THỦ CÔNG</div>
-      <p class="small muted">
-        Mở hộp thoại In → chọn <b>Trang lẻ</b> để in mặt 1, sau đó lật xấp giấy nạp lại rồi chọn <b>Trang chẵn + Đảo ngược thứ tự</b>.
-      </p>
+      <div class="mono tip-title">{t('duplexTipTitle')}</div>
+      <p class="small muted">{t('duplexTipBody')}</p>
     </div>
   </section>
 </div>
@@ -503,15 +548,15 @@
 <section class="card card-pad hw-guide">
   <div class="row wrap papers-head">
     <div>
-      <h2>Đèn báo LED RGB &amp; Phím cứng trên mạch</h2>
-      <p class="muted small">LED WS2812 gắn trên <span class="mono">GPIO48</span> · Nút <span class="mono">BOOT (GPIO0)</span> hoặc nút nối ngoài <span class="mono">GPIO4</span>.</p>
+      <h2>{t('hwTitle')}</h2>
+      <p class="muted small">{t('hwSub')}</p>
     </div>
     <span class="pill mono">GPIO48 · BOOT / GPIO4</span>
   </div>
 
   <div class="guide-grid">
     <div class="guide-col">
-      <div class="mono g-head">BẢNG MÀU ĐÈN BÁO TRẠNG THÁI</div>
+      <div class="mono g-head">{t('ledHead')}</div>
       <ul class="led-list">
         {#each LED_GUIDE as item}
           <li>
@@ -526,7 +571,7 @@
     </div>
 
     <div class="guide-col">
-      <div class="mono g-head">CÁCH SỬ DỤNG NÚT NHẤN BOOT / GPIO4</div>
+      <div class="mono g-head">{t('btnHead')}</div>
       <ul class="btn-list">
         {#each BTN_GUIDE as item}
           <li>
@@ -725,6 +770,9 @@
     border: 1px solid rgba(148, 163, 184, 0.12);
     color: #7dd3fc;
     font-size: 0.78rem;
+  }
+  .raw-box {
+    color: #a5b4fc;
   }
   .metrics {
     display: grid;

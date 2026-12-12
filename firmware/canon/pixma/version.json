@@ -2,9 +2,9 @@
   "profile": "pixma",
   "model": "pixma",
   "name": "Canon PIXMA USB ESP 32",
-  "version": "12/12/2026",
+  "version": "12/12/2026.1",
   "file": "firmware.bin",
-  "size": 2152661,
-  "sha256": "6c533b1d005f50bc096b074f8cf8cee307fb20506a5bc3ee93c6864da0b7f194",
-  "notes": "Bản phát hành 12/12/2026 cho Canon PIXMA USB ESP 32"
+  "size": 2173320,
+  "sha256": "31ee224d938debc9987c14f272c7ed0e0cf55e6e3c5b40f580d9dedd5922b394",
+  "notes": "12/12/2026.1: Universal RAW TCP 9100 + Brother Laser GDI (brlaser) + Bilingual EN/VI Web UI + persistent nav-glass navbar"
 }

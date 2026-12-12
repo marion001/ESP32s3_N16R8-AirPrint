@@ -12,9 +12,7 @@ if(PRINTSERVER_PROFILE STREQUAL "hp" OR PRINTSERVER_PROFILE STREQUAL "hp_p1008" 
         message(STATUS "No local src/hp_p1006.dl: building clean open-source HP firmware (upload .dl once at /hp-firmware)")
     endif()
 endif()
-if(PRINTSERVER_PROFILE STREQUAL "hp" AND PRINTSERVER_HP_RAW_BRIDGE)
-    list(APPEND HP_EXTRA_SOURCES "hp_raw_bridge.c")
-endif()
+list(APPEND HP_EXTRA_SOURCES "hp_raw_bridge.c")
 idf_component_register(SRCS "main.c" "status_led.c" "usb_printer.c" "hp_firmware.c" "print_job.c" "wifi.c" "setup_portal.c" "cloud_update.c" "network_settings.c" "airprint_esp.c" "debug.c" "symtab.c" "oled.c" "qemu_selftest.c" ${HP_EXTRA_SOURCES}
                        INCLUDE_DIRS "."
                        REQUIRES portal_dns esp_http_client mbedtls hp_bootstrap network_config json improv_serial esp_driver_uart usb canon_bjl airprint printers scanner webui oled esp_driver_rmt esp_driver_gpio esp_driver_i2c esp_timer esp_wifi

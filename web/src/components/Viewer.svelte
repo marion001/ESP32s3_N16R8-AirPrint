@@ -10,6 +10,7 @@
   import { addFilesToWork } from '../lib/process.svelte';
   import { renderPage } from '../lib/source';
   import { go, openPrint, toast } from '../lib/ui.svelte';
+  import { t } from '../lib/i18n.svelte';
 
   let { file, onclose }: { file: StoredFile; onclose: () => void } = $props();
 
@@ -54,11 +55,11 @@
 
   async function toWork() {
     const n = await addFilesToWork([file]);
-    toast(`Đã thêm ${n} trang vào Biên tập trang`, 'ok', [{ label: 'Mở', run: () => go('process') }]);
+    toast(t('addedToWork', { n }), 'ok', [{ label: t('actOpen'), run: () => go('process') }]);
   }
 
   async function del() {
-    if (!confirm(`Xóa "${file.name}" khỏi trình duyệt này?`)) return;
+    if (!confirm(t('confirmDelOne', { name: file.name }))) return;
     await removeFile(file.id);
     onclose();
   }
@@ -78,10 +79,10 @@
     <span class="grow small muted">
       {formatSize(file.size)}{file.dpi ? ` · ${file.dpi} dpi` : ''}{file.width && !isPdf ? ` · ${file.width} × ${file.height} px` : ''}
     </span>
-    <button class="btn ghost danger" onclick={del} aria-label="Xóa" title="Xóa"><Trash2 size={17} /></button>
-    <button class="btn" onclick={toWork}><Layers size={17} /> Biên tập</button>
-    <button class="btn" onclick={() => download(file.blob, file.name)}><Download size={17} /> Tải về</button>
-    <button class="btn primary" onclick={print}><Printer size={17} /> In</button>
+    <button class="btn ghost danger" onclick={del} aria-label={t('actDelete')} title={t('actDelete')}><Trash2 size={17} /></button>
+    <button class="btn" onclick={toWork}><Layers size={17} /> {t('tabProcess')}</button>
+    <button class="btn" onclick={() => download(file.blob, file.name)}><Download size={17} /> {t('actDownload')}</button>
+    <button class="btn primary" onclick={print}><Printer size={17} /> {t('actPrint')}</button>
   {/snippet}
 </Modal>
 

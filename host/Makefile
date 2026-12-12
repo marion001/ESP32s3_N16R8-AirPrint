@@ -6,16 +6,16 @@ BJL = ../components/canon_bjl/canon_bjl.c ../components/canon_bjl/testpage.c ../
 AIRPRINT = ../components/airprint/airprint.c ../components/airprint/ipp.c ../components/airprint/raster.c \
            ../components/airprint/events.c ../components/airprint/printer_driver.c
 CAPT = $(wildcard ../components/capt/vendor/*.c) ../components/capt/capt_transport.c
-PRINTERS = ../components/printers/standard_mono.c ../components/printers/thermal_printer.c ../components/printers/printers.c ../components/printers/canon_pixma.c ../components/printers/canon_lbp2900.c $(CAPT) ../components/printers/hp_p1006.c ../components/xqx/vendor/jbig.c ../components/xqx/vendor/jbig_ar.c
+PRINTERS = ../components/printers/standard_mono.c ../components/printers/brother_brlaser.c ../components/brlaser/brlaser.c ../components/printers/thermal_printer.c ../components/printers/printers.c ../components/printers/canon_pixma.c ../components/printers/canon_lbp2900.c $(CAPT) ../components/printers/hp_p1006.c ../components/xqx/vendor/jbig.c ../components/xqx/vendor/jbig_ar.c
 WEBUI = ../components/webui/webui.c ../components/webui/web_assets.c
 SCAN_CORE = ../components/scanner/pixma_scan.c ../components/scanner/jpeg_enc.c ../components/scanner/fake_scanner.c
 SCANNER = $(SCAN_CORE) ../components/scanner/shared_buf.c ../components/scanner/scan_service.c
 OLED = ../components/oled/oled_ui.c
-INC = -I../components/xqx/vendor -I../components/capt/include -I../components/capt/vendor -I../components/canon_bjl/include -I../components/airprint/include -I../components/airprint \
+INC = -I../components/brlaser/include -I../components/xqx/vendor -I../components/capt/include -I../components/capt/vendor -I../components/canon_bjl/include -I../components/airprint/include -I../components/airprint \
       -I../components/scanner/include -I../components/scanner -I../components/webui/include \
       -I../components/oled/include
 
-all: status_led_host reconnect_host mono_host bjl_host airprint_host scan_host oled_host capt_host improv_host hp_host memory_host standard_host network_config_host hp_bootstrap_host portal_dns_host
+all: status_led_host reconnect_host mono_host bjl_host airprint_host scan_host oled_host capt_host improv_host hp_host memory_host standard_host brlaser_host network_config_host hp_bootstrap_host portal_dns_host
 
 bjl_host: bjl_host.c $(BJL) $(PRINTERS) ../components/airprint/printer_driver.c ../components/canon_bjl/include/*.h \
           ../components/airprint/include/printer_driver.h
@@ -66,6 +66,9 @@ memory_host: memory_host.c capt_sim.h $(PRINTERS) $(BJL) ../components/airprint/
 
 standard_host: standard_host.c $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c
 	$(CC) $(CFLAGS) $(INC) standard_host.c $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c -lm -o $@
+
+brlaser_host: brlaser_host.c $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c
+	$(CC) $(CFLAGS) $(INC) brlaser_host.c $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c -lm -o $@
 
 network_config_host: network_config_host.c ../components/network_config/network_config.c
 	$(CC) $(CFLAGS) -I../components/network_config/include $^ -o $@

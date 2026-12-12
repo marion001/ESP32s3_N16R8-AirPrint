@@ -3,17 +3,16 @@
   import ScanLine from '@lucide/svelte/icons/scan-line';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
   import Layers from '@lucide/svelte/icons/layers';
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Volume2 from '@lucide/svelte/icons/volume-2';
   import VolumeX from '@lucide/svelte/icons/volume-x';
+  import Languages from '@lucide/svelte/icons/languages';
   import { device } from '../lib/device.svelte';
   import { files } from '../lib/files.svelte';
   import { work } from '../lib/process.svelte';
+  import { i18n, t, toggleLang } from '../lib/i18n.svelte';
 
   let {
     current,
-    home,
-    firmware = '…',
     audioSupported,
     audioEnabled,
     audioReady,
@@ -21,8 +20,6 @@
     toggleAudio,
   }: {
     current: string;
-    home: boolean;
-    firmware?: string;
     audioSupported: boolean;
     audioEnabled: boolean;
     audioReady: boolean;
@@ -32,60 +29,29 @@
 
   const hasScanner = $derived(Boolean(device.scan?.scanner));
 
-  const printerLine = $derived.by(() => {
-    const p = device.printer;
-    if (!device.loaded) return 'Đang kết nối…';
-    if (!p) return 'Không sẵn sàng';
-    if (!p.connected) return p.reasons.includes('other-error') ? p.message : 'Chưa cắm USB';
-    const job = p.jobs.find((j) => j.id === p.active);
-    if (job && job.state === 'processing') return `Đang in · trang ${job.pages + 1}`;
-    if (device.scan?.state === 'scanning') return 'Đang quét';
-    const low = p.supplies.find((s) => s.level >= 0 && s.level <= 10);
-    if (p.reasons.some((r) => r.endsWith('-error'))) return p.message;
-    return low ? `Sẵn sàng · ${low.name} sắp hết` : 'Sẵn sàng in';
-  });
-
-  const scanLine = $derived.by(() => {
-    const s = device.scan;
-    if (!s || !s.scanner) return '';
-    if (s.state === 'scanning') return s.lines ? 'Đang quét…' : 'Đang khởi động…';
-    return 'Sẵn sàng';
-  });
-
   const items = $derived([
-    { id: 'printer', label: 'Máy in', icon: Printer, line: printerLine, desc: 'Điều khiển lệnh in, thả tệp & in trang thử' },
-    ...(hasScanner
-      ? [{ id: 'scanner', label: 'Quét tài liệu', icon: ScanLine, line: scanLine, desc: 'Quét từ máy quét gắn USB' }]
-      : []),
+    { id: 'printer', label: t('tabPrinter'), icon: Printer },
+    ...(hasScanner ? [{ id: 'scanner', label: t('tabScanner'), icon: ScanLine }] : []),
     {
       id: 'files',
-      label: 'Kho tệp',
+      label: t('tabFiles'),
       icon: FolderOpen,
       badge: files.loaded && files.list.length ? String(files.list.length) : '',
-      line: files.loaded ? `${files.list.length} tệp` : '…',
-      desc: 'Quản lý PDF và ảnh lưu trên trình duyệt',
     },
     {
       id: 'process',
-      label: 'Biên tập',
+      label: t('tabProcess'),
       icon: Layers,
       badge: work.items.length ? String(work.items.length) : '',
-      line: work.items.length ? `${work.items.length} trang` : 'Trống',
-      desc: 'Xoay, cắt viền, ghép CCCD/thẻ, xuất PDF',
     },
   ]);
 
-  const tone = $derived.by(() => {
-    const p = device.printer;
-    if (!device.online) return 'err';
-    if (!p?.connected) return 'warn';
-    if (p.state === 'processing' || device.scan?.state === 'scanning') return 'busy';
-    return 'ok';
-  });
-
-  const toneText = $derived(
-    !device.online ? 'Mất kết nối' : tone === 'busy' ? 'Đang hoạt động' : tone === 'warn' ? 'Chưa cắm USB' : 'Sẵn sàng',
-  );
+  const utilTabs = $derived([
+    { id: 'setup', label: t('tabSetup') },
+    { id: 'network', label: t('tabNetwork') },
+    { id: 'update', label: t('tabUpdate') },
+    { id: 'diagnostics', label: t('tabLogs') },
+  ]);
 
   function reloadPage(e: MouseEvent) {
     e.preventDefault();
@@ -96,50 +62,45 @@
   }
 </script>
 
-<header class="sidebar" class:home aria-label="Điều hướng chính">
+<header class="sidebar" aria-label={t('navMain')}>
   <div class="nav-wrap">
     <div class="nav-glass">
-      <a class="brand" href="/" onclick={reloadPage} title="Tải lại trang">
+      <a class="brand" href="/" onclick={reloadPage} title={t('reloadTitle')}>
         <div class="mark" aria-hidden="true">
           <Printer size={18} strokeWidth={2.2} />
         </div>
         <div class="grow">
           <div class="brand-name">AirPrint ESP</div>
-          <div class="brand-sub ellipsis">{device.printer?.name || 'Canon LBP2900'}</div>
+          <div class="brand-sub ellipsis">{device.printer?.name || 'AirPrint ESP'}</div>
         </div>
       </a>
 
-      {#if home}
-        <span class="pill {tone}">
-          <span class="dot"></span>{toneText}
-        </span>
-      {/if}
-
-      <nav class="tabs" aria-label="Chức năng">
+      <nav class="tabs" aria-label={t('navFuncs')}>
         {#each items as it (it.id)}
           {@const Icon = it.icon}
           <a href={'#/' + it.id} class:on={current === it.id} aria-current={current === it.id ? 'page' : undefined}>
-            <span class="ic"><Icon size={home ? 21 : 16} /></span>
+            <span class="ic"><Icon size={16} /></span>
             <span class="txt">
               <span class="label">
                 {it.label}
-                {#if !home && it.badge}<span class="cnt">{it.badge}</span>{/if}
+                {#if it.badge}<span class="cnt">{it.badge}</span>{/if}
               </span>
-              {#if home}
-                <span class="desc ellipsis">{it.desc}</span>
-                <span class="state">{it.line}</span>
-              {/if}
             </span>
-            {#if home}<ChevronRight size={18} class="chev" />{/if}
           </a>
         {/each}
       </nav>
 
       <div class="utils">
-        <a class="util" href="/setup">Wi-Fi</a>
-        <a class="util" href="/network">IP</a>
-        <a class="util" href="/update">OTA</a>
-        <a class="util" href="/diagnostics">Nhật ký</a>
+        {#each utilTabs as u (u.id)}
+          <a
+            class="util"
+            class:on={current === u.id}
+            href={'#/' + u.id}
+            aria-current={current === u.id ? 'page' : undefined}
+          >
+            {u.label}
+          </a>
+        {/each}
         {#if audioSupported}
           <button
             class="util audio-btn"
@@ -147,27 +108,26 @@
             type="button"
             onclick={toggleAudio}
             disabled={audioPending && !audioEnabled}
-            title={audioEnabled ? 'Tắt âm báo' : 'Bật âm báo hoàn tất'}
+            title={audioEnabled ? t('audioTipOn') : t('audioTipOff')}
           >
             {#if audioEnabled}<Volume2 size={14} />{:else}<VolumeX size={14} />{/if}
-            <span>{audioEnabled ? 'Âm: Bật' : 'Âm: Tắt'}</span>
+            <span>{audioEnabled ? t('audioOn') : t('audioOff')}</span>
           </button>
         {/if}
+        <button
+          class="util lang-btn"
+          type="button"
+          onclick={toggleLang}
+          title={i18n.lang === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
+        >
+          <Languages size={14} />
+          <span class="mono">{i18n.lang === 'vi' ? 'VI | EN' : 'EN | VI'}</span>
+        </button>
       </div>
     </div>
 
     {#if audioSupported && audioEnabled && !audioReady}
-      <p class="audio-note small">Đã lưu âm báo · Chạm bất kỳ đâu trên trang để trình duyệt kích hoạt tiếng.</p>
-    {/if}
-
-    {#if home}
-      <div class="home-foot">
-        <span class="small muted">AIRPRINT ESP · Phiên Bản: <span class="mono">{firmware}</span></span>
-        <span class="small muted">
-          code by: <a href="https://www.facebook.com/TWFyaW9uMDAx" target="_blank" rel="noopener noreferrer">Vũ Tuyển</a> ·
-          <a href="https://github.com/marion001/ESP32s3_N16R8-AirPrint" target="_blank" rel="noopener noreferrer">GitHub</a>
-        </span>
-      </div>
+      <p class="audio-note small">{t('audioNote')}</p>
     {/if}
   </div>
 </header>
@@ -177,7 +137,7 @@
     position: sticky;
     top: 0;
     z-index: 30;
-    padding: 14px 24px 6px;
+    padding: 12px 24px 6px;
   }
   .nav-wrap {
     max-width: 1120px;
@@ -187,11 +147,11 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: 12px;
     flex-wrap: wrap;
     padding: 9px 14px;
     border-radius: 18px;
-    background: rgba(15, 23, 42, 0.78);
+    background: rgba(15, 23, 42, 0.84);
     border: 1px solid rgba(148, 163, 184, 0.18);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -241,12 +201,12 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 7px 14px;
+    padding: 7px 13px;
     border-radius: 9px;
     color: var(--muted);
     text-decoration: none;
     font-weight: 600;
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     transition: background 0.14s, color 0.14s, box-shadow 0.14s;
   }
   .tabs a:hover {
@@ -280,13 +240,13 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 6px 11px;
+    padding: 6px 10px;
     border-radius: 9px;
     border: 1px solid rgba(148, 163, 184, 0.16);
     background: rgba(30, 41, 59, 0.68);
     color: #cbd5e1;
     text-decoration: none;
-    font-size: 0.8rem;
+    font-size: 0.79rem;
     font-weight: 600;
     cursor: pointer;
     transition: border-color 0.14s, color 0.14s, background 0.14s;
@@ -296,95 +256,56 @@
     color: #fff;
     background: rgba(51, 65, 85, 0.78);
   }
-  .audio-btn.active {
+  .util.on {
+    background: var(--accent-grad);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 14px -3px rgba(6, 182, 212, 0.5);
+  }
+  .audio-btn.active,
+  .lang-btn:hover {
     border-color: rgba(56, 189, 248, 0.48);
     background: var(--accent-soft);
     color: var(--accent);
+  }
+  .lang-btn {
+    border-color: rgba(56, 189, 248, 0.3);
+    color: #bae6fd;
   }
   .audio-note {
     color: var(--warn);
     margin-top: 8px;
     text-align: right;
   }
-
-  /* Mobile home launcher */
-  .home {
-    position: static;
-    padding: 18px 14px 28px;
-    padding-top: max(18px, env(safe-area-inset-top));
-    flex: 1;
-  }
-  .home .nav-glass {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 16px;
-    gap: 14px;
-  }
-  .home .brand-sub {
-    max-width: none;
-  }
-  .home .tabs {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    gap: 10px;
-  }
-  .home .tabs a {
-    display: flex;
-    padding: 14px;
-    border-radius: 14px;
-    background: rgba(2, 6, 23, 0.55);
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    color: var(--text);
-    gap: 13px;
-  }
-  .home .ic {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  .txt {
-    display: grid;
-    min-width: 0;
-    flex: 1;
-  }
-  .desc {
-    font-size: 0.8rem;
-    color: var(--muted);
-    font-weight: 450;
-  }
-  .state {
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: var(--accent);
-    margin-top: 2px;
-  }
-  .home :global(.chev) {
-    color: var(--muted);
-    flex: none;
-  }
-  .home .utils {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-  }
-  .home .util {
-    justify-content: center;
-    padding: 10px;
-  }
-  .home-foot {
-    margin-top: 14px;
-    display: grid;
-    gap: 4px;
-    text-align: center;
-  }
-  .home-foot a {
-    color: var(--accent);
-    text-decoration: none;
-    font-weight: 600;
+  @media (max-width: 760px) {
+    .sidebar {
+      padding: 8px 10px 4px;
+    }
+    .nav-glass {
+      padding: 8px 10px;
+      gap: 8px;
+      border-radius: 14px;
+    }
+    .tabs {
+      width: 100%;
+      overflow-x: auto;
+      justify-content: space-between;
+    }
+    .tabs a {
+      flex: 1;
+      justify-content: center;
+      padding: 7px 8px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    .utils {
+      width: 100%;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .util {
+      padding: 5px 8px;
+      font-size: 0.74rem;
+    }
   }
 </style>

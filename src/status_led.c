@@ -20,9 +20,7 @@ static rmt_encoder_handle_t s_enc;
 static _Atomic led_state_t s_state = LED_OFF;
 static atomic_int s_identify;     // remaining identify flashes (x2: on + off)
 static TaskHandle_t s_task;
-#ifdef PRINTSERVER_HP_RAW_BRIDGE
 static atomic_bool s_raw_printing;
-#endif
 
 static void led_write(uint8_t r, uint8_t g, uint8_t b)
 {
@@ -42,6 +40,9 @@ static void led_task(void *arg)
         led_state_t st = atomic_load(&s_state);
 #ifdef PRINTSERVER_HP_RAW_BRIDGE
         st = status_led_print_only_state(st, atomic_load(&s_raw_printing));
+#else
+        if (atomic_load(&s_raw_printing) && st != LED_RECOVERY_REQUIRED)
+            st = LED_BUSY;
 #endif
         if (st == LED_RECOVERY_REQUIRED)
             atomic_store(&s_identify, 0); // fault indication outranks Identify-Printer
@@ -97,13 +98,11 @@ void status_led_identify(void)
 #endif
 }
 
-#ifdef PRINTSERVER_HP_RAW_BRIDGE
 void status_led_set_raw_printing(bool printing)
 {
     if (atomic_exchange(&s_raw_printing, printing) != printing && s_task)
         xTaskNotifyGive(s_task);
 }
-#endif
 
 void status_led_set(led_state_t state)
 {
