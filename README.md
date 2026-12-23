@@ -8,7 +8,14 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 - **Mã nguồn & bản phát hành:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **⚡ Nạp trực tiếp trên trình duyệt (1-Click Web Flasher, không cần cài phần mềm):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Phiên bản chạy trên Linux / Armbian / Raspberry Pi / Docker (đa máy in, hàng nghìn driver CUPS, hỗ trợ cầu USB OTG):** https://github.com/marion001/AirPrint-Linux-Server
-- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`16/12/2026`**.
+- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`23/12/2026`**.
+
+## Thay đổi ngày 23/12/2026
+
+- **Epson L3210** dùng bản [Standard](firmware/standard/generic/). Mã USB `04b8:1188` chọn `epson-l3210` để tránh gửi lệnh máy in kim LQ. Driver nhận ảnh 300 dpi, xuất ESC/P Raster 360 dpi đen trắng. Chưa hỗ trợ in màu.
+- **HP LaserJet P2035** dùng [HP](firmware/hp/p1006/) hoặc [Standard](firmware/standard/generic/). Cả hai nhận diện qua USB `03f0:5d17` hoặc tên máy và chọn `generic-pcl5-p2035` ở 300 hoặc 600 dpi. P2035 không cần tệp `.dl`.
+- **Tương thích** — Firmware máy in P2035 `20120105` khai báo PCL. Bản `20081120` chỉ khai báo ACL nên khả năng in PCL5 còn cần xác nhận. Máy chỉ khai báo PCL3GUI sẽ không tự chọn PCL3.
+- **Kiểm thử** — Đã kiểm tra nhận diện và dữ liệu in bằng phần mềm. Chưa xác nhận bản in thực tế trên L3210 và P2035. Sau khi cập nhật, kiểm tra tên driver trong nhật ký và thử một trang A4 đen trắng.
 
 ```text
   iOS / macOS / Windows / Android / Trình duyệt / Phần mềm POS
@@ -65,15 +72,15 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 
 ## Danh sách máy in được hỗ trợ & Tải nhanh Firmware
 
-Dự án hiện tích hợp **66 driver** (bao phủ hơn **145 dòng máy in USB**) chia thành **6 profile firmware** riêng biệt. Bạn chỉ cần **bấm trực tiếp vào thư mục firmware tương ứng với dòng máy của mình** bên dưới để tải sẵn bộ 4 file `.bin` (`bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin`) + `version.json` và nạp ngay (không cần tự cài môi trường build):
+Dự án hiện tích hợp **70 driver** (bao phủ hơn **145 dòng máy in USB**) chia thành **6 profile firmware** riêng biệt. Bạn chỉ cần **bấm trực tiếp vào thư mục firmware tương ứng với dòng máy của mình** bên dưới để tải sẵn bộ 4 file `.bin` (`bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin`) + `version.json` và nạp ngay (không cần tự cài môi trường build):
 
 | Profile (`-e`) | Dòng máy in áp dụng | Số driver | Giao thức chính | Thư mục Firmware & OTA |
 |---|---|---:|---|---|
 | **`canon`** *(mặc định)* | Canon Laser Shot / i-SENSYS CAPT (`LBP2900`, `3000`, `3300`, `3010–3150`, `6000/6018`, `6020`) | **8** *(14 mã)* | CAPT / Hi-SCoA (13 khổ giấy) | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) |
-| **`hp`** | **HP LaserJet Pro ZjStream** (`P1102`, `P1102w`, `P1566`, `P1606dn`, `M1132`, `M1212nf`, `M12a`) & **HP XQX** (`P1006`, `P1005`, `P1007`, `P1008`, `P1505`, `M1005`, `M1120`) | **14** *(20+ mã)* | ZjStream 1bpp *(không cần `.dl`)*, XQX / JBIG1 & RAW TCP `9100` | [firmware/hp/p1006/](firmware/hp/p1006/) |
+| **`hp`** | **P2035 (PCL5)**, **HP LaserJet Pro ZjStream** (`P1102`, `P1102w`, `P1566`, `P1606dn`, `M1132`, `M1212nf`, `M12a`) & **HP XQX** (`P1006`, `P1005`, `P1007`, `P1008`, `P1505`, `M1005`, `M1120`) | **15** *(20+ mã)* | ZjStream 1bpp *(không cần `.dl`)*, XQX / JBIG1 & RAW TCP `9100` | [firmware/hp/p1006/](firmware/hp/p1006/) |
 | **`hp_p1008`** | HP LaserJet `P1008` *(bản chuyên biệt riêng)* | **1** | XQX / JBIG1 & RAW TCP `9100` | [firmware/hp/p1008/](firmware/hp/p1008/) |
-| **`pixma`** | Canon PIXMA phun màu & đa năng (`MG`, `MP`, `MX`, `E`, `TS`, `iP`, `P200`) | **23** | BJL / BJRaster3 + Scanner eSCL | [firmware/canon/pixma/](firmware/canon/pixma/) |
-| **`standard`** | **Brother Laser GDI (`brlaser`: HL-1110/1200/2130/L2300D/L2321D, DCP-1510/L2520D, MFC-L2700DW...)**, máy in văn phòng đa hãng (HP, Kyocera, Ricoh, Lexmark, Pantum...) & máy in kim Epson `LQ` | **13** *(35+ mã)* | **Brother `brlaser`**, PCL 5, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster, Epson ESC/P 24-pin & RAW TCP `9100` | [firmware/standard/generic/](firmware/standard/generic/) |
+| **`pixma`** | Canon PIXMA phun màu & đa năng (`MG`, `MP`, `MX`, `E`, `TS`, `iP`, `P200`) | **25** | BJL / BJRaster3 + Scanner eSCL | [firmware/canon/pixma/](firmware/canon/pixma/) |
+| **`standard`** | **Epson L3210, HP P2035**, **Brother Laser GDI (`brlaser`: HL-1110/1200/2130/L2300D/L2321D, DCP-1510/L2520D, MFC-L2700DW...)**, máy in văn phòng đa hãng (HP, Kyocera, Ricoh, Lexmark, Pantum...) & máy in kim Epson `LQ` | **15** *(35+ mã)* | **Brother `brlaser`**, PCL 5, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster, ESC/P Raster, Epson ESC/P 24-pin & RAW TCP `9100` | [firmware/standard/generic/](firmware/standard/generic/) |
 | **`thermal`** | Máy in tem nhãn vận đơn, công nghiệp & hóa đơn nhiệt (Xprinter, Zebra, Brother QL, Godex, TSC, HPRT, Epson TM...) | **8** | TSPL/TSPL2, ZPL II, EPL2, CPCL, Godex EZPL, Brother QL, ESC/POS 80/58 mm & RAW TCP `9100` | [firmware/thermal/tspl-escpos/](firmware/thermal/tspl-escpos/) |
 
 > **Cách chọn nhanh bản nạp:**
@@ -95,9 +102,9 @@ Dự án hiện tích hợp **66 driver** (bao phủ hơn **145 dòng máy in US
 | `canon-lbp6000` | **Canon LBP6000 / LBP6018** | `04a9:271a` | `lbp6000_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
 | `canon-lbp6020` | **Canon LBP6020 / LBP6020B** | `04a9:2771` | `lbp6000_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Mới tích hợp *(thử nghiệm — chưa thử giấy thật)* |
 
-### 2. Máy in Laser đơn sắc HP ZjStream & HP XQX (`pio run -e hp` hoặc `hp_p1008` — 14 driver / 20+ mã máy)
+### 2. Máy in Laser đơn sắc HP P2035, ZjStream & HP XQX (`pio run -e hp` hoặc `hp_p1008` — 15 driver / 20+ mã máy)
 
-- **Tải firmware dựng sẵn:** [firmware/hp/p1006/](firmware/hp/p1006/) *(dùng chung cho cả 14 driver HP: 7 mã ZjStream + 7 mã XQX)* hoặc [firmware/hp/p1008/](firmware/hp/p1008/) *(bản riêng cho P1008)*.
+- **Tải firmware dựng sẵn:** [firmware/hp/p1006/](firmware/hp/p1006/) *(dùng chung cho cả 15 driver HP: 7 mã ZjStream + 7 mã XQX + P2035)* hoặc [firmware/hp/p1008/](firmware/hp/p1008/) *(bản riêng cho P1008)*.
 
 #### 2A. Nhóm HP LaserJet Pro **ZjStream** (`foo2zjs -z2`, 600 dpi 1bpp — **KHÔNG cần nạp `.dl`**)
 - Firmware nằm sẵn trong bộ nhớ flash của máy in; hỗ trợ **11 khổ giấy**: `A4`, `Letter`, `Legal`, `B5 (JIS)`, `Executive`, `A5`, `A6`, `Phong bì DL`, `C5`, `#10`, `Monarch`.
@@ -126,7 +133,7 @@ Dự án hiện tích hợp **66 driver** (bao phủ hơn **145 dòng máy in US
 | `hp-m1005` | **HP LaserJet M1005 MFP** | `03f0:3b17` | `sihpM1005.dl` | `hp` | Mới tích hợp *(thử nghiệm)* |
 | `hp-m1120` | **HP LaserJet M1120 / M1120n MFP** | `03f0:5617` | `sihpM1120.dl` | `hp` | Mới tích hợp *(thử nghiệm)* |
 
-### 3. Máy in phun màu Canon PIXMA USB (`pio run -e pixma` — 23 dòng)
+### 3. Máy in phun màu Canon PIXMA USB (`pio run -e pixma` — 25 dòng)
 
 - **Tải firmware dựng sẵn:** [firmware/canon/pixma/](firmware/canon/pixma/).
 - Driver BJL / BJRaster3 hỗ trợ in màu/đen trắng (300 & 600 dpi, A4 / Letter); các model đa năng hỗ trợ thêm quét eSCL / Web Scan:
@@ -139,7 +146,7 @@ Dự án hiện tích hợp **66 driver** (bao phủ hơn **145 dòng máy in US
 | **E / TS series** | `E460`, `E470`, `E3100`, `TS3100` | `1788`, `180c`, `1828`, `1827` | Có |
 | **Chỉ in (không scan)** | `iP2700`, `iP2800`, `P200` | Khớp theo tên IEEE 1284 `MDL` | Không |
 
-### 4. Brother Laser GDI (`brlaser`), máy in văn phòng chuẩn & máy in kim (`pio run -e standard` — 13 driver)
+### 4. Epson L3210, HP P2035, Brother Laser GDI (`brlaser`), máy in văn phòng chuẩn & máy in kim (`pio run -e standard` — 15 driver)
 
 - **Tải firmware dựng sẵn:** [firmware/standard/generic/](firmware/standard/generic/).
 - Tất cả hỗ trợ **7 khổ giấy**: `A4`, `Letter`, `Legal`, `B5 (JIS)`, `Executive`, `A5`, `A6` (đen trắng, 1 mặt):
@@ -158,6 +165,8 @@ Dự án hiện tích hợp **66 driver** (bao phủ hơn **145 dòng máy in US
 | `generic-postscript` | **PostScript Level 2 / BR-Script / KPDL** (300/600 dpi) | Brother doanh nghiệp (`BR-SCRIPT`: `HL-L5000D/5100DN/5200DW`, `MFC-L5900`), Kyocera (`KPDL`: `ECOSYS P2040/P2235`, `FS-1040/1370`), HP/Xerox/Ricoh PS |
 | `generic-pcl3` | **PCL 3 / PCL 4** (300 dpi) | HP DeskJet / OfficeJet / Photosmart / LaserJet `III, 4, 5, 6, 1100, 1200, 1300, 2100, 2200` (`CMD:PCL3/PCL4`) |
 | `generic-pwg` | **IEEE PWG-Raster (`RaS2`) Driverless** (300/600 dpi) | Máy in USB đời mới khai báo `CMD:PWG`, `PWG-Raster`, `URF` (HP, Canon, Epson, Brother, Pantum, Ricoh, Lexmark, Xerox) |
+| `epson-l3210` | **Epson ESC/P Raster** (đen trắng, đầu vào 300 dpi, đầu ra 360 dpi) | Epson L3210 (`04b8:1188`), bản `standard`. Chưa hỗ trợ in màu. |
+| `generic-pcl5-p2035` | **PCL5** (300/600 dpi) | HP LaserJet P2035 (`03f0:5d17`), bản `standard` hoặc `hp`. Cần thử in trên máy dùng firmware `20081120`. |
 | `epson-escp24` | **Epson ESC/P 24-pin** (180×180 dpi, `ESC * 39`) | Máy in kim hóa đơn **Epson `LQ-310`, `LQ-300+II`, `LQ-300`, `LQ-350`, `LQ-590`, `LQ-630`, `LQ-680`, `LQ-2190`**, Oki Microline chế độ ESC/P |
 
 ### 5. Máy in nhiệt tem vận đơn, công nghiệp & hóa đơn USB (`pio run -e thermal` — 8 giao thức)

@@ -15,7 +15,7 @@ extern const printer_driver_t hp_p1005_driver, hp_p1006_driver, hp_p1007_driver,
     hp_p1102_driver, hp_p1102w_driver, hp_p1566_driver, hp_p1606dn_driver,
     hp_m1132_driver, hp_m1212nf_driver, hp_m12a_driver;
 extern const printer_driver_t generic_pcl5_driver, generic_postscript_driver, generic_pcl3_driver,
-    generic_pwg_driver, epson_escp24_driver;
+    generic_pwg_driver, hp_p2035_driver, epson_l3210_driver, epson_escp24_driver;
 extern const printer_driver_t brother_hl_1110_driver, brother_hl_1200_driver, brother_hl_2130_driver,
     brother_hl_l2300d_driver, brother_dcp_1510_driver, brother_dcp_l2520d_driver,
     brother_mfc_l2700d_driver, brother_brlaser_driver;
@@ -33,7 +33,7 @@ const printer_driver_t *const printer_drivers[] = {
 #if defined(PRINTSERVER_PROFILE_HP_P1008)
     &hp_p1008_driver,
 #elif defined(PRINTSERVER_PROFILE_HP)
-    &hp_p1006_driver, &hp_p1005_driver, &hp_p1007_driver, &hp_p1008_driver,
+    &hp_p1006_driver, &hp_p2035_driver, &hp_p1005_driver, &hp_p1007_driver, &hp_p1008_driver,
     &hp_p1505_driver, &hp_m1005_driver, &hp_m1120_driver,
     &hp_p1102_driver, &hp_p1102w_driver, &hp_p1566_driver, &hp_p1606dn_driver,
     &hp_m1132_driver, &hp_m1212nf_driver, &hp_m12a_driver,
@@ -49,7 +49,7 @@ const printer_driver_t *const printer_drivers[] = {
     &canon_mx360_driver, &canon_mx410_driver, &canon_mx420_driver, &canon_g1010_driver, &canon_g1000_driver,
 #elif defined(PRINTSERVER_PROFILE_STANDARD)
     &generic_pcl5_driver, &generic_postscript_driver, &generic_pcl3_driver,
-    &generic_pwg_driver, &epson_escp24_driver,
+    &generic_pwg_driver, &hp_p2035_driver, &epson_l3210_driver, &epson_escp24_driver,
     &brother_hl_1110_driver, &brother_hl_1200_driver, &brother_hl_2130_driver,
     &brother_hl_l2300d_driver, &brother_dcp_1510_driver, &brother_dcp_l2520d_driver,
     &brother_mfc_l2700d_driver, &brother_brlaser_driver,
@@ -70,7 +70,7 @@ const printer_driver_t *const printer_drivers[] = {
     &canon_mp490_driver, &canon_mp493_driver, &canon_mp495_driver, &canon_mx340_driver, &canon_mx350_driver,
     &canon_mx360_driver, &canon_mx410_driver, &canon_mx420_driver, &canon_g1010_driver, &canon_g1000_driver,
     &generic_pcl5_driver, &generic_postscript_driver, &generic_pcl3_driver,
-    &generic_pwg_driver, &epson_escp24_driver,
+    &generic_pwg_driver, &hp_p2035_driver, &epson_l3210_driver, &epson_escp24_driver,
     &brother_hl_1110_driver, &brother_hl_1200_driver, &brother_hl_2130_driver,
     &brother_hl_l2300d_driver, &brother_dcp_1510_driver, &brother_dcp_l2520d_driver,
     &brother_mfc_l2700d_driver, &brother_brlaser_driver,
@@ -206,7 +206,7 @@ const printer_driver_t *printer_driver_match(uint16_t vid, uint16_t pid, const c
             !strcasecmp(p, "BR-SCRIPT") || !strcasecmp(p, "BR-SCRIPT2") || !strcasecmp(p, "BR-SCRIPT3") ||
             !strcasecmp(p, "KPDL") || !strcasecmp(p, "KPDL2") || !strcasecmp(p, "KPDL3"))
             return &generic_postscript_driver;
-        if (!strcasecmp(p, "PCL3") || !strcasecmp(p, "PCL3GUI") || !strcasecmp(p, "PCL 3") ||
+        if (!strcasecmp(p, "PCL3") || !strcasecmp(p, "PCL 3") ||
             !strcasecmp(p, "PCL4") || !strcasecmp(p, "PCL 4"))
             has_pcl3 = true;
         if (!strcasecmp(p, "PWG") || !strcasecmp(p, "PWG-RASTER") || !strcasecmp(p, "PWGRASTER") ||

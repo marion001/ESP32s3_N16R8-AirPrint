@@ -2,9 +2,9 @@
   "profile": "hp_p1008",
   "model": "p1008",
   "name": "HP LaserJet P1008 TEST ESP 32",
-  "version": "16/12/2026",
+  "version": "23/12/2026",
   "file": "firmware.bin",
-  "size": 2186349,
-  "sha256": "611b506e9caabb4bd59c13066ea77c598d00fd9dae21401456c485765c7579ae",
-  "notes": "Bản phát hành 16/12/2026 cho HP LaserJet P1008 TEST ESP 32"
+  "size": 2186445,
+  "sha256": "acbf5d809081e21fae6b699bf2a5928edaa31c494b97b340039626f88c58048c",
+  "notes": "23/12/2026 — Bản thử nghiệm riêng cho HP LaserJet P1008 dùng XQX. Nếu dùng P2035, hãy chọn bản HP tổng hợp hoặc Standard. Bản này không bổ sung driver mới."
 }

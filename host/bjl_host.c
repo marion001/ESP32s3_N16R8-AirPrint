@@ -283,7 +283,9 @@ static int cmd_selftest(void)
     CHECK(printer_driver_find("canon-mg2500"), "canon-mg2500 driver");
     for (int k = 0; printer_drivers[k]; k++) {
         const printer_driver_t *d = printer_drivers[k];
-        if (!strcmp(d->id, "canon-lbp2900") || !strcmp(d->id, "hp-p1006") || !strncmp(d->id,"generic-",8)) continue; // tested by capt_host with binary replies
+        // Only PIXMA jobs store a bjl_model_id_t in the opaque model pointer.
+        if (d->job_begin != printer_driver_find("canon-mg2500")->job_begin)
+            continue;
         CHECK(d->test_page && d->model, "%s: test page", d->id);
         for (int i = 0; d->test_page && d->model && i < d->nresolutions; i++) {
             int dpi = d->resolutions[i];
@@ -291,8 +293,10 @@ static int cmd_selftest(void)
             bjl_job_t job;
             testpage_t tp;
             char info1[64];
-            bjl_job_init(&job, *(const bjl_model_id_t *)d->model, parse_mode(dpi == 600 ? "600" : "300"),
+            int rc = bjl_job_init(&job, *(const bjl_model_id_t *)d->model, parse_mode(dpi == 600 ? "600" : "300"),
                          BJL_PAPER_A4, crc_sink, &want);
+            CHECK(rc == 0, "%s: BJL init", d->id);
+            if (rc) continue;
             testpage_format_mode(&job, info1, sizeof(info1));
             testpage_init(&tp, &job, info1, TESTPAGE_DRYRUN_INFO);
             bjl_emit_start_job(&job);

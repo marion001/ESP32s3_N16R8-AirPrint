@@ -59,7 +59,10 @@ int main(int argc,char **argv) {
     const printer_driver_t *d=printer_driver_match(0x03f0,0x3e17,NULL);
     assert(d && !strcmp(d->id,"hp-p1006") && d->npapers == 4);
     assert(printer_driver_match(0,0,"MFG:HP;MDL:LaserJet P1006;")==d);
-    assert(!printer_driver_match(0x03f0, 0x4917, "MFG:HP;MDL:LaserJet P1008;"));
+    const printer_driver_t *p1008 = printer_driver_match(0x03f0, 0x4917, "MFG:HP;MDL:LaserJet P1008;");
+    assert(p1008 && !strcmp(p1008->id, "hp-p1008") && p1008 != d);
+    const printer_driver_t *p2035 = printer_driver_match(0x03f0, 0x5d17, "CMD:ACL;");
+    assert(p2035 && !strcmp(p2035->id, "generic-pcl5-p2035"));
 #endif
     assert(!d->scanner && !d->color);
     assert(!d->job_begin(d,&(printer_io_t){.write=fail},600,0));

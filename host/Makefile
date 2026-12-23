@@ -51,7 +51,7 @@ improv_host: improv_host.c ../components/improv_serial/improv_serial.c ../compon
 hp_host: hp_host.c $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c
 	$(CC) $(CFLAGS) $(INC) hp_host.c $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c -lm -o $@
 
-hp_p1006_profile_host: hp_host.c ../components/printers/printers.c ../components/printers/hp_p1006.c \
+hp_p1006_profile_host: hp_host.c ../components/printers/standard_mono.c ../components/printers/printers.c ../components/printers/hp_p1006.c \
                        ../components/xqx/vendor/jbig.c ../components/xqx/vendor/jbig_ar.c \
                        ../components/xqx/vendor/jbig_ar.h ../components/printers/mono_raster.h \
                        ../components/printers/hp_p1006_expand.h
@@ -97,3 +97,8 @@ status_led_host: status_led_host.c ../src/status_led_pattern.h
 hp_expand_host: hp_expand_host.c ../components/printers/hp_p1006_expand.h
 	$(CC) $(CFLAGS) hp_expand_host.c -o $@
 hp_host hp_p1008_host: ../components/printers/hp_p1006_expand.h
+
+.PHONY: test_l3210_p2035
+test_l3210_p2035:
+	$(CC) $(CFLAGS) $(INC) -DPRINTSERVER_PROFILE_STANDARD ../components/printers/printers.c ../components/printers/standard_mono.c ../tools/test_l3210_p2035.c -o /tmp/test_l3210_p2035
+	/tmp/test_l3210_p2035

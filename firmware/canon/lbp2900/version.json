@@ -2,9 +2,9 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "16/12/2026",
+  "version": "23/12/2026",
   "file": "firmware.bin",
   "size": 2178586,
-  "sha256": "a92b00d37955bf64a40bf7695749b1c681b7a7a2a51bf5dc9f01d96721d2685b",
-  "notes": "Bản phát hành 16/12/2026 cho Canon LBP CAPT ESP 32"
+  "sha256": "f7556ce566c39b2b30258ebf057da02eeb67eee250710dc9308d0fac16351ca1",
+  "notes": "23/12/2026 — Bản Canon CAPT dành cho LBP2900 và các mẫu LBP tương thích. Giữ nguyên danh sách driver CAPT. Bản cập nhật này chưa được thử trên máy in thật."
 }

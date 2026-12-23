@@ -36,6 +36,16 @@ DEFAULT_BRANDS = {
 }
 
 
+RELEASE_NOTES = {"23/12/2026": {
+    "standard": "Epson L3210 dùng ESC/P Raster đen trắng thay cho driver máy in kim LQ. HP LaserJet P2035 dùng PCL5 ở 300 hoặc 600 dpi. Cả hai cần thử trên máy thật. Máy chỉ khai báo PCL3GUI sẽ không tự chọn PCL3.",
+    "hp": "Thêm HP LaserJet P2035 qua USB 03f0:5d17 hoặc tên máy, dùng PCL5 ở 300 hoặc 600 dpi. Không cần tệp .dl cho P2035. Khả năng in trên firmware máy in 20081120 chưa được xác nhận.",
+    "hp_p1008": "Bản thử nghiệm riêng cho HP LaserJet P1008 dùng XQX. Nếu dùng P2035, hãy chọn bản HP tổng hợp hoặc Standard. Bản này không bổ sung driver mới.",
+    "canon": "Bản Canon CAPT dành cho LBP2900 và các mẫu LBP tương thích. Giữ nguyên danh sách driver CAPT. Bản cập nhật này chưa được thử trên máy in thật.",
+    "pixma": "Bản Canon PIXMA dùng BJL và BJRaster3. Giữ nguyên danh sách driver PIXMA. Các mẫu G1000 và G1010 vẫn đang thử nghiệm.",
+    "thermal": "Bản cho máy in tem và hóa đơn dùng TSPL, ZPL, EPL2, CPCL, EZPL, Brother QL hoặc ESC/POS. Giữ nguyên danh sách driver máy in nhiệt."
+}}
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--env', default='esp32s3')
@@ -111,13 +121,24 @@ def main():
         'file': 'firmware.bin',
         'size': len(app),
         'sha256': fw_sha256,
-        'notes': args.notes or f'Bản phát hành {version} cho {display_name}',
+        'notes': args.notes or f"{version} — " + RELEASE_NOTES.get(version, {}).get(args.env, display_name),
     }
     (OUT / 'version.json').write_text(json.dumps(version_info, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 
     for name in ['LICENSE', 'LICENSE.upstream-MIT', 'README.md']:
         if (ROOT / name).exists():
             shutil.copyfile(ROOT / name, OUT / name)
+    if (ROOT / 'README.md').exists():
+        readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+        for link in ('README.en.md', 'firmware/', 'docs/'):
+            readme = readme.replace('](' + link, '](../../../' + link)
+        intro = (f"# {display_name} — {version}\n\n"
+                 f"**Profile** `{args.env}` · **Model** `{model}`\n\n"
+                 f"{version_info['notes']}\n\n"
+                 "Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. "
+                 "Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). "
+                 "Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.\n\n---\n\n")
+        (OUT / 'README.md').write_text(intro + readme, encoding='utf-8')
     for stale in ['VALIDATION.md', 'BUILD_STATUS.md']:
         p_stale = OUT / stale
         if p_stale.exists():

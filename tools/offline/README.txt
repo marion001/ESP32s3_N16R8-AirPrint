@@ -1,4 +1,7 @@
-AirPrint ESP
+AirPrint ESP - 23/12/2026
+
+Epson L3210: chon Standard, chi in den trang. HP LaserJet P2035: chon HP hoac Standard, khong can file .dl.
+Kiem tra driver va thu mot trang A4. Chua xac nhan ban in thuc te tren hai may nay.
 
 Wi-Fi thiet lap: AirPrint-ESP-XXXX. Khong can mat khau.
 Sau khi nap, khach co the dung dien thoai ket noi Wi-Fi nay; mo

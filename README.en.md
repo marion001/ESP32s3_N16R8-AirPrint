@@ -2,13 +2,20 @@
 
 **Language / Ngôn ngữ:** [Tiếng Việt](README.md) | **English**
 
-Turn legacy USB printers (focused on **Canon LBP2900** plus 65 additional USB printer drivers) into a standalone wireless **AirPrint / IPP + RAW TCP `9100`** printer with a bilingual **EN | VI Obsidian Cyber Glass Web UI**, **13 paper sizes**, **custom NVS printer naming**, and **automatic GitHub OTA firmware updates** — running directly on an **ESP32-S3 N16R8** board with zero PC or Raspberry Pi required.
+Turn legacy USB printers (focused on **Canon LBP2900** plus 69 additional USB printer drivers) into a standalone wireless **AirPrint / IPP + RAW TCP `9100`** printer with a bilingual **EN | VI Obsidian Cyber Glass Web UI**, **13 paper sizes**, **custom NVS printer naming**, and **automatic GitHub OTA firmware updates** — running directly on an **ESP32-S3 N16R8** board with zero PC or Raspberry Pi required.
 
 - **Author & Maintainer:** [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
 - **Source & Releases:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **⚡ 1-Click Browser Web Flasher (no software required):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Linux / Armbian / Raspberry Pi / Docker Companion Edition** *(multi-printer CUPS + SANE/eSCL Scanner + USB OTG bridge)*: https://github.com/marion001/AirPrint-Linux-Server
-- **Versioning Convention:** Release date (`DD/MM/YYYY`, with an optional `.rev` for same-day revisions). The current version is **`16/12/2026`**.
+- **Versioning Convention:** Release date (`DD/MM/YYYY`, with an optional `.rev` for same-day revisions). The current version is **`23/12/2026`**.
+
+## Changes in the 23/12/2026 release
+
+- **Epson L3210** uses [Standard](firmware/standard/generic/). USB ID `04b8:1188` selects `epson-l3210` to avoid sending LQ dot-matrix commands. The driver converts 300 dpi input to 360 dpi monochrome ESC/P Raster. Color printing is unavailable.
+- **HP LaserJet P2035** works with the [HP](firmware/hp/p1006/) and [Standard](firmware/standard/generic/) profiles. USB ID `03f0:5d17` or the model name selects `generic-pcl5-p2035` at 300 or 600 dpi. The P2035 requires no `.dl` file.
+- **Compatibility** — P2035 printer firmware `20120105` advertises PCL. Version `20081120` advertises only ACL, so PCL5 printing remains unconfirmed. A PCL3GUI-only declaration no longer selects PCL3.
+- **Testing** — Software tests covered detection and print streams. Physical output on the L3210 and P2035 remains unverified. Check the driver name in the log and print one monochrome A4 page after updating.
 
 ```text
   iOS / macOS / Windows / Android / Browser / POS
@@ -65,15 +72,15 @@ Turn legacy USB printers (focused on **Canon LBP2900** plus 65 additional USB pr
 
 ## Supported Printers & Prebuilt Firmware Downloads
 
-This project currently bundles **66 drivers** (covering **145+ USB printer models**) organized into **6 firmware profiles**. Click any folder below to download the ready-to-flash 4-file set (`bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin`) + `version.json` (no build toolchain required):
+This project currently bundles **70 drivers** (covering **145+ USB printer models**) organized into **6 firmware profiles**. Click any folder below to download the ready-to-flash 4-file set (`bootloader.bin`, `partitions.bin`, `ota_data_initial.bin`, `firmware.bin`) + `version.json` (no build toolchain required):
 
 | Profile (`-e`) | Supported Printer Families | Drivers | Primary Protocol | Prebuilt Firmware & OTA Folder |
 |---|---|---:|---|---|
 | **`canon`** *(default)* | Canon Laser Shot / i-SENSYS CAPT (`LBP2900`, `3000`, `3300`, `3010–3150`, `6000/6018`, `6020`) | **8** *(14 models)* | CAPT / Hi-SCoA (13 paper sizes) | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) |
-| **`hp`** | **HP LaserJet Pro ZjStream** (`P1102`, `P1102w`, `P1566`, `P1606dn`, `M1132`, `M1212nf`, `M12a`) & **HP XQX** (`P1006`, `P1005`, `P1007`, `P1008`, `P1505`, `M1005`, `M1120`) | **14** *(20+ models)* | ZjStream 1bpp *(no `.dl` needed)*, XQX / JBIG1 & RAW TCP `9100` | [firmware/hp/p1006/](firmware/hp/p1006/) |
+| **`hp`** | **P2035 (PCL5)**, **HP LaserJet Pro ZjStream** (`P1102`, `P1102w`, `P1566`, `P1606dn`, `M1132`, `M1212nf`, `M12a`) & **HP XQX** (`P1006`, `P1005`, `P1007`, `P1008`, `P1505`, `M1005`, `M1120`) | **15** *(20+ models)* | ZjStream 1bpp *(no `.dl` needed)*, XQX / JBIG1 & RAW TCP `9100` | [firmware/hp/p1006/](firmware/hp/p1006/) |
 | **`hp_p1008`** | HP LaserJet `P1008` *(dedicated experimental build)* | **1** | XQX / JBIG1 & RAW TCP `9100` | [firmware/hp/p1008/](firmware/hp/p1008/) |
-| **`pixma`** | Canon PIXMA Color Inkjet & AIO (`MG`, `MP`, `MX`, `E`, `TS`, `iP`, `P200`) | **23** | BJL / BJRaster3 + eSCL Scanner | [firmware/canon/pixma/](firmware/canon/pixma/) |
-| **`standard`** | **Brother Laser GDI (`brlaser`: HL-1110/1200/2130/L2300D/L2321D, DCP-1510/L2520D, MFC-L2700DW...)**, Standard Office Printers (HP, Kyocera, Ricoh, Lexmark, Pantum...) & Epson `LQ` dot-matrix | **13** *(35+ models)* | **Brother `brlaser`**, PCL 5, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster, Epson ESC/P 24-pin & RAW TCP `9100` | [firmware/standard/generic/](firmware/standard/generic/) |
+| **`pixma`** | Canon PIXMA Color Inkjet & AIO (`MG`, `MP`, `MX`, `E`, `TS`, `iP`, `P200`) | **25** | BJL / BJRaster3 + eSCL Scanner | [firmware/canon/pixma/](firmware/canon/pixma/) |
+| **`standard`** | **Epson L3210, HP P2035**, **Brother Laser GDI (`brlaser`: HL-1110/1200/2130/L2300D/L2321D, DCP-1510/L2520D, MFC-L2700DW...)**, Standard Office Printers (HP, Kyocera, Ricoh, Lexmark, Pantum...) & Epson `LQ` dot-matrix | **15** *(35+ models)* | **Brother `brlaser`**, PCL 5, PostScript / BR-Script / KPDL, PCL 3/4, PWG-Raster, ESC/P Raster, Epson ESC/P 24-pin & RAW TCP `9100` | [firmware/standard/generic/](firmware/standard/generic/) |
 | **`thermal`** | Shipping Label, Industrial & Receipt Thermal Printers (Xprinter, Zebra, Brother QL, Godex, TSC, HPRT, Epson TM...) | **8** | TSPL/TSPL2, ZPL II, EPL2, CPCL, Godex EZPL, Brother QL, ESC/POS 80/58 mm & RAW TCP `9100` | [firmware/thermal/tspl-escpos/](firmware/thermal/tspl-escpos/) |
 
 > **Quick-Flash Note:** All 6 profiles use the **exact same 4 flash offsets**: `0x0000` (`bootloader.bin`), `0x8000` (`partitions.bin`), `0xf000` (`ota_data_initial.bin`), and `0x20000` (`firmware.bin`). After the initial USB flash, future updates for that profile are delivered automatically over Wi-Fi OTA from GitHub.
@@ -91,9 +98,9 @@ This project currently bundles **66 drivers** (covering **145+ USB printer model
 | `canon-lbp6000` | **Canon LBP6000 / LBP6018** | `04a9:271a` | `lbp6000_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Experimental *(compile-verified)* |
 | `canon-lbp6020` | **Canon LBP6020 / LBP6020B** | `04a9:2771` | `lbp6000_ops` | [firmware/canon/lbp2900/](firmware/canon/lbp2900/) | Experimental *(compile-verified)* |
 
-### 2. HP LaserJet ZjStream & XQX (`pio run -e hp` or `hp_p1008` — 14 drivers / 20+ models)
+### 2. HP LaserJet P2035, ZjStream & XQX (`pio run -e hp` or `hp_p1008` — 15 drivers / 20+ models)
 
-- **Prebuilt firmware:** [firmware/hp/p1006/](firmware/hp/p1006/) *(covers all 14 HP drivers: 7 ZjStream + 7 XQX)* or [firmware/hp/p1008/](firmware/hp/p1008/) *(dedicated P1008 build)*.
+- **Prebuilt firmware:** [firmware/hp/p1006/](firmware/hp/p1006/) *(covers all 15 HP drivers: 7 ZjStream + 7 XQX + P2035)* or [firmware/hp/p1008/](firmware/hp/p1008/) *(dedicated P1008 build)*.
 
 #### 2A. HP LaserJet Pro **ZjStream** (`foo2zjs -z2`, 600 dpi 1bpp — **NO `.dl` firmware upload required**)
 - Firmware lives in onboard printer flash; supports **11 paper sizes**: `A4`, `Letter`, `Legal`, `B5 (JIS)`, `Executive`, `A5`, `A6`, `EnvDL`, `EnvC5`, `Env10`, `EnvMonarch`.
@@ -122,7 +129,7 @@ This project currently bundles **66 drivers** (covering **145+ USB printer model
 | `hp-m1005` | **HP LaserJet M1005 MFP** | `03f0:3b17` | `sihpM1005.dl` | `hp` | Experimental |
 | `hp-m1120` | **HP LaserJet M1120 / M1120n MFP** | `03f0:5617` | `sihpM1120.dl` | `hp` | Experimental |
 
-### 3. Canon PIXMA Color Inkjet & AIO (`pio run -e pixma` — 23 models)
+### 3. Canon PIXMA Color Inkjet & AIO (`pio run -e pixma` — 25 models)
 
 - **Prebuilt firmware:** [firmware/canon/pixma/](firmware/canon/pixma/)
 - Color/mono BJL/BJRaster3 printing (300 & 600 dpi, A4 / Letter) + eSCL / Web Scan on multifunction models:
@@ -132,7 +139,7 @@ This project currently bundles **66 drivers** (covering **145+ USB printer model
   - **E / TS series:** `E460`, `E470`, `E3100`, `TS3100` (`1788/180c/1828/1827`, with scanner)
   - **Print-only:** `iP2700`, `iP2800`, `P200` (matched via IEEE 1284 `MDL`)
 
-### 4. Brother Laser GDI (`brlaser`), Standard Office & Dot-Matrix Printers (`pio run -e standard` — 13 drivers)
+### 4. Epson L3210, HP P2035, Brother Laser GDI (`brlaser`), Standard Office & Dot-Matrix Printers (`pio run -e standard` — 15 drivers)
 
 - **Prebuilt firmware:** [firmware/standard/generic/](firmware/standard/generic/) (7 paper sizes: `A4`, `Letter`, `Legal`, `B5`, `Executive`, `A5`, `A6`):
   - **Brother Laser GDI (`brlaser`, 600 dpi 1bpp, `1030m` RLE — experimental / compile-verified):**
@@ -148,6 +155,8 @@ This project currently bundles **66 drivers** (covering **145+ USB printer model
   - `generic-postscript`: **PostScript Level 2 / BR-Script / KPDL** (300/600 dpi) — Brother `HL-L5000D/5100DN`, Kyocera `ECOSYS P2040/P2235`, HP/Xerox PS
   - `generic-pcl3`: **PCL 3 / PCL 4** (300 dpi) — Legacy HP DeskJet / LaserJet `III–2200`
   - `generic-pwg`: **IEEE PWG-Raster (`RaS2`) Driverless** (300/600 dpi) — modern USB printers advertising `CMD:PWG` / `URF`
+  - `epson-l3210` — Epson L3210 (ESC/P Raster, 360 dpi)
+  - `generic-pcl5-p2035` — HP LaserJet P2035 (PCL5, 300/600 dpi)
   - `epson-escp24`: **Epson ESC/P 24-pin** (180×180 dpi) — **Epson `LQ-310`, `LQ-300+II`, `LQ-350`, `LQ-590`, `LQ-630`, `LQ-680`, `LQ-2190`**
 
 ### 5. Thermal Label & Receipt Printers (`pio run -e thermal` — 8 protocols)

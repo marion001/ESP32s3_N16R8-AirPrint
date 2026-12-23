@@ -19,6 +19,7 @@ typedef enum {
     STD_PCL3 = 2,
     STD_PWG = 3,
     STD_ESCP24 = 4,
+    STD_L3210 = 5,
 } std_kind_t;
 
 typedef struct {
@@ -87,6 +88,8 @@ static std_kind_t kind_for_id(const char *id)
         return STD_PCL3;
     if (!strcmp(id, "generic-pwg"))
         return STD_PWG;
+    if (!strcmp(id, "epson-l3210"))
+        return STD_L3210;
     if (!strcmp(id, "epson-escp24"))
         return STD_ESCP24;
     return STD_PCL5;
@@ -97,7 +100,7 @@ static void *begin(const printer_driver_t *d, const printer_io_t *io, int dpi, i
     if (!d || !io || !io->write || (dpi != 300 && dpi != 600) || paper < 0 || paper >= STD_NPAPERS)
         return NULL;
     std_kind_t kind = kind_for_id(d->id);
-    if ((kind == STD_PCL3 || kind == STD_ESCP24) && dpi != 300)
+    if ((kind == STD_PCL3 || kind == STD_ESCP24 || kind == STD_L3210) && dpi != 300)
         return NULL;
 
     standard_job *j = calloc(1, sizeof(*j));
@@ -108,7 +111,21 @@ static void *begin(const printer_driver_t *d, const printer_io_t *io, int dpi, i
     j->dpi = dpi;
     j->paper = paper;
 
-    if (kind == STD_PWG) {
+    if (kind == STD_L3210) {
+        // AirPrint supplies 300 dpi. Render one black plane at 360 dpi.
+        j->left = j->top = dpi / 4;
+        j->w = papers[paper].width * 360 / 2540 - 180;
+        j->h = papers[paper].height * 360 / 2540 - 180;
+        j->stride = (j->w + 7) / 8;
+        j->row = malloc(j->stride);
+        if (!j->row) {
+            free(j);
+            return NULL;
+        }
+        // Leave IEEE 1284.4 packet mode before sending ESC/P Raster.
+        static const char exit_packet[] = "\0\0\0\033\001@EJL 1284.4\n@EJL     \n\033@";
+        put(j, exit_packet, sizeof(exit_packet) - 1);
+    } else if (kind == STD_PWG) {
         // PWG-Raster uses full page dimensions at input dpi (sGray 8-bit).
         j->left = 0;
         j->top = 0;
@@ -227,6 +244,15 @@ static int page_begin(void *ctx, int w, int h, int bpp)
         free(ph);
     } else if (j->kind == STD_ESCP24) {
         memset(j->escp_cols, 0, (size_t)j->escp_w * 3);
+    } else if (j->kind == STD_L3210) {
+        // Graphics, extended units (1440/4), monochrome, MicroWeave, dot spacing.
+        static const char setup[] = "\033@\033(G\001\000\001\033(U\005\000\004\004\004\240\005"
+                                    "\033(K\002\000\000\001\033(i\001\000\001\033(D\004\000\240\005\004\004";
+        put(j, setup, sizeof(setup) - 1);
+        int width = j->w + 180, height = j->h + 180;
+        emit(j, "\033(S\010%c%c%c%c%c%c%c%c%c", 0, width & 255, width >> 8, 0, 0,
+             height & 255, height >> 8, 0, 0);
+        emit(j, "\033(c\004%c%c%c%c%c", 0, 90, 0, (height-90) & 255, (height-90) >> 8);
     } else {
         // PCL logical left boundary is 1/4 in on US sizes (Letter/Legal/Executive), ~1/6 in on ISO/JIS.
         bool us_size = (j->paper == 1 || j->paper == 2 || j->paper == 4);
@@ -355,6 +381,33 @@ static int line(void *ctx, int y, const uint8_t *p)
         return output_pwg_row(j);
     }
 
+    if (j->kind == STD_L3210) {
+        int limit = (y + 1) * j->h / j->sh;
+        while (j->rows < limit) {
+            int row = j->rows++;
+            if (!p)
+                continue;
+            memset(j->row, 0, j->stride);
+            int bytes = 0;
+            for (int x = 0; x < j->w; x++) {
+                int o = (x * j->sw / j->w) * j->bpp;
+                unsigned g = j->bpp == 1 ? p[o] : (77u*p[o] + 150u*p[o+1] + 29u*p[o+2]) >> 8;
+                if (g < m[row & 3][x & 3] * 16u + 8u) {
+                    j->row[x >> 3] |= 0x80 >> (x & 7);
+                    bytes = (x >> 3) + 1;
+                }
+            }
+            if (!bytes)
+                continue;
+            // Absolute Y from top margin, X from left edge. ESC i K, raw 1-bit, one row.
+            unsigned char header[] = {27,'(','V',2,0,row & 255,row >> 8, 27,'$',90,0,
+                                      27,'i',0,0,1,bytes & 255,bytes >> 8,1,0};
+            if (put(j, header, sizeof(header)) || put(j, j->row, bytes) || put(j, "\r", 1))
+                return -1;
+        }
+        return 0;
+    }
+
     if (j->kind == STD_ESCP24) {
         int target_end = (int)((int64_t)(y + 1) * j->escp_h / j->sh);
         while (j->escp_y < target_end && j->escp_y < j->escp_h) {
@@ -412,6 +465,8 @@ static int page_end(void *ctx)
         if (flush_escp_band(j) < 0)
             return -1;
         put(j, "\f", 1);
+    } else if (j->kind == STD_L3210) {
+        put(j, "\f", 1);
     } else {
         memset(j->row, 0, (size_t)j->stride);
         while (j->rows < j->h && !j->failed)
@@ -438,7 +493,7 @@ static int end(void *ctx)
             emit(j, "%%%%Trailer\n%%%%EOF\n\004");
         else if (j->kind == STD_PCL3)
             emit(j, "\033E");
-        else if (j->kind == STD_ESCP24)
+        else if (j->kind == STD_ESCP24 || j->kind == STD_L3210)
             put(j, "\x1B@", 2);
         else if (j->kind == STD_PCL5)
             emit(j, "\033E\033%%-12345X");
@@ -504,3 +559,23 @@ const printer_driver_t generic_postscript_driver = DRIVER_DUAL_DPI("generic-post
 const printer_driver_t generic_pcl3_driver = DRIVER_300_DPI("generic-pcl3", "Generic", "Generic PCL3 / PCL4");
 const printer_driver_t generic_pwg_driver = DRIVER_DUAL_DPI("generic-pwg", "Generic", "Generic PWG-Raster Driverless");
 const printer_driver_t epson_escp24_driver = DRIVER_300_DPI("epson-escp24", "Epson", "Epson ESC/P 24-pin (LQ-310 / LQ)");
+
+const printer_driver_t epson_l3210_driver = {
+    .id = "epson-l3210", .make_model = "Epson L3210 ESC/P Raster",
+    .usb_vid = 0x04b8, .usb_pid = 0x1188, .usb_mfg = "Epson", .usb_mdl = "L3210",
+    .resolutions = {300}, .nresolutions = 1, .papers = papers, .npapers = STD_NPAPERS,
+    .margin_left = 635, .margin_right = 635, .margin_top = 635, .margin_bottom = 635,
+    .job_begin = begin, .page_begin = page_begin, .page_line = line,
+    .page_end = page_end, .job_end = end, .test_page = test
+};
+
+// P2035 FW 20081120 advertises ACL only. FW 20120105 also advertises PCL.
+// Use the generic prefix to bypass the HP XQX firmware downloader.
+const printer_driver_t hp_p2035_driver = {
+    .id = "generic-pcl5-p2035", .make_model = "HP LaserJet P2035",
+    .usb_vid = 0x03f0, .usb_pid = 0x5d17, .usb_mfg = "Hewlett-Packard", .usb_mdl = "HP LaserJet P2035",
+    .resolutions = {300, 600}, .nresolutions = 2, .papers = papers, .npapers = STD_NPAPERS,
+    .margin_left = 635, .margin_right = 635, .margin_top = 635, .margin_bottom = 635,
+    .job_begin = begin, .page_begin = page_begin, .page_line = line,
+    .page_end = page_end, .job_end = end, .test_page = test
+};

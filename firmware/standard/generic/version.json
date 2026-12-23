@@ -2,9 +2,9 @@
   "profile": "standard",
   "model": "generic",
   "name": "USB Printer PCL5 PS Brother ESP 32",
-  "version": "16/12/2026",
+  "version": "23/12/2026",
   "file": "firmware.bin",
-  "size": 2170739,
-  "sha256": "a8312499d4d2c91da6427dc9418c8c36c15dd339c3974a2645a218321a502e24",
-  "notes": "Bản phát hành 16/12/2026 cho USB Printer PCL5 PS Brother ESP 32"
+  "size": 2171875,
+  "sha256": "bd79e7103bdc3cb021221c287b1848d0a912ed41e1b6cf5595febc671797974b",
+  "notes": "23/12/2026 — Epson L3210 dùng ESC/P Raster đen trắng thay cho driver máy in kim LQ. HP LaserJet P2035 dùng PCL5 ở 300 hoặc 600 dpi. Cả hai cần thử trên máy thật. Máy chỉ khai báo PCL3GUI sẽ không tự chọn PCL3."
 }
