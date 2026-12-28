@@ -172,6 +172,16 @@
     }
     footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
     footer a:hover { text-decoration: underline; }
+    .lang[aria-pressed="true"] { background: #bae6fd; color: #082f49; }
+    .profile, .flash-panel > div, .search-input { min-width: 0; overflow-wrap: anywhere; }
+    :lang(zh-CN) .kicker { letter-spacing: .05em; }
+    @media (max-width: 480px) {
+      .top-links { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+      .top-links .pill-btn { justify-content: center; text-align: center; white-space: normal; }
+      .grid, .steps { grid-template-columns: minmax(0,1fr); }
+      .flash-panel, .res-item, .finder-head { flex-wrap: wrap; }
+      .flash-btn { white-space: normal; }
+    }
   </style>
 </head>
 <body>
@@ -191,6 +201,7 @@
         <a class="pill-btn" href="https://github.com/marion001/ESP32s3_N16R8-AirPrint" target="_blank" rel="noopener">GitHub ESP32-S3</a>
         <a class="pill-btn" href="https://github.com/marion001/AirPrint-Linux-Server" target="_blank" rel="noopener">Linux / Armbian Edition</a>
         <button class="pill-btn lang" id="btnLang" type="button">VI | EN</button>
+        <button class="pill-btn lang" id="btnZh" type="button" lang="zh-CN" aria-pressed="false">中文</button>
       </div>
     </header>
 
@@ -203,7 +214,7 @@
     <section class="finder">
       <div class="finder-head">
         <span class="finder-title" id="tFinderTitle">Kiểm tra máy in có được hỗ trợ không</span>
-        <span class="small muted mono" id="tFinderCount">66 driver · 145+ model ESP32-S3</span>
+        <span class="small muted mono" id="tFinderCount">70 driver · 145+ model ESP32-S3</span>
       </div>
       <div class="search-row">
         <input class="search-input" id="searchInput" type="search" autocomplete="off"
@@ -235,12 +246,13 @@
 
     <footer>
       <span>
-        <b>AIRPRINT ESP</b> · GPL-3.0-or-later · code by
+        <b>AIRPRINT ESP</b> · GPL-3.0-or-later · <span id="authorLabel">code by</span>
         <a href="https://www.facebook.com/TWFyaW9uMDAx" target="_blank" rel="noopener">Vũ Tuyển</a>
       </span>
       <span>
         <a href="https://github.com/marion001/ESP32s3_N16R8-AirPrint/blob/main/README.md" target="_blank" rel="noopener">Hướng dẫn Tiếng Việt</a> ·
-        <a href="https://github.com/marion001/ESP32s3_N16R8-AirPrint/blob/main/README.en.md" target="_blank" rel="noopener">English Guide</a>
+        <a href="https://github.com/marion001/ESP32s3_N16R8-AirPrint/blob/main/README.en.md" target="_blank" rel="noopener">English Guide</a> ·
+        <a href="https://github.com/marion001/ESP32s3_N16R8-AirPrint/blob/main/README.zh-CN.md" target="_blank" rel="noopener" lang="zh-CN">简体中文指南</a>
       </span>
     </footer>
   </div>
@@ -251,6 +263,7 @@
     const PROFILES = [
       {
         id: 'canon',
+        titleZh: '佳能激光 CAPT（LBP2900 等）', tagZh: '默认', protoZh: 'CAPT / Hi-SCoA · 13 种纸张尺寸 · 8 个驱动',
         tag: 'Mặc định',
         tagEn: 'Default',
         ok: true,
@@ -261,45 +274,52 @@
       },
       {
         id: 'standard',
+        titleZh: '兄弟激光、爱普生与通用办公打印机', tagZh: '通用办公', protoZh: 'brlaser、PCL5、PS、PCL3、PWG、ESC/P Raster、ESC/P 24 针 + RAW TCP 9100 · 15 个驱动',
         tag: 'Brother + Đa hãng',
         tagEn: 'Brother + Office',
         title: 'Brother Laser (brlaser) & PCL5 / PS / Epson LQ',
-        models: 'Brother HL-1110/1200/2130/L2300D/L2321D, DCP-1510/L2520D, MFC-L2700DW · HP/Kyocera/Ricoh PCL5 & PS · Epson LQ-310/350',
-        proto: 'brlaser, PCL5, PS, PCL3, PWG, ESC/P 24-pin + RAW TCP 9100 · 13 driver',
-        protoEn: 'brlaser, PCL5, PS, PCL3, PWG, ESC/P 24-pin + RAW TCP 9100 · 13 drivers',
+        models: 'Brother HL-1110/1200/2130/L2300D/L2321D, DCP-1510/L2520D, MFC-L2700DW · HP/Kyocera/Ricoh PCL5 & PS · Epson LQ-310/350, L3210 · HP P2035',
+        proto: 'brlaser, PCL5, PS, PCL3, PWG, ESC/P Raster, ESC/P 24-pin + RAW TCP 9100 · 15 driver',
+        protoEn: 'brlaser, PCL5, PS, PCL3, PWG, ESC/P Raster, ESC/P 24-pin + RAW TCP 9100 · 15 drivers',
       },
       {
         id: 'hp',
+        titleZh: '惠普 LaserJet 系列', tagZh: '惠普激光', protoZh: 'ZjStream、XQX / JBIG1、PCL5 + RAW TCP 9100 · 15 个驱动',
         tag: 'HP LaserJet',
         tagEn: 'HP LaserJet',
         title: 'HP LaserJet Pro P1102 & P1006 Series',
-        models: 'HP P1102 / P1102w / P1566 / P1606dn / M1132 / M1212nf / M12a (không cần .dl) & P1005 / P1006 / P1007 / P1008 / P1505 / M1005 / M1120',
-        proto: 'ZjStream 1bpp + XQX / JBIG1 + RAW TCP 9100 · 14 driver',
-        protoEn: 'ZjStream 1bpp + XQX / JBIG1 + RAW TCP 9100 · 14 drivers',
+        models: 'HP P1102 / P1102w / P1566 / P1606dn / M1132 / M1212nf / M12a (ZjStream) & P1005 / P1006 / P1007 / P1008 / P1505 / M1005 / M1120 / P2035',
+        proto: 'ZjStream 1bpp + XQX / JBIG1 + PCL5 + RAW TCP 9100 · 15 driver',
+        protoEn: 'ZjStream 1bpp + XQX / JBIG1 + PCL5 + RAW TCP 9100 · 15 drivers',
       },
       {
         id: 'thermal',
+        titleZh: '热敏标签与小票打印机', tagZh: '热敏 / POS', protoZh: 'TSPL、ZPL II、EPL2、CPCL、EZPL、Brother QL、ESC/POS + RAW TCP 9100 · 8 个驱动',
         tag: 'Tem nhãn / POS',
         tagEn: 'Thermal / POS',
-        title: 'Máy in nhiệt Tem vận đơn & Hóa đơn',
+        titleEn: 'Thermal label and receipt printers', title: 'Máy in nhiệt Tem vận đơn & Hóa đơn',
         models: 'Xprinter XP-420B/470B/350B/80C/58, Gprinter, HPRT N41, TSC, Zebra ZD/GK/GX/LP2844, Godex EZPL, Brother QL, Epson TM-T82/T88',
         proto: 'TSPL, ZPL II, EPL2, CPCL, EZPL, Brother QL, ESC/POS + RAW TCP 9100 · 8 driver',
         protoEn: 'TSPL, ZPL II, EPL2, CPCL, EZPL, Brother QL, ESC/POS + RAW TCP 9100 · 8 drivers',
       },
       {
         id: 'pixma',
+        titleZh: '佳能 PIXMA 喷墨打印机和一体机', tagZh: '彩印与扫描', protoZh: 'BJL / BJRaster3 + eSCL 扫描 · 25 个驱动',
         tag: 'Phun màu + Scan',
         tagEn: 'Color + Scan',
-        title: 'Canon PIXMA Phun màu & Đa năng',
+        titleEn: 'Canon PIXMA inkjet and all-in-one', title: 'Canon PIXMA Phun màu & Đa năng',
         models: 'Canon PIXMA MG2400/2500/2900/3000, MP230–MP495, MX340–MX420, E460/E470/E3100, TS3100, iP2700/2800, P200, G1000/G1010',
         proto: 'Canon BJL / BJRaster3 + Scanner eSCL · 25 driver',
-        protoEn: 'Canon BJL / BJRaster3 + eSCL Scanner · 23 drivers',
+        protoEn: 'Canon BJL / BJRaster3 + eSCL Scanner · 25 drivers',
       },
       {
         id: 'hp_p1008',
+        titleZh: '惠普 LaserJet P1008 专用版', tagZh: '专用', protoZh: 'XQX / JBIG1 + RAW TCP 9100 · 1 个驱动',
         tag: 'Chuyên biệt',
         tagEn: 'Dedicated',
-        title: 'HP LaserJet P1008 (Bản riêng)',
+        title: 'HP LaserJet P1008 (Bản riêng)', titleEn: 'HP LaserJet P1008 (dedicated)',
+        modelsZh: 'HP LaserJet P1008 (03f0:4917) · 刷机后在 /hp-firmware 上传一次 sihpP1008.dl。',
+        modelsEn: 'HP LaserJet P1008 (03f0:4917) · Upload sihpP1008.dl once at /hp-firmware after flashing.',
         models: 'HP LaserJet P1008 (03f0:4917) — cần tải tệp sihpP1008.dl 1 lần tại /hp-firmware sau khi nạp',
         proto: 'XQX / JBIG1 + RAW TCP 9100 · 1 driver',
         protoEn: 'XQX / JBIG1 + RAW TCP 9100 · 1 driver',
@@ -311,114 +331,166 @@
       // Canon CAPT
       { name: 'Canon LBP2900 / LBP2900B', kw: 'canon lbp2900 lbp2900b 2900 2900b capt 04a9:2676', profile: 'canon',
         vi: 'Trọng tâm · CAPT / Hi-SCoA · 13 khổ giấy (A4, A5, A6, B5, Letter, Legal, 16K, phong bì).',
+        zh: '主力机型 · CAPT / Hi-SCoA · 支持 13 种纸张尺寸，包括 A4、A5、A6、B5、Letter、Legal、16K 和信封。',
         en: 'Primary model · CAPT / Hi-SCoA · 13 paper sizes (A4, A5, A6, B5, Letter, Legal, 16K, envelopes).' },
       { name: 'Canon LBP3000 / LBP3300', kw: 'canon lbp3000 lbp3300 3000 3300 capt', profile: 'canon',
         vi: 'CAPT / Hi-SCoA (13 khổ giấy) · thử nghiệm (đã biên dịch kiểm chứng).',
+        zh: 'CAPT / Hi-SCoA · 13 种纸张尺寸 · 实验性支持，已通过编译。',
         en: 'CAPT / Hi-SCoA (13 paper sizes) · experimental (compile-verified).' },
       { name: 'Canon LBP3010 / LBP3018 / LBP3050 / LBP3100 / LBP3108 / LBP3150 / LBP3310', kw: 'canon lbp3010 lbp3018 lbp3050 lbp3100 lbp3108 lbp3150 lbp3310 3010 3018 3050 3100 3310 capt', profile: 'canon',
         vi: 'CAPT / Hi-SCoA (lbp3010_ops, 13 khổ giấy) · thử nghiệm.',
+        zh: 'CAPT / Hi-SCoA（lbp3010_ops）· 13 种纸张尺寸 · 实验性支持。',
         en: 'CAPT / Hi-SCoA (lbp3010_ops, 13 paper sizes) · experimental.' },
       { name: 'Canon LBP6000 / LBP6018 / LBP6020 / LBP6020B', kw: 'canon lbp6000 lbp6018 lbp6020 lbp6020b 6000 6018 6020 capt', profile: 'canon',
         vi: 'CAPT / Hi-SCoA (lbp6000_ops, 13 khổ giấy) · thử nghiệm.',
+        zh: 'CAPT / Hi-SCoA（lbp6000_ops）· 13 种纸张尺寸 · 实验性支持。',
         en: 'CAPT / Hi-SCoA (lbp6000_ops, 13 paper sizes) · experimental.' },
 
       // HP ZjStream & XQX
       { name: 'HP LaserJet Pro P1102 / P1102w / P1106 / P1108 / P1109', kw: 'hp laserjet pro p1102 p1102w p1106 p1108 p1109 1102 1102w zjstream', profile: 'hp',
         vi: 'ZjStream 600 dpi · KHÔNG cần file .dl · Hỗ trợ 11 khổ giấy + RAW TCP 9100 (tắt HP Smart Install 1 lần nếu cần).',
+        zh: 'ZjStream 600 dpi · 无需上传 .dl 文件 · 支持 11 种纸张尺寸和 RAW TCP 9100。必要时请先关闭 HP Smart Install。',
         en: 'ZjStream 600 dpi · NO .dl upload needed · 11 paper sizes + RAW TCP 9100 (disable HP Smart Install once if needed).' },
       { name: 'HP LaserJet Pro P1566 / P1560 / P1606dn / M1132 / M1136 / M1212nf / M1214 / M1217 / M12a / M12w', kw: 'hp laserjet pro p1566 p1560 p1606dn p1606 m1132 m1136 m1212nf m1212 m1214 m1217 m12a m12w zjstream', profile: 'hp',
         vi: 'ZjStream 600 dpi · KHÔNG cần file .dl · Chỉ in (MFP không scan) + RAW TCP 9100.',
+        zh: 'ZjStream 600 dpi · 无需上传 .dl 文件 · 仅支持打印，不支持扫描。支持 RAW TCP 9100。',
         en: 'ZjStream 600 dpi · NO .dl upload needed · Print only (MFP scan unsupported) + RAW TCP 9100.' },
       { name: 'HP LaserJet P1005 / P1006 / P1007 / P1505 / M1005 / M1120', kw: 'hp laserjet p1005 p1006 p1007 p1505 p1505n m1005 m1120 m1120n 1005 1006 1007 1505 xqx', profile: 'hp',
         vi: 'HP XQX / JBIG1 · Tải tệp .dl 1 lần tại /hp-firmware + hỗ trợ RAW TCP 9100.',
+        zh: 'HP XQX / JBIG1 · 在 /hp-firmware 上传一次对应机型的 .dl 文件。支持 RAW TCP 9100。M1005 可用 Windows 直连测试。',
         en: 'HP XQX / JBIG1 · Upload model .dl once at /hp-firmware + RAW TCP 9100.' },
       { name: 'HP LaserJet P1008', kw: 'hp laserjet p1008 1008 xqx', profile: 'hp_p1008',
         vi: 'Có sẵn bản chuyên biệt hp_p1008 (hoặc dùng bản hp) · Tải sihpP1008.dl tại /hp-firmware.',
+        zh: 'P1008 专用版，hp 综合版也支持。请在 /hp-firmware 上传一次 sihpP1008.dl。',
         en: 'Dedicated hp_p1008 profile (also in hp) · Upload sihpP1008.dl once at /hp-firmware.' },
 
       // Brother brlaser + Office Standard
       { name: 'Brother HL-1110 / HL-1111 / HL-1112 / HL-1118', kw: 'brother hl1110 hl1111 hl1112 hl1118 1110 1111 1112 brlaser', profile: 'standard',
         vi: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · thử nghiệm (chưa thử giấy thật).',
+        zh: '兄弟激光 GDI（brlaser 600 dpi）+ RAW TCP 9100 · 实验性支持。',
         en: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · experimental (compile-verified).' },
       { name: 'Brother HL-1200 / HL-1201 / HL-1210W / HL-1211W', kw: 'brother hl1200 hl1201 hl1210w hl1211w 1200 1201 1210 1211 brlaser', profile: 'standard',
         vi: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · thử nghiệm.',
+        zh: '兄弟激光 GDI（brlaser 600 dpi）+ RAW TCP 9100 · 实验性支持。',
         en: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · experimental.' },
       { name: 'Brother HL-2030 / HL-2130 / HL-2140 / HL-2240 / HL-2240D / HL-2270DW', kw: 'brother hl2030 hl2130 hl2140 hl2240 hl2240d hl2270dw 2030 2130 2140 2240 2270 brlaser', profile: 'standard',
         vi: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · thử nghiệm.',
+        zh: '兄弟激光 GDI（brlaser 600 dpi）+ RAW TCP 9100 · 实验性支持。',
         en: 'Brother Laser GDI (brlaser 600 dpi) + RAW TCP 9100 · experimental.' },
       { name: 'Brother HL-L2300D / HL-L2320D / HL-L2321D / HL-L2340DW / HL-L2360D', kw: 'brother hll2300d hll2320d hll2321d hll2340dw hll2360d l2300d l2320d l2321d l2340dw l2360d 2300 2320 2321 brlaser', profile: 'standard',
         vi: 'Brother Laser GDI (brlaser 600 dpi, in 1 mặt) + RAW TCP 9100 · thử nghiệm.',
+        zh: '兄弟激光 GDI（brlaser 600 dpi，单面打印）+ RAW TCP 9100 · 实验性支持。',
         en: 'Brother Laser GDI (brlaser 600 dpi, simplex) + RAW TCP 9100 · experimental.' },
       { name: 'Brother DCP-1510 / DCP-1600 / DCP-1601 / DCP-1610W / DCP-7055 / DCP-7065DN', kw: 'brother dcp1510 dcp1600 dcp1601 dcp1610w dcp7055 dcp7065dn 1510 1600 1601 1610 7055 7065 brlaser', profile: 'standard',
         vi: 'Brother Laser GDI (brlaser 600 dpi, chỉ in) + RAW TCP 9100 · thử nghiệm.',
+        zh: '兄弟激光 GDI（brlaser 600 dpi，仅打印）+ RAW TCP 9100 · 实验性支持。',
         en: 'Brother Laser GDI (brlaser 600 dpi, print only) + RAW TCP 9100 · experimental.' },
       { name: 'Brother DCP-L2500D / DCP-L2520D / DCP-L2520DW / DCP-L2540DW', kw: 'brother dcpl2500d dcpl2520d dcpl2520dw dcpl2540dw l2500d l2520d l2520dw l2540dw 2500 2520 2540 brlaser', profile: 'standard',
         vi: 'Brother Laser GDI (brlaser 600 dpi, chỉ in) + RAW TCP 9100 · thử nghiệm.',
+        zh: '兄弟激光 GDI（brlaser 600 dpi，仅打印）+ RAW TCP 9100 · 实验性支持。',
         en: 'Brother Laser GDI (brlaser 600 dpi, print only) + RAW TCP 9100 · experimental.' },
       { name: 'Brother MFC-7360N / MFC-7860DW / MFC-L2700D / MFC-L2700DN / MFC-L2700DW', kw: 'brother mfc7360n mfc7860dw mfcl2700d mfcl2700dn mfcl2700dw l2700d l2700dn l2700dw 7360 7860 2700 brlaser', profile: 'standard',
         vi: 'Brother Laser GDI (brlaser 600 dpi, chỉ in) + RAW TCP 9100 · thử nghiệm.',
+        zh: '兄弟激光 GDI（brlaser 600 dpi，仅打印）+ RAW TCP 9100 · 实验性支持。',
         en: 'Brother Laser GDI (brlaser 600 dpi, print only) + RAW TCP 9100 · experimental.' },
+      { name: 'Epson EcoTank L3210', kw: 'epson l3210 04b8 1188', profile: 'standard',
+        vi: 'ESC/P Raster đen trắng, đầu ra 360 dpi. Chưa hỗ trợ in màu. Cần thử trên máy thật.',
+        en: 'Monochrome ESC/P Raster at 360 dpi. Color printing is unavailable. Physical testing is pending.',
+        zh: 'ESC/P Raster 360 dpi 黑白打印。暂不支持彩色打印，仍需实机验证。' },
       { name: 'HP LaserJet PCL5 (1320 / P2015 / P2055 / P2035 / M401 / M402 / M404 / 1100 / 1200 / 1300 / 2100 / 2200)', kw: 'hp laserjet 1320 p2015 p2055 p2035 m401 m402 m404 1100 1200 1300 2100 2200 pcl5 pcl3 pcl4 deskjet', profile: 'standard',
         vi: 'Tự nhận diện chuẩn PCL5 / PCL3 / PostScript / PWG + RAW TCP 9100.',
+        zh: '自动识别 PCL5 / PCL3 / PostScript / PWG，支持 RAW TCP 9100。',
         en: 'Auto-detected via PCL5 / PCL3 / PostScript / PWG + RAW TCP 9100.' },
       { name: 'Kyocera / Ricoh / Brother BR-Script / Lexmark / Xerox / Pantum (PCL5 / PostScript / PWG)', kw: 'kyocera ecosys p2040 p2235 fs1040 fs1370 ricoh lexmark xerox pantum oki brother hll5000d hll5100dn hll5200dw mfcl5900 postscript kpdl brscript pwg', profile: 'standard',
         vi: 'Tự nhận diện qua IEEE 1284 CMD: PCL5 / PostScript / BR-Script / KPDL / PWG + RAW TCP 9100.',
+        zh: '通过 IEEE 1284 CMD 自动识别 PCL5 / PostScript / BR-Script / KPDL / PWG，支持 RAW TCP 9100。',
         en: 'Auto-detected via IEEE 1284 CMD: PCL5 / PostScript / BR-Script / KPDL / PWG + RAW TCP 9100.' },
       { name: 'Epson LQ-310 / LQ-300+II / LQ-350 / LQ-590 / LQ-630 / LQ-680 / LQ-2190 (Máy in kim)', kw: 'epson lq310 lq300 lq350 lq590 lq630 lq680 lq2190 escp dot matrix kim hoa don', profile: 'standard',
         vi: 'Epson ESC/P 24-pin (180 dpi) + RAW TCP 9100.',
+        zh: '爱普生 ESC/P 24 针（180 dpi），支持 RAW TCP 9100。',
         en: 'Epson ESC/P 24-pin (180 dpi) + RAW TCP 9100.' },
 
       // Canon PIXMA
       { name: 'Canon PIXMA MG2400 / MG2500 / MG2570 / MG2900 / MG3000', kw: 'canon pixma mg2400 mg2500 mg2570 mg2900 mg3000 mg25', profile: 'pixma',
         vi: 'BJL / BJRaster3 (in màu + scan eSCL / Web Scan).',
+        zh: 'BJL / BJRaster3 · 彩色打印、eSCL 和网页扫描。',
         en: 'BJL / BJRaster3 (color print + eSCL / Web Scan).' },
       { name: 'Canon PIXMA MP230 / MP250 / MP270 / MP280 / MP490 / MP493 / MP495', kw: 'canon pixma mp230 mp250 mp270 mp280 mp490 mp493 mp495', profile: 'pixma',
         vi: 'BJL / BJRaster3 (in màu + scan eSCL).',
+        zh: 'BJL / BJRaster3 · 彩色打印和 eSCL 扫描。',
         en: 'BJL / BJRaster3 (color print + eSCL Scan).' },
       { name: 'Canon PIXMA MX340 / MX350 / MX360 / MX410 / MX420 / E460 / E470 / E3100 / TS3100 / iP2700 / iP2800 / P200', kw: 'canon pixma mx340 mx350 mx360 mx410 mx420 e460 e470 e3100 ts3100 ip2700 ip2800 p200', profile: 'pixma',
         vi: 'BJL / BJRaster3 (hỗ trợ in màu; các dòng đa năng có scan eSCL).',
+        zh: 'BJL / BJRaster3 · 彩色打印，一体机支持 eSCL 扫描。',
         en: 'BJL / BJRaster3 (color print; AIO models include eSCL Scan).' },
       { name: 'Canon PIXMA G1010 / G1000 (Thử nghiệm)', kw: 'canon pixma g1010 g1000 04a9 183c', profile: 'pixma',
         vi: 'Driver thử nghiệm theo chuẩn Gutenprint G1000 (bảng mực 7 khe KCMY, không scanner).',
+        zh: '基于 Gutenprint G1000 的实验性驱动，使用 7 槽 KCMY 墨组，仅支持打印。',
         en: 'Experimental driver following Gutenprint G1000 (7-slot KCMY inkset, print-only).' },
 
       // Thermal
       { name: 'Xprinter XP-420B / XP-470B / XP-490B / XP-350B / XP-365B / DT425B / Gprinter / HPRT / TSC / Rongta (Tem vận đơn)', kw: 'xprinter xp420b xp420 xp470b xp490b xp350b xp365b dt425b gprinter gp1324 gp1924 hprt n41 d45 tsc ttp244 te200 te244 da210 rongta rp400 rp410 rp420 birch gainscha tspl tem van don a6', profile: 'thermal',
         vi: 'TSPL / TSPL2 (203 dpi, 5 khổ tem từ 50×30 → 100×150 mm) + RAW TCP 9100.',
+        zh: 'TSPL / TSPL2（203 dpi），支持 5 种标签尺寸（50×30 至 100×150 毫米）和 RAW TCP 9100。',
         en: 'TSPL / TSPL2 (203 dpi, 5 label sizes 50×30 to 100×150 mm) + RAW TCP 9100.' },
       { name: 'Zebra ZD220 / ZD230 / ZD410 / ZD420 / ZD620 / GK420 / GX420 / GC420 / ZT230 / ZT410 / LP2844 / TLP2844 / Honeywell PC42', kw: 'zebra zd220 zd230 zd410 zd420 zd421 zd620 gk420 gx420 gc420 zt230 zt410 lp2844 tlp2844 lp2824 qln zq honeywell pc42 zpl epl2 cpcl', profile: 'thermal',
         vi: 'ZPL II / EPL2 / CPCL (203 dpi) + RAW TCP 9100.',
+        zh: 'ZPL II / EPL2 / CPCL（203 dpi），支持 RAW TCP 9100。',
         en: 'ZPL II / EPL2 / CPCL (203 dpi) + RAW TCP 9100.' },
       { name: 'Godex G500 / G300 / EZ1100+ / RT200 / RT700 & Brother QL-500 / QL-700 / QL-800 / QL-820NWB', kw: 'godex g500 g300 ez1100 rt200 rt700 ezpl brother ql500 ql570 ql600 ql700 ql710w ql800 ql810w ql820nwb', profile: 'thermal',
         vi: 'Godex EZPL (203 dpi) & Brother QL (300 dpi) + RAW TCP 9100.',
+        zh: 'Godex EZPL（203 dpi）和 Brother QL（300 dpi），支持 RAW TCP 9100。',
         en: 'Godex EZPL (203 dpi) & Brother QL (300 dpi) + RAW TCP 9100.' },
       { name: 'Xprinter XP-80C / XP-58IIH / XP-Q800 / XP-N160 / Epson TM-T82 / TM-T88 / Rongta RP80 / RP58 / Bixolon SRP-330 / SRP-350 (Hóa đơn K80/K58)', kw: 'xprinter xp80 xp80c xp58 xp58iih xpq800 xpn160 xpk200 epson tmt82 tmt88 rongta rp80 rp58 bixolon srp330 srp350 pos80 pos58 k80 k58 escpos bill hoa don nhiet', profile: 'thermal',
         vi: 'ESC/POS 80 mm & 58 mm (tự cắt giấy) + RAW TCP 9100 (KiotViet / Sapo / POS).',
+        zh: 'ESC/POS 80 和 58 毫米小票，支持自动切纸和 RAW TCP 9100。',
         en: 'ESC/POS 80 mm & 58 mm (auto-cutter) + RAW TCP 9100 (POS).' },
 
       // Linux-only models (helpful redirect to AirPrint-Linux-Server!)
       { name: 'Canon LBP6030 / LBP6030w / LBP6230dn / LBP121dn / LBP151dw / imageCLASS MF4122 / MF235 / MF244 / MF3010', kw: 'canon lbp6030 lbp6030w lbp6230dn lbp121dn lbp151dw mf4122 mf4120 mf4150 mf235 mf244 mf3010 mf3110 mf3220 ufr2 ufrii carps', profile: null,
         vi: 'Dùng giao thức Canon UFR II / CARPS (chưa hỗ trợ trực tiếp trên ESP32-S3) → Hỗ trợ đầy đủ trên AirPrint-Linux-Server (Armbian / Raspberry Pi / Linux).',
+        zh: 'ESP32-S3 暂不支持佳能 UFR II / CARPS。可使用 Armbian、树莓派或 Linux 上的 AirPrint-Linux-Server。',
         en: 'Uses Canon UFR II / CARPS (not supported natively on ESP32-S3) → Fully supported on AirPrint-Linux-Server (Armbian / Raspberry Pi / Linux).' },
-      { name: 'Epson EcoTank L300 / L310 / L360 / L3110 / L3150 / L3210 / L3250 / L805 / WorkForce (ESC/P-R)', kw: 'epson ecotank l110 l120 l210 l220 l300 l310 l350 l360 l380 l3110 l3150 l3210 l3250 l4150 l805 l1300 workforce escpr', profile: null,
+      { name: 'Epson EcoTank L300 / L310 / L360 / L3110 / L3150 / L3250 / L805 / WorkForce (ESC/P-R)', kw: 'epson ecotank l110 l120 l210 l220 l300 l310 l350 l360 l380 l3110 l3150 l3250 l4150 l805 l1300 workforce escpr', profile: null,
         vi: 'Dùng giao thức Epson ESC/P-R (phun màu) → Hỗ trợ đầy đủ (in + scan) trên AirPrint-Linux-Server.',
+        zh: '此系列使用爱普生 ESC/P-R。建议使用 AirPrint-Linux-Server 打印和扫描。',
         en: 'Uses Epson ESC/P-R inkjet protocol → Fully supported (print + scan) on AirPrint-Linux-Server.' },
       { name: 'Samsung ML-1640 / ML-1660 / ML-2160 / ML-2165 / M2020 / SCX-3401 / Xerox Phaser 3117 / 3140 (SPL / SpliX)', kw: 'samsung ml1640 ml1660 ml1665 ml1860 ml2160 ml2165 m2020 m2070 scx3200 scx3401 scx4300 xerox phaser 3117 3140 spl splix', profile: null,
         vi: 'Dùng giao thức Samsung SPL / QPDL → Hỗ trợ đầy đủ qua SpliX trên AirPrint-Linux-Server.',
+        zh: '三星 SPL / QPDL 打印机可通过 AirPrint-Linux-Server 的 SpliX 驱动使用。',
         en: 'Uses Samsung SPL / QPDL → Fully supported via SpliX on AirPrint-Linux-Server.' },
       { name: 'Canon PIXMA G2010 / G3010 / G1020 / G2020 / HP Ink Tank / Smart Tank / HP 1018 / 1020', kw: 'canon g2010 g3010 g1020 g2020 hp 1018 1020 ink tank smart tank deskjet 2130 2330', profile: null,
         vi: 'Khuyên dùng AirPrint-Linux-Server (CUPS + Gutenprint / foo2zjs / HPLIP) để in và scan ổn định.',
+        zh: '建议使用 AirPrint-Linux-Server，并按机型选择 CUPS、Gutenprint、foo2zjs 或 HPLIP。',
         en: 'Recommended: AirPrint-Linux-Server (CUPS + Gutenprint / foo2zjs / HPLIP) for full print & scan support.' },
     ];
 
-    const QUICK_CHIPS = ['LBP2900', 'HP P1102', 'HP P1006', 'HL-L2321D', 'DCP-L2520D', 'XP-420B', 'Epson LQ-310', 'MG2500', 'MF4122', 'Epson L3110'];
+    const QUICK_CHIPS = ['LBP2900', 'HP M1005', 'Epson L3210', 'HP P1102', 'HP P1006', 'HL-L2321D', 'DCP-L2520D', 'XP-420B', 'Epson LQ-310', 'MG2500', 'MF4122', 'Epson L3110'];
 
     const TEXT = {
+      zh: {
+        heading: '在浏览器中刷写 AirPrint ESP 固件',
+        sub: '输入打印机型号，选择匹配的固件，然后用电脑版 Chrome 或 Edge 连接 ESP32-S3 N16R8。无需安装刷机软件或填写写入地址。',
+        finderTitle: '查询支持的打印机', finderCount: '70 个驱动 · 支持 145 款以上打印机',
+        searchPh: '输入品牌或型号，例如惠普 M1005、佳能 LBP2900、爱普生 L3210',
+        clearBtn: '清除', tryLabel: '常用型号', badgeEsp: '✅ 支持 ESP32-S3',
+        badgeLinux: '🐧 建议使用 Linux 版', btnPickProfile: '选择此固件 →', btnGoLinux: '打开 Linux 版 ↗',
+        noMatchTitle: '快速查询列表中没有找到“{q}”',
+        noMatchDesc: '如果打印机支持 PCL5、PostScript 或 PWG Raster，可尝试通用办公版。其他机型请查看 AirPrint-Linux-Server 的兼容列表。',
+        flashBtn: '⚡ 连接 ESP32-S3 N16R8 并刷写固件',
+        warnNoSerial: '当前浏览器不支持 Web Serial，请使用电脑版 Chrome 或 Edge。',
+        steps: [
+          ['连接开发板', '用 USB 数据线将 ESP32-S3 的 USB-UART 接口连接到电脑。若未显示串口，请按住 BOOT，点按 RST，再松开 BOOT。'],
+          ['选择固件', '搜索打印机型号，或从上方六个配置中选择。默认选中佳能 LBP2900 CAPT。'],
+          ['开始刷写', '点击连接按钮，选择开发板串口。浏览器将自动写入四个分区。完成前请勿断开 USB。'],
+          ['设置 Wi-Fi', '刷写完成后，在 Improv Serial 提示中选择 Connect to Wi-Fi，连接 2.4 GHz 网络。也可用手机连接 AirPrint-ESP-XXXX 热点。'],
+        ],
+      },
       vi: {
         heading: 'Nạp Firmware AirPrint ESP trực tiếp trên trình duyệt',
         sub: 'Tra cứu mã máy in của bạn, chọn đúng profile firmware và bấm 1 nút để nạp trực tiếp vào ESP32-S3 N16R8 — không cần tải phần mềm hay gõ địa chỉ offset.',
         finderTitle: '🔍 Kiểm tra máy in của bạn có được hỗ trợ không',
-        finderCount: '66 driver · 145+ dòng máy ESP32-S3',
+        finderCount: '70 driver · 145+ dòng máy ESP32-S3',
         searchPh: 'Nhập mã máy in (VD: LBP2900, P1102, HL-L2321D, XP-420B, LQ-310, MF4122...)',
         clearBtn: 'Xóa',
         tryLabel: 'Gợi ý:',
@@ -441,7 +513,7 @@
         heading: '1-Click Browser Firmware Flasher for AirPrint ESP',
         sub: 'Search your USB printer model, select the matching firmware profile, and flash your ESP32-S3 N16R8 directly in Chrome or Edge — no desktop tool or hex offsets required.',
         finderTitle: '🔍 Check if your printer is supported',
-        finderCount: '66 drivers · 145+ ESP32-S3 models',
+        finderCount: '70 drivers · 145+ ESP32-S3 models',
         searchPh: 'Type printer model (e.g. LBP2900, P1102, HL-L2321D, XP-420B, LQ-310, MF4122...)',
         clearBtn: 'Clear',
         tryLabel: 'Try:',
@@ -462,13 +534,22 @@
       },
     };
 
-    let lang = localStorage.getItem('airprint_flasher_lang') === 'en' ? 'en' : 'vi';
+    let lang = 'vi';
+    try {
+      const saved = localStorage.getItem('airprint_flasher_lang');
+      if (['vi', 'en', 'zh'].includes(saved)) lang = saved;
+    } catch {}
+    const local = (vi, en, zh) => ({vi, en, zh})[lang];
+    const titleFor = p => local(p.title, p.titleEn || p.title, p.titleZh);
+    const brands = {佳能:'canon', 惠普:'hp', 爱普生:'epson', 兄弟:'brother', 三星:'samsung', 斑马:'zebra', 理光:'ricoh', 京瓷:'kyocera'};
     let selected = PROFILES[0];
     let query = '';
     const versions = {};
 
     function norm(s) {
-      return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+      return String(s || '').normalize('NFKC').toLowerCase()
+        .replace(/佳能|惠普|爱普生|兄弟|三星|斑马|理光|京瓷/g, key => brands[key])
+        .replace(/[^a-z0-9\u3400-\u9fff]+/g, '');
     }
 
     function esc(s) {
@@ -503,8 +584,8 @@
 
     function updateSelectionMeta() {
       const ver = versions[selected.id] ? `v${versions[selected.id]} · ` : '';
-      document.getElementById('selTag').textContent = `PROFILE: ${selected.id.toUpperCase()}`;
-      document.getElementById('selTitle').textContent = selected.title;
+      document.getElementById('selTag').textContent = `${local('Cấu hình', 'Profile', '固件配置')} · ${selected.id.toUpperCase()}`;
+      document.getElementById('selTitle').textContent = titleFor(selected);
       document.getElementById('selMeta').textContent = `${ver}ESP32-S3 N16R8 · 0x0 / 0x8000 / 0xf000 / 0x20000`;
       document.getElementById('installBtn').setAttribute('manifest', `./manifests/${selected.id}.json`);
     }
@@ -523,7 +604,7 @@
       const fullNorm = norm(raw);
       const matches = CATALOG.filter((item) => {
         const hay = norm(item.name + ' ' + item.kw + ' ' + (item.profile || ''));
-        return hay.includes(fullNorm) || tokens.every((tk) => hay.includes(tk));
+        return fullNorm && (hay.includes(fullNorm) || tokens.every((tk) => hay.includes(tk)));
       }).slice(0, 6);
 
       if (!matches.length) {
@@ -534,7 +615,7 @@
               <div class="res-note">${esc(tr.noMatchDesc)}</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="res-act esp" data-pick="standard">Profile: standard →</button>
+              <button type="button" class="res-act esp" data-pick="standard">${local('Chọn bản Standard', 'Select Standard', '选择通用办公版')} →</button>
               <a class="res-act linux" href="${LINUX_URL}" target="_blank" rel="noopener">${esc(tr.btnGoLinux)}</a>
             </div>
           </div>`;
@@ -545,11 +626,11 @@
               <div class="res-item esp">
                 <div>
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                    <span class="res-name">${esc(m.name)}</span>
+                    <span class="res-name">${esc(m.name.replace('Thử nghiệm',local('Thử nghiệm','Experimental','实验性')).replace('Tem vận đơn',local('Tem vận đơn','Shipping labels','物流标签')).replace('Hóa đơn K80/K58',local('Hóa đơn K80/K58','Receipts K80/K58','小票 K80/K58')))}</span>
                     <span class="badge ok">${esc(tr.badgeEsp)}</span>
                     <span class="badge mono">${esc(m.profile)}</span>
                   </div>
-                  <div class="res-note">${esc(lang === 'en' ? m.en : m.vi)}</div>
+                  <div class="res-note">${esc(m[lang])}</div>
                 </div>
                 <button type="button" class="res-act esp" data-pick="${esc(m.profile)}">${esc(tr.btnPickProfile)}</button>
               </div>`;
@@ -558,10 +639,10 @@
             <div class="res-item linux">
               <div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                  <span class="res-name">${esc(m.name)}</span>
+                  <span class="res-name">${esc(m.name.replace('Thử nghiệm',local('Thử nghiệm','Experimental','实验性')).replace('Tem vận đơn',local('Tem vận đơn','Shipping labels','物流标签')).replace('Hóa đơn K80/K58',local('Hóa đơn K80/K58','Receipts K80/K58','小票 K80/K58')))}</span>
                   <span class="badge warn">${esc(tr.badgeLinux)}</span>
                 </div>
-                <div class="res-note">${esc(lang === 'en' ? m.en : m.vi)}</div>
+                <div class="res-note">${esc(m[lang])}</div>
               </div>
               <a class="res-act linux" href="${LINUX_URL}" target="_blank" rel="noopener">${esc(tr.btnGoLinux)}</a>
             </div>`;
@@ -582,11 +663,11 @@
         btn.className = 'profile' + (p.id === selected.id ? ' on' : '');
         btn.innerHTML = `
           <div class="p-top">
-            <span class="p-title">${p.title}</span>
-            <span class="badge ${p.ok ? 'ok' : ''}">${lang === 'en' ? p.tagEn : p.tag}</span>
+            <span class="p-title">${titleFor(p)}</span>
+            <span class="badge ${p.ok ? 'ok' : ''}">${local(p.tag, p.tagEn, p.tagZh)}</span>
           </div>
-          <div class="p-models">${p.models}</div>
-          <div class="p-proto mono">${lang === 'en' ? p.protoEn : p.proto}</div>
+          <div class="p-models">${local(p.models, p.modelsEn || p.models, p.modelsZh || p.models)}</div>
+          <div class="p-proto mono">${local(p.proto, p.protoEn, p.protoZh)}</div>
         `;
         btn.onclick = () => selectProfile(p.id, false);
         grid.appendChild(btn);
@@ -595,7 +676,18 @@
 
     function render() {
       const tr = TEXT[lang];
-      document.documentElement.lang = lang;
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+      document.title = tr.heading + ' · ESP32-S3 N16R8';
+      document.querySelector('.brand').title = local('Tải lại trang','Reload','刷新页面');
+      document.querySelector('.brand span:last-child').textContent = local('AirPrint ESP · Nạp USB','AirPrint ESP · Web Flasher','AirPrint ESP · 网页刷机');
+      document.querySelector('.top-links a:nth-child(2)').textContent = local('Bản Linux / Armbian','Linux / Armbian Edition','Linux / Armbian 版');
+      document.querySelector('.hero .kicker').textContent = 'ESP32-S3 N16R8 · ' + local('Nạp USB trên trình duyệt','USB Web Flasher','浏览器 USB 刷机') + ' + Improv Wi-Fi';
+      document.getElementById('authorLabel').textContent = local('Tác giả','Code by','作者');
+      document.getElementById('btnZh').setAttribute('aria-pressed', String(lang === 'zh'));
+      document.getElementById('btnLang').title = lang === 'vi' ? 'English' : 'Tiếng Việt';
+      document.getElementById('slotUnsupported').textContent = tr.warnNoSerial;
+      document.getElementById('slotHttps').textContent = local('Web Serial yêu cầu HTTPS hoặc localhost.', 'Web Serial requires HTTPS or localhost.', '请通过 HTTPS 或 localhost 使用 Web Serial。');
+      document.getElementById('searchInput').setAttribute('aria-label',tr.finderTitle);
       document.getElementById('tHeading').textContent = tr.heading;
       document.getElementById('tSub').textContent = tr.sub;
       document.getElementById('tFinderTitle').textContent = tr.finderTitle;
@@ -603,7 +695,7 @@
       document.getElementById('searchInput').placeholder = tr.searchPh;
       document.getElementById('btnClear').textContent = tr.clearBtn;
       document.getElementById('btnFlash').textContent = tr.flashBtn;
-      document.getElementById('btnLang').textContent = lang === 'vi' ? 'VI | EN' : 'EN | VI';
+      document.getElementById('btnLang').textContent = lang === 'en' ? 'EN | VI' : 'VI | EN';
 
       const chipsEl = document.getElementById('quickChips');
       chipsEl.innerHTML = `<span class="small muted">${esc(tr.tryLabel)}</span>` +
@@ -647,11 +739,13 @@
       renderSearch();
       document.getElementById('searchInput').focus();
     };
-    document.getElementById('btnLang').onclick = () => {
-      lang = lang === 'vi' ? 'en' : 'vi';
-      localStorage.setItem('airprint_flasher_lang', lang);
+    function setLanguage(next) {
+      lang = next;
+      try { localStorage.setItem('airprint_flasher_lang', lang); } catch {}
       render();
-    };
+    }
+    document.getElementById('btnLang').onclick = () => setLanguage(lang === 'vi' ? 'en' : 'vi');
+    document.getElementById('btnZh').onclick = () => setLanguage('zh');
 
     render();
     loadVersion(selected.id);
