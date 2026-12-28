@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "hp_raw_bridge.h"
 #include "hp_raw_xqx.h"
+#include "m1005_filter.h"
 
 #include <errno.h>
 #include <stdbool.h>
@@ -107,6 +108,15 @@ static void forward_job(int fd, uint8_t *buffer)
         return;
     }
 
+    m1005_filter *filter = NULL;
+    if (printer.vid == 0x03f0 && printer.pid == 0x3b17) {
+        filter = calloc(1, sizeof(*filter));
+        if (!filter) {
+            ESP_LOGE(TAG, "M1005 filter allocation failed");
+            usb_printer_job_end(false);
+            return;
+        }
+    }
     status_led_set_raw_printing(true);
 
     size_t sent = 0;
@@ -124,7 +134,8 @@ static void forward_job(int fd, uint8_t *buffer)
             break;
         }
         int64_t write_start = esp_timer_get_time();
-        result = usb_printer_raw_write(buffer, (size_t)count);
+        result = filter ? m1005_feed(filter, buffer, (size_t)count, usb_printer_raw_write)
+                        : usb_printer_raw_write(buffer, (size_t)count);
         usb_us += esp_timer_get_time() - write_start;
         if (result != ESP_OK) {
             ESP_LOGW(TAG, "RAW USB write failed after %zu bytes: %s",
@@ -168,6 +179,12 @@ static void forward_job(int fd, uint8_t *buffer)
         }
         if (result != ESP_OK)
             break;
+        if (count <= 0 && filter && filter->active) {
+            ESP_LOGW(TAG, "Incomplete M1005 XQX job, %u payload bytes outstanding",
+                     (unsigned)filter->data_left);
+            result = ESP_FAIL;
+            break;
+        }
         if (count < 0) {
             if (errno == ECONNRESET && (!hp_p1006_xqx || hp_raw_xqx_complete(&xqx))) {
                 ESP_LOGI(TAG, "RAW TCP reset after %zu bytes; flushing", sent);
@@ -182,6 +199,11 @@ static void forward_job(int fd, uint8_t *buffer)
             result = timed_usb_flush(&usb_us);
             break;
         }
+    }
+    if (filter) {
+        ESP_LOGI(TAG, "M1005 XQX: %u pages normalized, %u continuation headers replaced",
+                 filter->fixed_pages, filter->fixed_blocks);
+        free(filter);
     }
     usb_printer_job_end(result == ESP_OK);
     status_led_set_raw_printing(false);

@@ -2,9 +2,9 @@
   "profile": "hp",
   "model": "p1006",
   "name": "HP LaserJet P1102 / P1006 ESP 32",
-  "version": "23/12/2026",
+  "version": "28/12/2026",
   "file": "firmware.bin",
-  "size": 2204620,
-  "sha256": "e53da8fc520fc2a434b50ed8bf876385c97b095a7e34c5c817abd8822bc98f82",
-  "notes": "23/12/2026 — Thêm HP LaserJet P2035 qua USB 03f0:5d17 hoặc tên máy, dùng PCL5 ở 300 hoặc 600 dpi. Không cần tệp .dl cho P2035. Khả năng in trên firmware máy in 20081120 chưa được xác nhận."
+  "size": 2217004,
+  "sha256": "707bbca0af1368b2847a2599b073bff2d3f12921ca09ac4190d55a091229ad39",
+  "notes": "28/12/2026 — Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản HP hỗ trợ sửa lỗi XQX khi Windows gửi RAW 9100 tới M1005 (03f0:3b17). Cần thử trên máy thật."
 }

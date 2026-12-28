@@ -16,7 +16,7 @@
   import { startKept, whenSaved } from '../lib/scan.svelte';
   import type { StoredFile } from '../lib/files.svelte';
   import { pickFiles, toast } from '../lib/ui.svelte';
-  import { t } from '../lib/i18n.svelte';
+  import { localizeServerMessage, t } from '../lib/i18n.svelte';
 
   type Card = Extract<Item, { kind: 'card' }>;
   let { id, onclose }: { id: string; onclose: () => void } = $props();
@@ -61,10 +61,10 @@
     try {
       const sid = await startKept('card', 300);
       const f = await whenSaved(sid);
-      if (!f) throw new Error(device.scan?.error || 'Quá trình quét chưa hoàn tất');
+      if (!f) throw new Error(device.scan?.error ? localizeServerMessage(device.scan.error) : t('cardScanIncomplete'));
       set(side, await autoRef(f));
     } catch (e) {
-      toast(`Quét thất bại: ${(e as Error).message}`, 'error');
+      toast(t('cardScanFailed', { err: localizeServerMessage((e as Error).message) }), 'error');
     } finally {
       scanning = '';
     }

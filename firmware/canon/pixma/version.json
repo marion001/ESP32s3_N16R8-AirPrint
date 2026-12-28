@@ -2,9 +2,9 @@
   "profile": "pixma",
   "model": "pixma",
   "name": "Canon PIXMA USB ESP 32",
-  "version": "23/12/2026",
+  "version": "28/12/2026",
   "file": "firmware.bin",
-  "size": 2173752,
-  "sha256": "0594cd28969927e31d7d84012ea6e8966dbb5a27abe4b8de242437bd1fa38d17",
-  "notes": "23/12/2026 — Bản Canon PIXMA dùng BJL và BJRaster3. Giữ nguyên danh sách driver PIXMA. Các mẫu G1000 và G1010 vẫn đang thử nghiệm."
+  "size": 2186184,
+  "sha256": "9ab62711e6791d25c499c44e2a74cd8a146f2500c3a2e99ff4a1fed3c10a57c1",
+  "notes": "28/12/2026 — Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản Canon PIXMA hỗ trợ in và quét trên các mẫu tương thích. G1000 và G1010 vẫn đang thử nghiệm."
 }

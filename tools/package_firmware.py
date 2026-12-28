@@ -36,7 +36,15 @@ DEFAULT_BRANDS = {
 }
 
 
-RELEASE_NOTES = {"23/12/2026": {
+RELEASE_NOTES = {"28/12/2026": {
+    "hp": "Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản HP hỗ trợ sửa lỗi XQX khi Windows gửi RAW 9100 tới M1005 (03f0:3b17). Cần thử trên máy thật.",
+    "hp_p1008": "Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản thử nghiệm dành riêng cho HP LaserJet P1008. Máy M1005 dùng bản hp.",
+    "canon": "Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản CAPT dành cho Canon LBP2900 và các máy LBP tương thích.",
+    "pixma": "Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản Canon PIXMA hỗ trợ in và quét trên các mẫu tương thích. G1000 và G1010 vẫn đang thử nghiệm.",
+    "standard": "Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản văn phòng gồm Brother brlaser, Epson L3210 đen trắng, Epson LQ, HP P2035 và các driver phổ thông.",
+    "thermal": "Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản máy in tem và hóa đơn dùng TSPL, ZPL, EPL2, CPCL, EZPL, Brother QL hoặc ESC/POS."
+},
+"23/12/2026": {
     "standard": "Epson L3210 dùng ESC/P Raster đen trắng thay cho driver máy in kim LQ. HP LaserJet P2035 dùng PCL5 ở 300 hoặc 600 dpi. Cả hai cần thử trên máy thật. Máy chỉ khai báo PCL3GUI sẽ không tự chọn PCL3.",
     "hp": "Thêm HP LaserJet P2035 qua USB 03f0:5d17 hoặc tên máy, dùng PCL5 ở 300 hoặc 600 dpi. Không cần tệp .dl cho P2035. Khả năng in trên firmware máy in 20081120 chưa được xác nhận.",
     "hp_p1008": "Bản thử nghiệm riêng cho HP LaserJet P1008 dùng XQX. Nếu dùng P2035, hãy chọn bản HP tổng hợp hoặc Standard. Bản này không bổ sung driver mới.",
@@ -130,7 +138,7 @@ def main():
             shutil.copyfile(ROOT / name, OUT / name)
     if (ROOT / 'README.md').exists():
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
-        for link in ('README.en.md', 'firmware/', 'docs/'):
+        for link in ('firmware/', 'docs/'):
             readme = readme.replace('](' + link, '](../../../' + link)
         intro = (f"# {display_name} — {version}\n\n"
                  f"**Profile** `{args.env}` · **Model** `{model}`\n\n"
@@ -139,6 +147,19 @@ def main():
                  "Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). "
                  "Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.\n\n---\n\n")
         (OUT / 'README.md').write_text(intro + readme, encoding='utf-8')
+    # Keep all three language links local to the downloadable profile.
+    for filename in ('README.en.md', 'README.zh-CN.md'):
+        source = ROOT / filename
+        if not source.exists():
+            continue
+        text = source.read_text(encoding='utf-8')
+        for link in ('firmware/', 'docs/'):
+            text = text.replace('](' + link, '](../../../' + link)
+        label = '固件配置' if filename == 'README.zh-CN.md' else 'Firmware profile'
+        heading = (f"**{label}** `{args.env}` · {display_name} · {version}\n\n"
+                   "[firmware.bin](firmware.bin) · [manifest.json](manifest.json) · "
+                   "[SHA256SUMS](SHA256SUMS)\n\n")
+        (OUT / filename).write_text(heading + text, encoding='utf-8')
     for stale in ['VALIDATION.md', 'BUILD_STATUS.md']:
         p_stale = OUT / stale
         if p_stale.exists():

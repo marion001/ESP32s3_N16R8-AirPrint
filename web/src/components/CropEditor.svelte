@@ -189,7 +189,7 @@
 <Modal title={title || t('cropTitle')} {onclose} wide>
   <div class="wrap" bind:this={wrapEl} onpointermove={move} onpointerup={up} onpointercancel={up} role="presentation">
     <div class="stage" bind:this={stage} style:width={`${imgW * fitScale}px`} style:height={`${imgH * fitScale}px`}>
-      {#if url}<img src={url} alt="Page" draggable="false" />{/if}
+      {#if url}<img src={url} alt={t('ariaPage')} draggable="false" />{/if}
       {#if busy}<div class="loading"><LoaderCircle class="spin" /></div>{/if}
       {#if !busy}
         <div

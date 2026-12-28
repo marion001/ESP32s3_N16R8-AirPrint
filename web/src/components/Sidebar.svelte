@@ -9,7 +9,7 @@
   import { device } from '../lib/device.svelte';
   import { files } from '../lib/files.svelte';
   import { work } from '../lib/process.svelte';
-  import { i18n, t, toggleLang } from '../lib/i18n.svelte';
+  import { i18n, setLang, t, toggleLang } from '../lib/i18n.svelte';
 
   let {
     current,
@@ -118,10 +118,20 @@
           class="util lang-btn"
           type="button"
           onclick={toggleLang}
-          title={i18n.lang === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
+          title={i18n.lang === 'vi' ? 'Switch to English' : i18n.lang === 'zh' ? t('langToggleViTitle') : 'Chuyển sang Tiếng Việt'}
         >
           <Languages size={14} />
           <span class="mono">{i18n.lang === 'vi' ? 'VI | EN' : 'EN | VI'}</span>
+        </button>
+        <button
+          class="util lang-btn lang-zh"
+          class:on={i18n.lang === 'zh'}
+          type="button"
+          onclick={() => setLang('zh')}
+          title={t('langZhTitle')}
+          aria-pressed={i18n.lang === 'zh'}
+        >
+          <span>中文</span>
         </button>
       </div>
     </div>
@@ -271,6 +281,12 @@
   .lang-btn {
     border-color: rgba(56, 189, 248, 0.3);
     color: #bae6fd;
+  }
+  .lang-btn.on,
+  .lang-btn.on:hover {
+    background: var(--accent-grad);
+    border-color: transparent;
+    color: #fff;
   }
   .audio-note {
     color: var(--warn);

@@ -8,7 +8,7 @@
   import Download from '@lucide/svelte/icons/download';
   import LoaderCircle from '@lucide/svelte/icons/loader-circle';
   import Trash2 from '@lucide/svelte/icons/trash-2';
-  import { i18n, t } from '../lib/i18n.svelte';
+  import { locale, localizeServerMessage, t } from '../lib/i18n.svelte';
   import { toast } from '../lib/ui.svelte';
 
   export type SystemTab = 'setup' | 'network' | 'update' | 'diagnostics';
@@ -80,7 +80,7 @@
       if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
       networks = Array.isArray(j.networks) ? j.networks : [];
     } catch (e) {
-      wifiMsg = (e as Error).message;
+      wifiMsg = localizeServerMessage((e as Error).message);
       toast(wifiMsg, 'error');
     } finally {
       scanningWifi = false;
@@ -101,11 +101,11 @@
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
-      wifiMsg = j.message || 'Connecting…';
+      wifiMsg = localizeServerMessage(j.message || t('sysWifiConnecting'));
       password = '';
       toast(wifiMsg, 'ok');
     } catch (e) {
-      wifiMsg = (e as Error).message;
+      wifiMsg = localizeServerMessage((e as Error).message);
       toast(wifiMsg, 'error');
     } finally {
       savingWifi = false;
@@ -118,10 +118,11 @@
       const r = await fetch('/api/setup/handover', { method: 'POST' });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
-      toast(j.message || 'OK', 'ok');
-      wifiMsg = j.message || '';
+      const msg = localizeServerMessage(j.message || t('sysOk'));
+      toast(msg, 'ok');
+      wifiMsg = j.message ? msg : '';
     } catch (e) {
-      toast((e as Error).message, 'error');
+      toast(localizeServerMessage((e as Error).message), 'error');
     }
   }
 
@@ -151,10 +152,10 @@
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
-      netMsg = j.message || 'Saved';
+      netMsg = localizeServerMessage(j.message || t('sysSaved'));
       toast(netMsg, 'ok');
     } catch (e) {
-      netMsg = (e as Error).message;
+      netMsg = localizeServerMessage((e as Error).message);
       toast(netMsg, 'error');
     } finally {
       savingNet = false;
@@ -181,10 +182,10 @@
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
-      toast(j.message || 'OK', 'ok');
+      toast(localizeServerMessage(j.message || t('sysOk')), 'ok');
       await loadOta();
     } catch (e) {
-      toast((e as Error).message, 'error');
+      toast(localizeServerMessage((e as Error).message), 'error');
     } finally {
       otaWorking = false;
     }
@@ -198,7 +199,7 @@
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       logText = await r.text();
       logStatus = t('sysLogsUpdated', {
-        time: new Date().toLocaleTimeString(i18n.lang === 'en' ? 'en-US' : 'vi-VN'),
+        time: new Date().toLocaleTimeString(locale()),
       });
     } catch (e) {
       logStatus = t('sysLogsErr', { err: (e as Error).message });
@@ -270,7 +271,7 @@
           >
             <option value="">{t('sysWifiPickPlaceholder')}</option>
             {#each networks as n (n.ssid)}
-              <option value={n.ssid}>{n.ssid} ({n.rssi} dBm · ch {n.channel})</option>
+              <option value={n.ssid}>{n.ssid} ({n.rssi} dBm · {t('sysWifiChannel', { n: n.channel })})</option>
             {/each}
           </select>
         </label>
@@ -321,8 +322,8 @@
       {#if netData}
         <div class="kv-grid">
           <div class="kv"><span class="muted small">{t('sysNetCurIp')}</span><b class="mono">{netData.current || '—'}</b></div>
-          <div class="kv"><span class="muted small">Subnet Mask</span><b class="mono">{netData.mask || '—'}</b></div>
-          <div class="kv"><span class="muted small">Gateway</span><b class="mono">{netData.gateway || '—'}</b></div>
+          <div class="kv"><span class="muted small">{t('sysNetMask')}</span><b class="mono">{netData.mask || '—'}</b></div>
+          <div class="kv"><span class="muted small">{t('sysNetGateway')}</span><b class="mono">{netData.gateway || '—'}</b></div>
           <div class="kv"><span class="muted small">DNS</span><b class="mono">{netData.dns || '—'}</b></div>
         </div>
       {/if}
@@ -381,7 +382,7 @@
         {/if}
 
         {#if ota.message}
-          <p class="status-box small">{ota.message}</p>
+          <p class="status-box small">{localizeServerMessage(ota.message)}</p>
         {/if}
         {#if ota.notes}
           <p class="muted small">{ota.notes}</p>

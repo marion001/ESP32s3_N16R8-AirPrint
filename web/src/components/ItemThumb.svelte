@@ -3,6 +3,7 @@
   import { layoutItem, renderRef, renderSheet, refSize, type Item } from '../lib/process.svelte';
   import { defaultPaper } from '../lib/layout';
   import { files } from '../lib/files.svelte';
+  import { t } from '../lib/i18n.svelte';
 
   let { item, max = 280 }: { item: Item; max?: number } = $props();
   let url = $state('');
@@ -53,7 +54,7 @@
   {#if url}
     <img src={url} alt="" />
   {:else if missing}
-    <span class="muted small">Tệp đã bị xóa</span>
+    <span class="muted small">{t('fileDeleted')}</span>
   {:else if busy}
     <LoaderCircle class="spin" />
   {/if}

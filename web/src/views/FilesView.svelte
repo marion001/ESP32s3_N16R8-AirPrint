@@ -26,7 +26,7 @@
   import { addFilesToWork, exportPdf, pageItems } from '../lib/process.svelte';
   import { device } from '../lib/device.svelte';
   import { go, openPrint, openViewer, toast } from '../lib/ui.svelte';
-  import { i18n, t } from '../lib/i18n.svelte';
+  import { i18n, locale, localizeServerMessage, t } from '../lib/i18n.svelte';
 
   const hasScanner = $derived(Boolean(device.scan?.scanner));
   const filterTabs = $derived.by(() => {
@@ -75,7 +75,7 @@
     const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
     if (d.toDateString() === today.toDateString()) return t('today');
     if (d.toDateString() === yesterday.toDateString()) return t('yesterday');
-    return d.toLocaleDateString(i18n.lang === 'en' ? 'en-US' : 'vi-VN', {
+    return d.toLocaleDateString(locale(), {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
@@ -137,14 +137,14 @@
     const arr = Array.from(list);
     for (const file of arr) {
       if (!isSupported(file.type, file.name)) {
-        toast(`${file.name}: chỉ hỗ trợ tệp PDF và ảnh`, 'error');
+        toast(`${file.name}: ${t('fileUnsupported')}`, 'error');
         continue;
       }
       uploading++;
       try {
         await addFile({ name: file.name, blob: file, source: 'upload' });
       } catch (e) {
-        toast(`${file.name}: ${(e as Error).message}`, 'error');
+        toast(`${file.name}: ${localizeServerMessage((e as Error).message)}`, 'error');
       } finally {
         uploading--;
       }
@@ -180,7 +180,7 @@
 
   // the day is in the group's heading
   function when(ts: number): string {
-    return new Date(ts).toLocaleTimeString(i18n.lang === 'en' ? 'en-US' : 'vi-VN', { hour: '2-digit', minute: '2-digit' });
+    return new Date(ts).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
   }
 
   function kind(f: StoredFile): string {
@@ -195,7 +195,7 @@
   class="drop"
   class:dragging
   role="region"
-  aria-label="Kho tệp"
+  aria-label={t('filesAria')}
   ondragover={(e) => {
     e.preventDefault();
     dragging = true;
@@ -252,8 +252,8 @@
         class:on={selecting && all}
         class:show={selecting}
         onclick={() => toggleDay(g.files)}
-        aria-label="{all && selecting ? 'Bỏ chọn' : 'Chọn'} tất cả mục của {g.label}"
-        title="Chọn cả ngày"><Check size={14} /></button
+        aria-label={t('dayCheckAria', { act: all && selecting ? t('ariaUnselect') : t('ariaSelect'), label: g.label })}
+        title={t('dayCheckTitle')}><Check size={14} /></button
       >
       <h2>{g.label} <span class="muted small">{g.files.length}</span></h2>
     </div>
@@ -264,7 +264,7 @@
           <button
             class="thumb"
             onclick={() => (selecting ? toggle(f) : openViewer(f))}
-            aria-label={selecting ? `${n ? 'Bỏ chọn' : 'Chọn'} ${f.name}` : `Mở ${f.name}`}
+            aria-label={selecting ? `${n ? t('ariaUnselect') : t('ariaSelect')} ${f.name}` : t('ariaOpenFile', { name: f.name })}
             aria-pressed={selecting ? n > 0 : undefined}
           >
             {#if f.thumb}<img src={thumbUrl(f)} alt="" loading="lazy" />{/if}
@@ -280,7 +280,7 @@
               <div class="more">
                 <button
                   class="icon-btn"
-                  aria-label="Thêm thao tác"
+                  aria-label={t('moreActions')}
                   onclick={(e) => {
                     e.stopPropagation();
                     menu = menu === f.id ? '' : f.id;

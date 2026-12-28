@@ -2,6 +2,8 @@
 //   files  {id, name, type, size, created, source, blob, thumb, ...}
 //   kv     small values (the Process workspace, imported scan ids)
 
+import { t } from './i18n.svelte';
+
 const DB_NAME = 'printer-web';
 const VERSION = 1;
 
@@ -33,7 +35,7 @@ function open(): Promise<IDBDatabase> {
     };
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
-    r.onblocked = () => reject(new Error('the file store is open in an older tab; close it and reload'));
+    r.onblocked = () => reject(new Error(t('errFileStoreBusy')));
   });
   return dbp;
 }

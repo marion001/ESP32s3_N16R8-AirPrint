@@ -1,8 +1,8 @@
-# HP LaserJet P1102 / P1006 ESP 32 — 23/12/2026
+# HP LaserJet P1102 / P1006 ESP 32 — 28/12/2026
 
 **Profile** `hp` · **Model** `p1006`
 
-23/12/2026 — Thêm HP LaserJet P2035 qua USB 03f0:5d17 hoặc tên máy, dùng PCL5 ở 300 hoặc 600 dpi. Không cần tệp .dl cho P2035. Khả năng in trên firmware máy in 20081120 chưa được xác nhận.
+28/12/2026 — Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản HP hỗ trợ sửa lỗi XQX khi Windows gửi RAW 9100 tới M1005 (03f0:3b17). Cần thử trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.
 
@@ -10,7 +10,7 @@
 
 # AirPrint ESP (ESP32-S3 N16R8)
 
-**Ngôn ngữ / Language:** **Tiếng Việt** | [English](../../../README.en.md)
+**Ngôn ngữ / Language:** **Tiếng Việt** | [English](README.en.md) | [简体中文](README.zh-CN.md)
 
 Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiều dòng máy in USB khác) thành máy in không dây hỗ trợ **AirPrint / IPP**, **giao diện Web Obsidian Cyber Glass hiện đại**, **13 khổ giấy**, **đặt tên máy in tùy chỉnh lưu NVS** và **tự động cập nhật OTA từ GitHub** — chạy hoàn toàn độc lập trên board **ESP32-S3 N16R8**.
 
@@ -18,7 +18,16 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 - **Mã nguồn & bản phát hành:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **⚡ Nạp trực tiếp trên trình duyệt (1-Click Web Flasher, không cần cài phần mềm):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Phiên bản chạy trên Linux / Armbian / Raspberry Pi / Docker (đa máy in, hàng nghìn driver CUPS, hỗ trợ cầu USB OTG):** https://github.com/marion001/AirPrint-Linux-Server
-- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`23/12/2026`**.
+- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`28/12/2026`**.
+
+## Thay đổi ngày 28/12/2026
+
+- **Giao diện** — Nhấn **中文** trên thanh bên để dùng tiếng Trung giản thể. Nút **VI | EN** chuyển về tiếng Việt rồi tiếng Anh. Trình duyệt lưu lựa chọn trên thiết bị đang dùng.
+- **HP LaserJet M1005** — Dùng cấu hình `hp`. Trên Windows, chọn HP LaserJet M1005 Class Driver, tạo Standard TCP/IP Port tới IP của ESP32, chọn RAW và cổng `9100`. Khi thử kết nối trực tiếp, bỏ qua proxy cũ. Không thay đổi đường in AirPrint hoặc độ phân giải của giao diện web.
+- **Phạm vi sửa** — Với USB `03f0:3b17`, khi đầu trang XQX đồng thời báo khay 4 và loại giấy 0, ESP32 chuyển sang khay tự động và giấy thường. Các khối JBIG tiếp theo có BIH lặp được chuyển thành khối tiếp nối. Lệnh chọn khay tay có đúng cặp giá trị này cũng sẽ bị đổi. Bộ lọc giữ nguyên PJL và dữ liệu ảnh. Xem số trang và số khối đã sửa tại dòng `M1005 XQX` trong log. Cần xác minh trên máy in thật.
+- **Cập nhật** — `tools/remote.py upload` dùng cổng 8080 của bản `debug`. Bản `normal` không mở cổng này. OTA GitHub kiểm tra `version.json`. Để thử bản tự build cùng phiên bản, nạp qua USB theo đúng cấu hình máy in.
+
+Cảm ơn [Juephy](https://github.com/Juephy/hp-m1005-airprint-zh/tree/acbd17ded8695f654cf24a552651f58a5c83a5eb) đã cung cấp bản dịch và mô tả lỗi Windows trong [issue #4](https://github.com/marion001/ESP32s3_N16R8-AirPrint/issues/4).
 
 ## Thay đổi ngày 23/12/2026
 
@@ -45,9 +54,9 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 
 ## Điểm nổi bật của bản phát hành
 
-### 1. Giao diện **Obsidian Cyber Glass** hiện đại, song ngữ **VI | EN** & thanh điều hướng cố định
+### 1. Giao diện **Obsidian Cyber Glass** hiện đại, ba ngôn ngữ **VI | EN | 中文** & thanh điều hướng cố định
 - Thiết kế tối sâu hiện đại (`#070B14`), thẻ kính mờ viền ánh sáng xanh ngọc–chàm; **thanh điều hướng `.nav-glass` luôn hiển thị cố định** khi chuyển giữa mọi tab (`Máy in`, `Kho tệp`, `Biên tập`, `Wi-Fi`, `IP`, `OTA`, `Nhật ký`) trên cả máy tính lẫn điện thoại.
-- **Chuyển đổi song ngữ tức thì `VI | EN`** (lưu trình duyệt) ngay trên thanh điều hướng.
+- **Chuyển ngôn ngữ `VI | EN` và `中文`** (lưu trình duyệt) ngay trên thanh điều hướng.
 - **Tự ẩn mục Quét tài liệu (Scanner)** trên các dòng máy chỉ in như **Canon LBP2900** (tách chunk tải lười trên trình duyệt và không cấp phát bộ đệm PSRAM quét trên ESP32).
 - **Đặt tên riêng cho máy in ngay trên Web UI (`Đổi tên`):** lưu vĩnh viễn vào phân vùng NVS và lập tức cập nhật lên **AirPrint / mDNS / IPP** trong mạng LAN mà không cần khởi động lại — dễ dàng phân biệt khi dùng nhiều máy in cùng mạng.
 

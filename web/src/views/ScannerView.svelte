@@ -19,7 +19,7 @@
   } from '../lib/scan.svelte';
   import { go, openPrint, openViewer, toast } from '../lib/ui.svelte';
   import { defaultPaper } from '../lib/layout';
-  import { i18n, t } from '../lib/i18n.svelte';
+  import { i18n, localizeServerMessage, t } from '../lib/i18n.svelte';
 
   const saved = (() => {
     try {
@@ -55,7 +55,7 @@
       if (!st.lines) return `${t('scanWarming')}${who}`;
       return `${t('scanPct', { pct: Math.round(progress * 100), size: formatSize(scanUi.received || st.bytes) })}${who}`;
     }
-    if (st.state === 'failed') return t('scanFailed', { err: st.error || '' });
+    if (st.state === 'failed') return t('scanFailed', { err: localizeServerMessage(st.error || '') });
     if (st.state === 'canceled') return t('scanCanceled');
     if (st.state === 'done') return t('scanDone', { w: st.width, h: st.height, dpi: st.dpi, sec: Math.round(st.elapsed) });
     return '';
@@ -72,7 +72,7 @@
         await startKept(paper, dpi);
       }
     } catch (e) {
-      toast((e as Error).message, 'error');
+      toast(localizeServerMessage((e as Error).message), 'error');
     } finally {
       starting = false;
     }
@@ -127,7 +127,7 @@
   <section class="card preview-card">
     <div class="paper" style:aspect-ratio={aspect} style:width={`min(100%, 520px, calc(70vh * ${aspect}))`}>
       {#if scanUi.preview && (scanning || st?.state === 'done' || scanUi.lastFile)}
-        <img src={scanUi.preview} alt="Scanned page" />
+        <img src={scanUi.preview} alt={t('scanImgAlt')} />
       {:else}
         <div class="placeholder muted">
           <ScanLine size={36} strokeWidth={1.4} />

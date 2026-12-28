@@ -6,6 +6,7 @@ import { CARD_MM, MM, PAPERS, type PaperId, type Rotation } from './layout';
 import { buildPdf, type PdfImage, type PdfPage } from './pdfwriter';
 import { canvasBlob, newCanvas, renderPage, whiteCanvas, type Source } from './source';
 import { addFile, fileSource, findFile, stamp, type StoredFile } from './files.svelte';
+import { t } from './i18n.svelte';
 
 export interface Crop {
   x: number; // normalized, in the rotated page
@@ -203,7 +204,7 @@ export async function exportPdf(
     pages.push({ w: sheet.w, h: sheet.h, images });
     progress(++done, items.length);
   }
-  if (!pages.length) throw new Error('nothing to export');
+  if (!pages.length) throw new Error(t('errNothingToExport'));
   const name = `Document ${stamp()}.pdf`;
   const blob = buildPdf(pages, name.replace(/\.pdf$/, ''));
   return addFile({ name, blob, source: 'process' });

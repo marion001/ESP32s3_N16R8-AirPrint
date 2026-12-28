@@ -2,9 +2,9 @@
   "profile": "thermal",
   "model": "tspl-escpos",
   "name": "Thermal TSPL ESC-POS ESP 32",
-  "version": "23/12/2026",
+  "version": "28/12/2026",
   "file": "firmware.bin",
-  "size": 2164195,
-  "sha256": "1ed04d4fb32fa36c2f0f2c9d5a4f375ba0dbf91fff79040340b38e1c83eb6ba9",
-  "notes": "23/12/2026 — Bản cho máy in tem và hóa đơn dùng TSPL, ZPL, EPL2, CPCL, EZPL, Brother QL hoặc ESC/POS. Giữ nguyên danh sách driver máy in nhiệt."
+  "size": 2176595,
+  "sha256": "6377c9c78d1688d9c13b0a79996f235343ee5aea372fba481c626d471c070c53",
+  "notes": "28/12/2026 — Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản máy in tem và hóa đơn dùng TSPL, ZPL, EPL2, CPCL, EZPL, Brother QL hoặc ESC/POS."
 }

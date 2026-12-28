@@ -4,6 +4,7 @@
 
 import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { contentMatrix, PAPERS, type Rotation } from './layout';
+import { t } from './i18n.svelte';
 
 type PdfJs = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
 let lib: Promise<PdfJs> | null = null;
@@ -53,7 +54,7 @@ async function openPdf(blob: Blob): Promise<Source> {
     doc = await task.promise;
   } catch (e) {
     const name = (e as { name?: string }).name;
-    throw new Error(name === 'PasswordException' ? 'the PDF is password protected' : 'not a readable PDF');
+    throw new Error(name === 'PasswordException' ? t('errPdfPassword') : t('errPdfUnreadable'));
   }
   const pages: PageSize[] = [];
   for (let i = 1; i <= doc.numPages; i++) {
@@ -91,7 +92,7 @@ async function openImage(blob: Blob, dpi: number | null): Promise<Source> {
   try {
     bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   } catch {
-    throw new Error('this browser cannot read that image');
+    throw new Error(t('errImageUnreadable'));
   }
   const nominal = Math.max(bmp.width, bmp.height) / PAPERS.a4.hIn; // fills A4
   const ptPerPx = 72 / (dpi || nominal);
@@ -176,6 +177,6 @@ export async function renderThumb(src: Source, page: number, max: number, rot: R
 
 export function canvasBlob(c: HTMLCanvasElement, type = 'image/jpeg', quality = 0.85): Promise<Blob> {
   return new Promise((resolve, reject) =>
-    c.toBlob((b) => (b ? resolve(b) : reject(new Error('cannot encode the image'))), type, quality),
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error(t('errImageEncode')))), type, quality),
   );
 }

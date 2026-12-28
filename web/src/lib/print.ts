@@ -3,6 +3,7 @@
 // device as an IPP Print-Job, which streams them straight to the printer.
 
 import { decodeResponse, printJobRequest, statusOk, statusText, WEB_PRINT_PATH } from './ipp';
+import { localizeServerMessage, t } from './i18n.svelte';
 import {
   MM,
   paperPixels,
@@ -167,19 +168,19 @@ export function sendJob(
     xhr.responseType = 'arraybuffer';
     xhr.upload.onprogress = (e) => e.lengthComputable && upload(e.loaded / e.total);
     xhr.onload = () => {
-      if (xhr.status !== 200) return reject(new Error(`the printer answered HTTP ${xhr.status}`));
+      if (xhr.status !== 200) return reject(new Error(t('errPrinterHttp', { status: xhr.status })));
       try {
         const r = decodeResponse(xhr.response);
-        if (!statusOk(r.status)) return reject(new Error(statusText(r)));
+        if (!statusOk(r.status)) return reject(new Error(localizeServerMessage(statusText(r))));
         const state = Number(r.attrs['job-state']?.[0]);
         if (state === 7) return reject(new DOMException('canceled', 'AbortError'));
-        if (state === 8) return reject(new Error('Lệnh in đã thất bại'));
+        if (state === 8) return reject(new Error(t('errPrintJobFailed')));
         resolve({ jobId: Number(r.attrs['job-id']?.[0] || 0), queued: state === 3 || state === 4 || state === 5 });
       } catch (e) {
         reject(e);
       }
     };
-    xhr.onerror = () => reject(new Error('the connection to the printer was lost'));
+    xhr.onerror = () => reject(new Error(t('errPrinterLost')));
     xhr.onabort = () => reject(new DOMException('canceled', 'AbortError'));
     signal.addEventListener('abort', () => xhr.abort());
     xhr.send(new Blob([printJobRequest(name, 'image/urf') as BlobPart, doc]));

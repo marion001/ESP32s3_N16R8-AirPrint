@@ -11,7 +11,7 @@
   const signalLabel = $derived.by(() => {
     void i18n.lang;
     if (connected === false) return t('wifiDisconnected');
-    if (signal.rssi === null) return signal.label;
+    if (signal.rssi === null) return t('wifiReading');
     if (signal.bars >= 4) return t('wifiStrong');
     if (signal.bars === 3) return t('wifiGood');
     if (signal.bars === 2) return t('wifiFair');

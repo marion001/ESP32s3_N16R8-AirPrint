@@ -1,22 +1,23 @@
 <script lang="ts">
   import X from '@lucide/svelte/icons/x';
   import { dismiss, ui } from '../lib/ui.svelte';
+  import { t } from '../lib/i18n.svelte';
 </script>
 
 <div class="toasts" aria-live="polite">
-  {#each ui.toasts as t (t.id)}
-    <div class="toast {t.kind}">
-      <span class="grow">{t.text}</span>
-      {#each t.actions as a}
+  {#each ui.toasts as toast (toast.id)}
+    <div class="toast {toast.kind}">
+      <span class="grow">{toast.text}</span>
+      {#each toast.actions as a}
         <button
           class="btn ghost act"
           onclick={() => {
-            dismiss(t.id);
+            dismiss(toast.id);
             a.run();
           }}>{a.label}</button
         >
       {/each}
-      <button class="icon-btn" aria-label="Dismiss" onclick={() => dismiss(t.id)}><X size={16} /></button>
+      <button class="icon-btn" aria-label={t('toastDismiss')} onclick={() => dismiss(toast.id)}><X size={16} /></button>
     </div>
   {/each}
 </div>

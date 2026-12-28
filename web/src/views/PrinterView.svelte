@@ -15,11 +15,11 @@
   import { device, type Job, type Supply } from '../lib/device.svelte';
   import { cancelJob, identifyPrinter, statusOk, statusText } from '../lib/ipp';
   import { addFile, formatSize, isSupported } from '../lib/files.svelte';
-  import { PAPERS, type PaperId } from '../lib/layout';
+  import { PAPERS, paperName, type PaperId } from '../lib/layout';
   import { sendJob } from '../lib/print';
   import { renderTestSheet } from '../lib/test-sheet';
   import { openPrint, pickFiles, toast } from '../lib/ui.svelte';
-  import { i18n, t } from '../lib/i18n.svelte';
+  import { i18n, localizeServerMessage, t } from '../lib/i18n.svelte';
 
   const p = $derived(device.printer);
   const active = $derived(p?.jobs.find((j) => j.id === p.active && (j.state === 'processing' || j.state === 'pending')));
@@ -53,8 +53,8 @@
         body: JSON.stringify({ name: value }),
       });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
-      toast(j.message || t('renameOk'), 'ok');
+      if (!r.ok) throw new Error(localizeServerMessage(j.message || `HTTP ${r.status}`));
+      toast(localizeServerMessage(j.message || t('renameOk')), 'ok');
       editingName = false;
     } catch (e) {
       toast(t('renameFail', { err: (e as Error).message }), 'error');
@@ -67,7 +67,7 @@
     void i18n.lang;
     if (!device.loaded) return { text: t('stConnecting'), tone: '' };
     if (!p) return { text: t('stNotReady'), tone: 'err' };
-    if (p.reasons.some((r) => r.endsWith('-error'))) return { text: p.message, tone: 'err' };
+    if (p.reasons.some((r) => r.endsWith('-error'))) return { text: localizeServerMessage(p.message), tone: 'err' };
     if (!p.connected) return { text: t('stNoPrinter'), tone: 'warn' };
     if (p.state === 'processing') return { text: t('stPrinting'), tone: 'busy' };
     if (device.scan?.state === 'scanning') return { text: t('stScanning'), tone: 'busy' };
@@ -81,8 +81,15 @@
 
   const supportedPapers = $derived.by(() => {
     const ids = Object.keys(PAPERS) as PaperId[];
-    if (!p?.papers?.length) return ids.slice(0, 4).map((id) => PAPERS[id]);
-    return ids.filter((id) => p.papers!.includes(PAPERS[id].pwg)).map((id) => PAPERS[id]);
+    const pick = (id: PaperId) => ({
+      id,
+      name: paperName(id, i18n.lang),
+      mm: PAPERS[id].mm,
+      pwg: PAPERS[id].pwg,
+      group: PAPERS[id].group,
+    });
+    if (!p?.papers?.length) return ids.slice(0, 4).map(pick);
+    return ids.filter((id) => p.papers!.includes(PAPERS[id].pwg)).map(pick);
   });
 
   const sessionPages = $derived(
@@ -116,7 +123,16 @@
   }
 
   const LED_GUIDE = $derived(
-    i18n.lang === 'en'
+    i18n.lang === 'zh'
+      ? [
+          { color: '#fbbf24', anim: '', title: '黄灯常亮', desc: '等待中 — OTG 接口尚未连接受支持的 USB 打印机。' },
+          { color: '#34d399', anim: '', title: '绿灯常亮', desc: '已识别打印机，可接收打印任务。' },
+          { color: '#34d399', anim: 'blink', title: '绿灯闪烁', desc: '正在打印文档、RAW 9100 数据或测试页（250 ms/次）。' },
+          { color: '#38bdf8', anim: 'fast', title: '蓝灯闪 5 次', desc: '响应网页上的“闪烁 LED”按钮以识别主板。' },
+          { color: '#f87171', anim: 'fast', title: '红灯快闪', desc: '按 BOOT 键打印测试页时出现临时错误。' },
+          { color: '#ef4444', anim: 'fault', title: '红灯闪 5 次 → 停 2 秒', desc: 'USB/CAPT 故障需要恢复：重启打印机或重新插拔 USB 线。' },
+        ]
+      : i18n.lang === 'en'
       ? [
           { color: '#fbbf24', anim: '', title: 'Solid Yellow', desc: 'Waiting — no supported USB printer attached to OTG port.' },
           { color: '#34d399', anim: '', title: 'Solid Green', desc: 'Printer detected and ready to accept print jobs.' },
@@ -136,7 +152,16 @@
   );
 
   const BTN_GUIDE = $derived(
-    i18n.lang === 'en'
+    i18n.lang === 'zh'
+      ? [
+          { key: '短按 1 次', desc: '立即打印测试页（带扫描功能的机型会快速扫描）。' },
+          { key: '双击 2 次', desc: '所有机型打印测试页（未连接打印机时执行空跑测试）。' },
+          { key: '按住 2 秒', desc: '取消当前打印或扫描任务。' },
+          { key: '按住 5 秒', desc: '开启 AirPrint-ESP-XXXX 配网热点并允许清除 Wi-Fi（有效期 2 分钟）。' },
+          { key: '按住 10 秒', desc: '恢复动态 IP（DHCP）并重启（保留已保存的 Wi-Fi）。' },
+          { key: '按住 BOOT + RST', desc: '通过 COM 口刷写固件时进入手动下载模式。' },
+        ]
+      : i18n.lang === 'en'
       ? [
           { key: '1× Short Press', desc: 'Print a test page (or quick scan on scanner-equipped models).' },
           { key: '2× Double Press', desc: 'Print a test page on any model (or dry-run when unplugged).' },
@@ -273,7 +298,7 @@
       const r = await sendJob(doc, 'AirPrint ESP Test Page', () => {}, ctrl.signal);
       toast(r.queued ? t('testQueued', { id: r.jobId }) : t('testSent'), 'ok');
     } catch (e) {
-      toast(t('testFail', { err: (e as Error).message }), 'error');
+      toast(t('testFail', { err: localizeServerMessage((e as Error).message) }), 'error');
     } finally {
       testing = false;
     }
@@ -295,8 +320,8 @@
     try {
       const r = await fetch('/api/reboot', { method: 'POST' });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
-      toast(j.message || t('rebootOk'), 'ok');
+      if (!r.ok) throw new Error(localizeServerMessage(j.message || `HTTP ${r.status}`));
+      toast(localizeServerMessage(j.message || t('rebootOk')), 'ok');
       setTimeout(() => location.reload(), 7000);
     } catch (e) {
       rebooting = false;
@@ -307,10 +332,10 @@
   async function cancel(id: number) {
     try {
       const r = await cancelJob(id);
-      if (!statusOk(r.status)) throw new Error(statusText(r));
+      if (!statusOk(r.status)) throw new Error(localizeServerMessage(statusText(r)));
       toast(t('cancelSent'));
     } catch (e) {
-      toast(t('cancelFail', { err: (e as Error).message }), 'error');
+      toast(t('cancelFail', { err: localizeServerMessage((e as Error).message) }), 'error');
     }
   }
 </script>
@@ -347,7 +372,7 @@
         </button>
       </div>
       <p class="muted small">
-        {p?.model || t('waitingUsb')}{p?.connected && p.message && p.message !== status.text ? ` · ${p.message}` : ''}
+        {p?.model || t('waitingUsb')}{p?.connected && p.message && p.message !== status.text && localizeServerMessage(p.message) !== status.text ? ` · ${localizeServerMessage(p.message)}` : ''}
       </p>
     {/if}
   </div>

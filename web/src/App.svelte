@@ -18,7 +18,7 @@
   import { loadFiles } from './lib/files.svelte';
   import { loadWork } from './lib/process.svelte';
   import { ui, toast } from './lib/ui.svelte';
-  import { i18n, t } from './lib/i18n.svelte';
+  import { docLang, i18n, localizeServerMessage, t } from './lib/i18n.svelte';
 
   const ROUTES = ['printer', 'scanner', 'files', 'process', 'setup', 'network', 'update', 'diagnostics'] as const;
   type Route = (typeof ROUTES)[number];
@@ -133,7 +133,7 @@
   }
 
   onMount(() => {
-    document.documentElement.lang = i18n.lang;
+    document.documentElement.lang = docLang();
     const unlock = () => {
       if (audioSupported && audioEnabled && !audioReady) void alerts.activate();
     };
@@ -155,7 +155,7 @@
         after.message.startsWith('Máy in bị treo.') &&
         before?.message !== after.message
       )
-        toast(after.message, 'error');
+        toast(localizeServerMessage(after.message), 'error');
       if (!before) return;
       if (after.reasons.includes('media-empty-error') && !before.reasons.includes('media-empty-error')) chime(3);
       for (const job of after.jobs) {
@@ -238,10 +238,10 @@
 
     <footer class="copyright">
       <span class="credit-line">
-        <b class="brand-foot">AIRPRINT ESP</b> · {t('versionLabel')}: <span class="mono">{firmware || t('readingVer')}</span> · code by:
+        <b class="brand-foot">AIRPRINT ESP</b> · {t('versionLabel')}: <span class="mono">{firmware || t('readingVer')}</span> · {t('footCodeBy')}
         <a href="https://www.facebook.com/TWFyaW9uMDAx" target="_blank" rel="noopener noreferrer">Vũ Tuyển</a>
         ·
-        <a class="src-link" href="https://github.com/marion001/ESP32s3_N16R8-AirPrint" target="_blank" rel="noopener noreferrer">GitHub Source</a>
+        <a class="src-link" href="https://github.com/marion001/ESP32s3_N16R8-AirPrint" target="_blank" rel="noopener noreferrer">{t('footSource')}</a>
       </span>
       <span class="foot-links">
         <a href="#/setup">{t('tabSetup')}</a> · <a href="#/network">{t('footerIp')}</a> · <a href="#/update">{t('footerOta')}</a> · <a href="#/diagnostics">{t('footerLogs')}</a>

@@ -44,6 +44,8 @@ export interface PaperSpec {
   wIn: number;
   hIn: number;
   note?: string;
+  zhName?: string;
+  zhNote?: string;
 }
 
 const mmPaper = (
@@ -53,6 +55,8 @@ const mmPaper = (
   hMm: number,
   group: PaperGroup = 'standard',
   note?: string,
+  zhName?: string,
+  zhNote?: string,
 ): PaperSpec => ({
   name,
   pwg,
@@ -63,6 +67,8 @@ const mmPaper = (
   wIn: wMm / 25.4,
   hIn: hMm / 25.4,
   note,
+  zhName,
+  zhNote,
 });
 
 const inPaper = (
@@ -73,6 +79,8 @@ const inPaper = (
   mm: string,
   group: PaperGroup = 'standard',
   note?: string,
+  zhName?: string,
+  zhNote?: string,
 ): PaperSpec => ({
   name,
   pwg,
@@ -83,6 +91,8 @@ const inPaper = (
   wIn,
   hIn,
   note,
+  zhName,
+  zhNote,
 });
 
 export const PAPERS: Record<PaperId, PaperSpec> = {
@@ -95,6 +105,8 @@ export const PAPERS: Record<PaperId, PaperSpec> = {
     148,
     'standard',
     'A6: nạp cạnh ngắn 105 mm vào trước. LBP2900 dùng kích thước tùy chỉnh, cần thử kéo giấy thực tế.',
+    undefined,
+    'A6：将 105 mm 短边朝前装入。LBP2900 使用自定义尺寸，需实测走纸。',
   ),
   b5: mmPaper(
     'B5 (JIS)',
@@ -103,6 +115,8 @@ export const PAPERS: Record<PaperId, PaperSpec> = {
     257,
     'standard',
     'JIS B5 (182 × 257 mm): chỉnh thanh dẫn khay giấy khít cạnh trước khi in.',
+    undefined,
+    'JIS B5（182 × 257 mm）：打印前将纸盒导纸板调至贴紧纸边。',
   ),
   letter: inPaper('Letter', 'na_letter_8.5x11in', 8.5, 11, '216 × 279 mm'),
   legal: inPaper(
@@ -113,9 +127,20 @@ export const PAPERS: Record<PaperId, PaperSpec> = {
     '216 × 356 mm',
     'standard',
     'Khổ dài Legal (356 mm): mở phần đỡ giấy kéo dài phía khay nạp nếu cần.',
+    undefined,
+    'Legal 加长纸（356 mm）：必要时拉出纸盒的延长托纸板。',
   ),
   executive: inPaper('Executive', 'na_executive_7.25x10.5in', 7.25, 10.5, '184 × 267 mm'),
-  prc16k: mmPaper('16K', 'prc_16k_146x215mm', 146, 215, 'standard', 'Khổ 16K (146 × 215 mm): cần thử kéo giấy thực tế.'),
+  prc16k: mmPaper(
+    '16K',
+    'prc_16k_146x215mm',
+    146,
+    215,
+    'standard',
+    'Khổ 16K (146 × 215 mm): cần thử kéo giấy thực tế.',
+    undefined,
+    '16K（146 × 215 mm）：需实测走纸。',
+  ),
   env_dl: mmPaper(
     'Phong bì DL',
     'iso_dl_110x220mm',
@@ -123,6 +148,8 @@ export const PAPERS: Record<PaperId, PaperSpec> = {
     220,
     'envelope',
     'Phong bì DL (110 × 220 mm): nạp từng chiếc qua khe nạp tay, bật chế độ sấy phong bì.',
+    'DL 信封',
+    'DL 信封（110 × 220 mm）：逐张从手动进纸槽送入，并开启信封烘干模式。',
   ),
   env_c5: mmPaper(
     'Phong bì C5',
@@ -131,6 +158,8 @@ export const PAPERS: Record<PaperId, PaperSpec> = {
     229,
     'envelope',
     'Phong bì C5 (162 × 229 mm): nạp qua khe nạp tay và chỉnh thanh dẫn khít.',
+    'C5 信封',
+    'C5 信封（162 × 229 mm）：从手动进纸槽送入并调紧导纸板。',
   ),
   env_10: inPaper(
     'Phong bì #10',
@@ -140,6 +169,8 @@ export const PAPERS: Record<PaperId, PaperSpec> = {
     '105 × 241 mm',
     'envelope',
     'Phong bì Com #10: nạp qua khe nạp tay, cần thử thực tế trên máy in.',
+    '#10 信封',
+    'Com #10 信封：从手动进纸槽送入，需要在打印机上实测。',
   ),
   env_monarch: inPaper(
     'Monarch',
@@ -149,6 +180,8 @@ export const PAPERS: Record<PaperId, PaperSpec> = {
     '98 × 191 mm',
     'envelope',
     'Phong bì Monarch (98 × 191 mm): nạp qua khe nạp tay.',
+    undefined,
+    'Monarch 信封（98 × 191 mm）：从手动进纸槽送入。',
   ),
   index_3x5: inPaper(
     'Thẻ 3×5"',
@@ -158,21 +191,97 @@ export const PAPERS: Record<PaperId, PaperSpec> = {
     '76 × 127 mm',
     'envelope',
     'Thẻ 3×5 inch (76 × 127 mm): nạp cạnh ngắn qua khe nạp tay, cần thử thực tế.',
+    '3×5 英寸卡片',
+    '3×5 英寸卡片（76 × 127 mm）：短边朝前从手动进纸槽送入，需实测。',
   ),
-  label_100x150: mmPaper('Tem 100×150', 'oe_4x6_4x6in', 100, 150, 'thermal', 'Tem vận đơn A6 Shopee / TikTok / GHN / GHTK (TSPL 203 dpi).'),
-  label_100x100: mmPaper('Tem 100×100', 'om_100x100_100x100mm', 100, 100, 'thermal'),
-  label_75x100: mmPaper('Tem 75×100', 'om_75x100_75x100mm', 75, 100, 'thermal'),
-  label_80x80: mmPaper('Tem 80×80', 'om_80x80_80x80mm', 80, 80, 'thermal'),
-  label_50x30: mmPaper('Tem 50×30', 'om_50x30_50x30mm', 50, 30, 'thermal'),
-  label_62x100: mmPaper('Cuộn 62×100', 'om_62x100_62x100mm', 62, 100, 'thermal', 'Cuộn liên tục Brother QL DK-22205 62 mm (cắt 100 mm, 300 dpi).'),
-  label_62x150: mmPaper('Cuộn 62×150', 'om_62x150_62x150mm', 62, 150, 'thermal', 'Cuộn liên tục Brother QL DK-22205 62 mm (cắt 150 mm, 300 dpi).'),
-  label_62x29: mmPaper('Tem 62×29', 'om_62x29_62x29mm', 62, 29, 'thermal', 'Tem địa chỉ Brother QL 62 × 29 mm.'),
-  label_38x90: mmPaper('Tem 38×90', 'om_38x90_38x90mm', 38, 90, 'thermal', 'Tem địa chỉ lớn Brother QL 38 × 90 mm.'),
-  roll_80x200: mmPaper('Hóa đơn 80mm', 'om_80x200_80x200mm', 72, 200, 'thermal', 'Khổ giấy nhiệt K80 (576 chấm @ 203 dpi), tự cắt bỏ phần trắng thừa.'),
-  roll_80x100: mmPaper('Hóa đơn 80 ngắn', 'om_80x100_80x100mm', 72, 100, 'thermal'),
-  roll_58x200: mmPaper('Hóa đơn 58mm', 'om_58x200_58x200mm', 48, 200, 'thermal', 'Khổ giấy nhiệt K58 (384 chấm @ 203 dpi), tự cắt bỏ phần trắng thừa.'),
-  roll_58x100: mmPaper('Hóa đơn 58 ngắn', 'om_58x100_58x100mm', 48, 100, 'thermal'),
+  label_100x150: mmPaper(
+    'Tem 100×150',
+    'oe_4x6_4x6in',
+    100,
+    150,
+    'thermal',
+    'Tem vận đơn A6 Shopee / TikTok / GHN / GHTK (TSPL 203 dpi).',
+    '标签 100×150',
+    'A6 面单标签：Shopee / TikTok / GHN / GHTK（TSPL 203 dpi）。',
+  ),
+  label_100x100: mmPaper('Tem 100×100', 'om_100x100_100x100mm', 100, 100, 'thermal', undefined, '标签 100×100'),
+  label_75x100: mmPaper('Tem 75×100', 'om_75x100_75x100mm', 75, 100, 'thermal', undefined, '标签 75×100'),
+  label_80x80: mmPaper('Tem 80×80', 'om_80x80_80x80mm', 80, 80, 'thermal', undefined, '标签 80×80'),
+  label_50x30: mmPaper('Tem 50×30', 'om_50x30_50x30mm', 50, 30, 'thermal', undefined, '标签 50×30'),
+  label_62x100: mmPaper(
+    'Cuộn 62×100',
+    'om_62x100_62x100mm',
+    62,
+    100,
+    'thermal',
+    'Cuộn liên tục Brother QL DK-22205 62 mm (cắt 100 mm, 300 dpi).',
+    '卷纸 62×100',
+    'Brother QL DK-22205 62 mm 连续卷纸（裁切长度 100 mm，300 dpi）。',
+  ),
+  label_62x150: mmPaper(
+    'Cuộn 62×150',
+    'om_62x150_62x150mm',
+    62,
+    150,
+    'thermal',
+    'Cuộn liên tục Brother QL DK-22205 62 mm (cắt 150 mm, 300 dpi).',
+    '卷纸 62×150',
+    'Brother QL DK-22205 62 mm 连续卷纸（裁切长度 150 mm，300 dpi）。',
+  ),
+  label_62x29: mmPaper(
+    'Tem 62×29',
+    'om_62x29_62x29mm',
+    62,
+    29,
+    'thermal',
+    'Tem địa chỉ Brother QL 62 × 29 mm.',
+    '标签 62×29',
+    'Brother QL 地址标签 62 × 29 mm。',
+  ),
+  label_38x90: mmPaper(
+    'Tem 38×90',
+    'om_38x90_38x90mm',
+    38,
+    90,
+    'thermal',
+    'Tem địa chỉ lớn Brother QL 38 × 90 mm.',
+    '标签 38×90',
+    'Brother QL 大号地址标签 38 × 90 mm。',
+  ),
+  roll_80x200: mmPaper(
+    'Hóa đơn 80mm',
+    'om_80x200_80x200mm',
+    72,
+    200,
+    'thermal',
+    'Khổ giấy nhiệt K80 (576 chấm @ 203 dpi), tự cắt bỏ phần trắng thừa.',
+    '小票纸 80mm',
+    'K80 热敏纸（203 dpi 下 576 点），自动裁掉多余空白。',
+  ),
+  roll_80x100: mmPaper('Hóa đơn 80 ngắn', 'om_80x100_80x100mm', 72, 100, 'thermal', undefined, '小票纸 80 短'),
+  roll_58x200: mmPaper(
+    'Hóa đơn 58mm',
+    'om_58x200_58x200mm',
+    48,
+    200,
+    'thermal',
+    'Khổ giấy nhiệt K58 (384 chấm @ 203 dpi), tự cắt bỏ phần trắng thừa.',
+    '小票纸 58mm',
+    'K58 热敏纸（203 dpi 下 384 点），自动裁掉多余空白。',
+  ),
+  roll_58x100: mmPaper('Hóa đơn 58 ngắn', 'om_58x100_58x100mm', 48, 100, 'thermal', undefined, '小票纸 58 短'),
 };
+
+// Localized paper name/note: Chinese uses the zh fields when present; vi/en keep the original fields.
+export function paperName(id: PaperId, lang: string): string {
+  const p = PAPERS[id];
+  return lang === 'zh' && p.zhName ? p.zhName : p.name;
+}
+
+export function paperNote(id: PaperId, lang: string): string | undefined {
+  const p = PAPERS[id];
+  return lang === 'zh' && p.zhNote ? p.zhNote : p.note;
+}
 
 // LBP2900 non-printable margins: left 5 mm, right 4.5 mm, top/bottom 4 mm.
 export const MARGINS = { left: (5 * 72) / 25.4, right: (4.5 * 72) / 25.4, top: (4 * 72) / 25.4, bottom: (4 * 72) / 25.4 };

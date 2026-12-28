@@ -1,7 +1,8 @@
 // Generates a crisp 1-page diagnostic & calibration sheet directly in the
 // browser and encodes it as URF so users can trigger a test print wirelessly.
 
-import { paperPixels, PAPERS, type PaperId } from './layout';
+import { paperName, paperPixels, PAPERS, type PaperId } from './layout';
+import { i18n, locale } from './i18n.svelte';
 import { UrfLineEncoder, urfFileHeader, urfPageHeader } from './urf';
 
 export async function renderTestSheet(opts: {
@@ -18,6 +19,37 @@ export async function renderTestSheet(opts: {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d', { willReadFrequently: true, alpha: false })!;
+  // vi/en keep the original Vietnamese test sheet text; zh renders a Chinese sheet.
+  const zh = i18n.lang === 'zh';
+  const sans = zh ? 'system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif' : 'system-ui, sans-serif';
+  const sansBold = zh ? 'system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif' : 'system-ui, sans-serif';
+  const T = zh
+    ? {
+        title: 'AIRPRINT ESP · 测试页',
+        printer: '打印设备',
+        model: '机型 / 驱动',
+        paper: '纸张与分辨率',
+        mono: '黑白',
+        time: '打印时间',
+        server: '服务器地址',
+        density: '墨粉浓度与半色调测试条（0% → 100%）',
+        typography: '文字清晰度与中文字符测试',
+        sample: '简体中文清晰显示：永东国际汉字 · 0123456789 · AirPrint ESP',
+        lines: '细线与对齐检查',
+      }
+    : {
+        title: 'AIRPRINT ESP · TRANG KIỂM TRA',
+        printer: 'Thiết bị in',
+        model: 'Dòng máy / Driver',
+        paper: 'Khổ giấy & Độ phân giải',
+        mono: 'Đen trắng',
+        time: 'Thời gian in',
+        server: 'Địa chỉ máy chủ',
+        density: 'Thang kiểm tra mật độ mực & nửa tông (0% → 100%)',
+        typography: 'Kiểm tra độ nét chữ & dấu tiếng Việt',
+        sample: 'Tiếng Việt rõ nét: Ă Â Đ Ê Ô Ơ Ư · á à ả ã ạ · 0123456789 · AirPrint ESP',
+        lines: 'Kiểm tra đường kẻ mảnh & canh lề',
+      };
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
@@ -56,21 +88,21 @@ export async function renderTestSheet(opts: {
   ctx.fillStyle = '#111111';
   ctx.fillRect(bx, y, bw, Math.round(130 * s));
   ctx.fillStyle = '#ffffff';
-  ctx.font = `700 ${Math.round(52 * s)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText('AIRPRINT ESP · TRANG KIỂM TRA', bx + Math.round(34 * s), y + Math.round(82 * s));
+  ctx.font = `700 ${Math.round(52 * s)}px ${sansBold}`;
+  ctx.fillText(T.title, bx + Math.round(34 * s), y + Math.round(82 * s));
   y += Math.round(175 * s);
 
   // Printer metadata table
   ctx.fillStyle = '#111111';
   const rows: [string, string][] = [
-    ['Thiết bị in', opts.printerName || 'AirPrint ESP'],
-    ['Dòng máy / Driver', opts.model || 'Canon LBP2900 (CAPT)'],
-    ['Khổ giấy & Độ phân giải', `${PAPERS[paper].name} (${PAPERS[paper].mm}) · ${dpi} DPI · Đen trắng`],
-    ['Thời gian in', new Date().toLocaleString('vi-VN')],
-    ['Địa chỉ máy chủ', location.origin],
+    [T.printer, opts.printerName || 'AirPrint ESP'],
+    [T.model, opts.model || 'Canon LBP2900 (CAPT)'],
+    [T.paper, `${paperName(paper, i18n.lang)} (${PAPERS[paper].mm}) · ${dpi} DPI · ${T.mono}`],
+    [T.time, new Date().toLocaleString(zh ? locale() : 'vi-VN')],
+    [T.server, location.origin],
   ];
   for (const [k, v] of rows) {
-    ctx.font = `700 ${Math.round(30 * s)}px system-ui, sans-serif`;
+    ctx.font = `700 ${Math.round(30 * s)}px ${sans}`;
     ctx.fillText(k, bx, y);
     ctx.font = `400 ${Math.round(30 * s)}px ui-monospace, Consolas, monospace`;
     ctx.fillText(v, bx + Math.round(520 * s), y);
@@ -88,8 +120,8 @@ export async function renderTestSheet(opts: {
 
   // 8-step monochrome density ramp
   ctx.fillStyle = '#111111';
-  ctx.font = `700 ${Math.round(30 * s)}px system-ui, sans-serif`;
-  ctx.fillText('Thang kiểm tra mật độ mực & nửa tông (0% → 100%)', bx, y);
+  ctx.font = `700 ${Math.round(30 * s)}px ${sans}`;
+  ctx.fillText(T.density, bx, y);
   y += Math.round(28 * s);
 
   const steps = 8;
@@ -110,14 +142,14 @@ export async function renderTestSheet(opts: {
 
   // Typography & Vietnamese sharpness check
   ctx.fillStyle = '#111111';
-  ctx.font = `700 ${Math.round(30 * s)}px system-ui, sans-serif`;
-  ctx.fillText('Kiểm tra độ nét chữ & dấu tiếng Việt', bx, y);
+  ctx.font = `700 ${Math.round(30 * s)}px ${sans}`;
+  ctx.fillText(T.typography, bx, y);
   y += Math.round(54 * s);
 
-  const sample = 'Tiếng Việt rõ nét: Ă Â Đ Ê Ô Ơ Ư · á à ả ã ạ · 0123456789 · AirPrint ESP';
+  const sample = T.sample;
   for (const pt of [18, 14, 11, 9, 7]) {
     const px = Math.round((pt / 72) * dpi);
-    ctx.font = `400 ${px}px system-ui, sans-serif`;
+    ctx.font = `400 ${px}px ${sans}`;
     ctx.fillText(`${pt}pt — ${sample}`, bx, y);
     y += Math.round(px * 1.65);
   }
@@ -125,8 +157,8 @@ export async function renderTestSheet(opts: {
   y += Math.round(48 * s);
   // Fine horizontal & vertical line sharpness pattern
   ctx.fillStyle = '#111111';
-  ctx.font = `700 ${Math.round(28 * s)}px system-ui, sans-serif`;
-  ctx.fillText('Kiểm tra đường kẻ mảnh & canh lề', bx, y);
+  ctx.font = `700 ${Math.round(28 * s)}px ${sans}`;
+  ctx.fillText(T.lines, bx, y);
   y += Math.round(32 * s);
   const boxH = Math.round(200 * s);
   ctx.strokeStyle = '#111111';

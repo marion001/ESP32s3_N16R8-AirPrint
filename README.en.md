@@ -1,14 +1,23 @@
 # AirPrint ESP (ESP32-S3 N16R8)
 
-**Language / Ngôn ngữ:** [Tiếng Việt](README.md) | **English**
+**Language / Ngôn ngữ:** [Tiếng Việt](README.md) | **English** | [简体中文](README.zh-CN.md)
 
-Turn legacy USB printers (focused on **Canon LBP2900** plus 69 additional USB printer drivers) into a standalone wireless **AirPrint / IPP + RAW TCP `9100`** printer with a bilingual **EN | VI Obsidian Cyber Glass Web UI**, **13 paper sizes**, **custom NVS printer naming**, and **automatic GitHub OTA firmware updates** — running directly on an **ESP32-S3 N16R8** board with zero PC or Raspberry Pi required.
+Turn legacy USB printers (focused on **Canon LBP2900** plus 69 additional USB printer drivers) into a standalone wireless **AirPrint / IPP + RAW TCP `9100`** printer with a trilingual **EN | VI | 中文 Obsidian Cyber Glass Web UI**, **13 paper sizes**, **custom NVS printer naming**, and **automatic GitHub OTA firmware updates** — running directly on an **ESP32-S3 N16R8** board with zero PC or Raspberry Pi required.
 
 - **Author & Maintainer:** [Vũ Tuyển](https://www.facebook.com/TWFyaW9uMDAx)
 - **Source & Releases:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **⚡ 1-Click Browser Web Flasher (no software required):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Linux / Armbian / Raspberry Pi / Docker Companion Edition** *(multi-printer CUPS + SANE/eSCL Scanner + USB OTG bridge)*: https://github.com/marion001/AirPrint-Linux-Server
-- **Versioning Convention:** Release date (`DD/MM/YYYY`, with an optional `.rev` for same-day revisions). The current version is **`23/12/2026`**.
+- **Versioning Convention:** Release date (`DD/MM/YYYY`, with an optional `.rev` for same-day revisions). The current version is **`28/12/2026`**.
+
+## Changes in the 28/12/2026 release
+
+- **Web UI** — Select **中文** in the sidebar for Simplified Chinese. The **VI | EN** button returns to Vietnamese and then English. The browser remembers the choice locally.
+- **HP LaserJet M1005** — Build the `hp` profile. Use the Windows HP LaserJet M1005 Class Driver with a Standard TCP/IP Port pointing to the ESP32 IP, RAW port `9100`. Bypass any existing proxy when testing direct printing. AirPrint and web upload resolution are unchanged.
+- **Scope** — For USB `03f0:3b17`, XQX pages with both tray 4 and media 0 switch to automatic feed and plain paper. This also affects intentional manual feed with that exact combination. Repeated JBIG block headers with BIH become continuation records. PJL and compressed data pass through unchanged. Check the `M1005 XQX` log for page and block counters. Physical testing is pending.
+- **Updates** — `tools/remote.py upload` uses port 8080 in `debug`. The `normal` build does not expose this port. GitHub OTA checks `version.json`. Flash the matching profile via USB to test a custom build with the same version.
+
+Thanks to [Juephy](https://github.com/Juephy/hp-m1005-airprint-zh/tree/acbd17ded8695f654cf24a552651f58a5c83a5eb) for the translation and Windows findings in [issue #4](https://github.com/marion001/ESP32s3_N16R8-AirPrint/issues/4).
 
 ## Changes in the 23/12/2026 release
 
@@ -35,9 +44,9 @@ Turn legacy USB printers (focused on **Canon LBP2900** plus 69 additional USB pr
 
 ## Highlights
 
-### 1. Bilingual **EN | VI Obsidian Cyber Glass** Web UI with Persistent Navigation
+### 1. Trilingual **EN | VI | 中文 Obsidian Cyber Glass** Web UI with Persistent Navigation
 - Deep dark modern interface (`#070B14`) with frosted cyan–indigo glass cards; the **`.nav-glass` top navigation bar stays persistently visible** across every tab (`Printer`, `Files`, `Process`, `Wi-Fi`, `IP`, `OTA`, `Logs`) on both desktop and mobile.
-- **Instant `EN | VI` language switcher** right in the navigation bar (saved in browser `localStorage`).
+- **Instant `EN | VI` and `中文` language switching** right in the navigation bar (saved in browser `localStorage`).
 - **Automatic Scanner UI hiding** on print-only models such as **Canon LBP2900** (lazy-loaded browser chunk + zero scanner PSRAM allocation on ESP32).
 - **Custom Printer Name saved in NVS (`Rename`):** persists across reboots and immediately updates **AirPrint / mDNS / IPP** names on the LAN without restarting — ideal when running multiple printers on the same network.
 

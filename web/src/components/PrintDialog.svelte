@@ -14,6 +14,8 @@
     defaultPaper,
     MM,
     PAPERS,
+    paperName,
+    paperNote,
     parseRanges,
     place,
     placeInRect,
@@ -35,7 +37,7 @@
   import { batchPrintPlan, renderJob, sendJob, type PrintOptions } from '../lib/print';
   import { whiteCanvas, type Source } from '../lib/source';
   import { toast } from '../lib/ui.svelte';
-  import { i18n, t } from '../lib/i18n.svelte';
+  import { i18n, localizeServerMessage, t } from '../lib/i18n.svelte';
 
   let { file, onclose }: { file: StoredFile; onclose: () => void } = $props();
 
@@ -97,7 +99,7 @@
   // svelte-ignore state_referenced_locally
   fileSource(file).then(
     (s) => (src = s),
-    (e) => (loadError = (e as Error).message),
+    (e) => (loadError = localizeServerMessage((e as Error).message)),
   );
 
   const count = $derived(src?.pages.length ?? file.pages ?? 1);
@@ -227,7 +229,7 @@
     try {
       for (let b = 0; b < batches.length; b++) {
         const batch = batches[b];
-        const prefix = batches.length > 1 ? `Lô ${b + 1}/${batches.length} · ` : '';
+        const prefix = batches.length > 1 ? t('pdBatchPrefix', { b: b + 1, n: batches.length }) : '';
         const o: PrintOptions = {
           paper,
           fit,
@@ -249,13 +251,13 @@
           o,
           (done, total) => {
             frac = done / total;
-            detail = `${prefix}Đang dựng tờ ${Math.min(total, Math.floor(done) + 1)} / ${total}`;
+            detail = `${prefix}${t('pdRenderingSheet', { cur: Math.min(total, Math.floor(done) + 1), total })}`;
           },
           signal,
         );
         phase = 'send';
         frac = 0;
-        detail = `${prefix}Đang gửi sang máy in…`;
+        detail = `${prefix}${t('pdSending')}`;
         for (let attempt = 0; ; attempt++) {
           try {
             lastResult = await sendJob(
@@ -265,7 +267,7 @@
                 frac = f;
                 if (f >= 1) {
                   phase = 'finish';
-                  detail = `${prefix}Đang hoàn tất trang cuối…`;
+                  detail = `${prefix}${t('pdFinishing')}`;
                 }
               },
               signal,
@@ -275,7 +277,7 @@
             const msg = (e as Error).message || '';
             const busy = /busy|full/i.test(msg);
             if (!busy || batches.length === 1 || attempt >= 30 || signal.aborted) throw e;
-            detail = `${prefix}Đang chờ máy in nhận lô tiếp theo…`;
+            detail = `${prefix}${t('pdWaitingNext')}`;
             await new Promise((r, rej) => {
               const t = setTimeout(r, 2000);
               signal.addEventListener(
@@ -290,14 +292,14 @@
           }
         }
       }
-      if (lastResult.queued) toast(`Đã xếp hàng lệnh #${lastResult.jobId}: ${name}`, 'ok');
-      else toast(`Đã in ${totalSheets} tờ (${name})`, 'ok');
+      if (lastResult.queued) toast(t('pdQueued', { id: lastResult.jobId, name }), 'ok');
+      else toast(t('pdPrinted', { n: totalSheets, name }), 'ok');
       if (!closed) onclose();
     } catch (e) {
       if ((e as Error).name === 'AbortError') {
-        toast('Đã hủy lệnh in');
+        toast(t('pdCanceled'));
       } else {
-        toast(`In thất bại: ${(e as Error).message}`, 'error', [], 9000);
+        toast(t('pdFailed', { err: localizeServerMessage((e as Error).message) }), 'error', [], 9000);
       }
       phase = 'setup';
     } finally {
@@ -328,7 +330,7 @@
   <div class="layout">
     <div class="left">
       <div class="preview-meta mono">
-        <span>{PAPERS[paper].name} · {PAPERS[paper].mm}</span>
+        <span>{paperName(paper, i18n.lang)} · {PAPERS[paper].mm}</span>
         <span>{dpi} DPI</span>
       </div>
       <div class="preview" bind:this={previewEl} style:aspect-ratio={`${PAPERS[paper].w} / ${PAPERS[paper].h}`}>
@@ -419,7 +421,7 @@
               <div class="paper-grid">
                 {#each standardPapers as id (id)}
                   <button type="button" class="paper-btn" class:on={paper === id} onclick={() => (paper = id)}>
-                    <span class="pname">{PAPERS[id].name}</span>
+                    <span class="pname">{paperName(id, i18n.lang)}</span>
                     <span class="pmm mono">{PAPERS[id].mm}</span>
                   </button>
                 {/each}
@@ -432,7 +434,7 @@
               <div class="paper-grid">
                 {#each envelopePapers as id (id)}
                   <button type="button" class="paper-btn" class:on={paper === id} onclick={() => (paper = id)}>
-                    <span class="pname">{PAPERS[id].name}</span>
+                    <span class="pname">{paperName(id, i18n.lang)}</span>
                     <span class="pmm mono">{PAPERS[id].mm}</span>
                   </button>
                 {/each}
@@ -445,15 +447,15 @@
               <div class="paper-grid">
                 {#each thermalPapers as id (id)}
                   <button type="button" class="paper-btn" class:on={paper === id} onclick={() => (paper = id)}>
-                    <span class="pname">{PAPERS[id].name}</span>
+                    <span class="pname">{paperName(id, i18n.lang)}</span>
                     <span class="pmm mono">{PAPERS[id].mm}</span>
                   </button>
                 {/each}
               </div>
             </div>
           {/if}
-          {#if PAPERS[paper].note}
-            <p class="paper-note small">{PAPERS[paper].note}</p>
+          {#if paperNote(paper, i18n.lang)}
+            <p class="paper-note small">{paperNote(paper, i18n.lang)}</p>
           {/if}
         </div>
 
@@ -536,7 +538,7 @@
       {#if blocker}
         <span class="err">{blocker}</span>
       {:else}
-        <span class="muted">{p?.name} · {PAPERS[paper].name} · {dpi} dpi · {inkSummary(p)}</span>
+        <span class="muted">{p?.name} · {paperName(paper, i18n.lang)} · {dpi} dpi · {inkSummary(p)}</span>
       {/if}
     </div>
     <button class="btn" onclick={close}>{phase === 'setup' ? t('btnClose') : t('btnHide')}</button>

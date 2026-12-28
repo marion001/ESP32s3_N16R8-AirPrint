@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import X from '@lucide/svelte/icons/x';
+  import { t } from '../lib/i18n.svelte';
 
   let {
     title,
@@ -21,7 +22,7 @@
   <div class="modal" class:wide role="dialog" aria-modal="true" aria-label={title}>
     <header>
       <h2 class="grow ellipsis">{title}</h2>
-      <button class="icon-btn" aria-label="Đóng" title="Đóng" onclick={onclose}><X size={20} /></button>
+      <button class="icon-btn" aria-label={t('modalClose')} title={t('modalClose')} onclick={onclose}><X size={20} /></button>
     </header>
     <div class="body">
       {@render children()}
