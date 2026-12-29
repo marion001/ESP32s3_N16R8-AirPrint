@@ -47,6 +47,7 @@ static const char *TAG = "main";
 
 static volatile bool s_busy;            // test page task running
 static volatile bool s_airprint_busy;   // AirPrint job running
+bool wifi_print_busy(void) { return s_airprint_busy || s_busy; }
 static volatile bool s_showing_error;
 
 static void show_idle_state(void)

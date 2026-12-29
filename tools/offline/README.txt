@@ -1,4 +1,5 @@
-AirPrint ESP - 29/12/2026
+AirPrint ESP - 29/12/2026.1
+Wi-Fi Mesh: tu dong uu tien diem phat cung ten co song manh. Xem muc Wi-Fi tren giao dien web.
 Giao dien co tieng Viet, Anh va Trung gian the. HP M1005 dung ban hp, Windows RAW TCP 9100.
 
 Epson L3210: chon Standard, chi in den trang. HP LaserJet P2035: chon HP hoac Standard, khong can file .dl.

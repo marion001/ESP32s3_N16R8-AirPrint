@@ -13,6 +13,10 @@ bool wifi_connected(void);
 bool wifi_get_ip(char *buf, size_t n);
 // Signal of the access point in dBm, 0 when unknown.
 int wifi_rssi(void);
+bool wifi_print_busy(void);
+bool wifi_mesh_enabled(void);
+const char *wifi_mesh_state(void);
+esp_err_t wifi_mesh_command(const char *action);
 // Currently associated AP SSID; false (and "") while not connected.
 bool wifi_get_ssid(char *buf, size_t n);
 

@@ -2,9 +2,9 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "29/12/2026",
+  "version": "29/12/2026.1",
   "file": "firmware.bin",
-  "size": 2193819,
-  "sha256": "a5573813c0bd15efdc9b7e8c20cc85864f69eb1b2a47866d1db770d744c2fe0d",
-  "notes": "29/12/2026 — Canon LBP CAPT. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB."
+  "size": 2198571,
+  "sha256": "49db13c54186b3fed8f06ad1a9e167e7fee591cd3a9bd57d43ba5d91931aec06",
+  "notes": "29/12/2026.1 — Canon CAPT · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát."
 }

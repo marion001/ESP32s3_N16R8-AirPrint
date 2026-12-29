@@ -15,6 +15,15 @@ function detectInitialLang(): Lang {
 
 const DICT = {
   vi: {
+    meshChannel: 'Kênh',
+    meshAuto: 'Tự chuyển sang điểm phát mạnh hơn',
+    meshHint: 'Khi tín hiệu dưới −72 dBm trong 90 giây, ESP32 sẽ tìm điểm phát cùng tên mạnh hơn ít nhất 10 dB. Chuyển điểm phát có thể ngắt Wi-Fi trong giây lát.',
+    meshFind: 'Tìm điểm phát mạnh nhất',
+    meshRunning: 'Đang kiểm tra Wi-Fi…',
+    meshStay: 'Giữ kết nối hiện tại',
+    meshDone: 'Đã kết nối lại',
+    meshBusy: 'Thiết bị đang bận. Hãy thử lại sau.',
+    meshError: 'Không thể cập nhật Wi-Fi Mesh.',
     // Nav & routes
     navMain: 'Điều hướng chính',
     navFuncs: 'Chức năng',
@@ -438,6 +447,15 @@ const DICT = {
     scanImgAlt: 'Scanned page',
   },
   en: {
+    meshChannel: 'Channel',
+    meshAuto: 'Automatically switch to a stronger access point',
+    meshHint: 'After 90 seconds below −72 dBm, look for the same network with a signal at least 10 dB stronger. Switching may briefly interrupt Wi-Fi.',
+    meshFind: 'Find strongest access point',
+    meshRunning: 'Checking Wi-Fi…',
+    meshStay: 'Keeping current connection',
+    meshDone: 'Reconnected',
+    meshBusy: 'Device busy. Please retry later.',
+    meshError: 'Could not update Wi-Fi Mesh.',
     // Nav & routes
     navMain: 'Main navigation',
     navFuncs: 'Sections',
@@ -861,6 +879,15 @@ const DICT = {
     scanImgAlt: 'Scanned page',
   },
   zh: {
+    meshChannel: '信道',
+    meshAuto: '自动切换到信号更强的接入点',
+    meshHint: '信号低于 −72 dBm 持续 90 秒后，查找同名且信号至少强 10 dB 的接入点。切换时 Wi-Fi 可能短暂中断。',
+    meshFind: '查找信号最强的接入点',
+    meshRunning: '正在检查 Wi-Fi…',
+    meshStay: '保持当前连接',
+    meshDone: '已重新连接',
+    meshBusy: '设备忙，请稍后重试。',
+    meshError: '无法更新 Wi-Fi Mesh。',
     navMain: '主导航',
     navFuncs: '功能',
     navQuick: '快速导航',

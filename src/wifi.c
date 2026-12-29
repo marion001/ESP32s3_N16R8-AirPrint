@@ -21,6 +21,7 @@
 #include "nvs_flash.h"
 #include "usb_printer.h"
 #include <stdio.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -33,6 +34,38 @@ static volatile bool s_ap, s_force_setup, s_handover;
 static portMUX_TYPE s_setup_lock = portMUX_INITIALIZER_UNLOCKED;
 static bool s_configuration_pending;
 static bool s_scanning;
+static atomic_bool mesh_auto = true, mesh_manual, mesh_switching;
+static _Atomic(const char *) mesh_state = "idle";
+static atomic_uint mesh_epoch;
+static TickType_t mesh_start;
+static bool mesh_busy(void) {
+  return wifi_print_busy() || usb_printer_job_active() || usb_scanner_active() ||
+         cloud_update_busy() || wifi_setup_pending();
+}
+bool wifi_mesh_enabled(void) { return atomic_load(&mesh_auto); }
+const char *wifi_mesh_state(void) { return atomic_load(&mesh_state); }
+esp_err_t wifi_mesh_command(const char *action) {
+  if (!strcmp(action, "scan")) {
+    if (!s_connected || mesh_busy() || mesh_switching || mesh_manual)
+      return ESP_ERR_INVALID_STATE;
+    mesh_state = "pending";
+    mesh_manual = true;
+    return ESP_OK;
+  }
+  bool enabled = !strcmp(action, "on");
+  if (!enabled && strcmp(action, "off")) return ESP_ERR_INVALID_ARG;
+  nvs_handle_t h;
+  esp_err_t err = nvs_open("wifi_mesh", NVS_READWRITE, &h);
+  if (err != ESP_OK) return err;
+  err = nvs_set_u8(h, "auto", enabled);
+  if (err == ESP_OK) err = nvs_commit(h);
+  nvs_close(h);
+  if (err == ESP_OK) {
+    mesh_auto = enabled;
+    atomic_fetch_add(&mesh_epoch, 1);
+  }
+  return err;
+}
 static volatile int s_setup_error;
 static volatile bool s_initial_credentials;
 static TickType_t s_offline_at, s_ap_close_at, s_handover_at;
@@ -100,6 +133,11 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
     ESP_LOGI(TAG, "connected, IP " IPSTR, IP2STR(&e->ip_info.ip));
     s_retries = 0;
     s_connected = true;
+    atomic_fetch_add(&mesh_epoch, 1);
+    if (mesh_switching) {
+      mesh_state = "connected";
+      mesh_switching = false;
+    }
   }
 }
 static esp_err_t stored_credentials(bool save, char ssid[33],
@@ -151,6 +189,8 @@ static esp_err_t apply_credentials(const char *ssid, const char *password) {
   memcpy(cfg.sta.password, password, strlen(password));
   cfg.sta.threshold.authmode = password[0] ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN;
   cfg.sta.pmf_cfg.capable = true;
+  cfg.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+  cfg.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
   esp_err_t e = esp_wifi_set_config(WIFI_IF_STA, &cfg);
   if (e == ESP_OK) {
     s_has_credentials = true;
@@ -160,7 +200,7 @@ static esp_err_t apply_credentials(const char *ssid, const char *password) {
 }
 esp_err_t wifi_scan_networks(wifi_ap_record_t *aps, uint16_t *count) {
   taskENTER_CRITICAL(&s_setup_lock);
-  bool busy = s_scanning || s_configuration_pending;
+  bool busy = s_scanning || s_configuration_pending || mesh_switching;
   if (!busy)
     s_scanning = true;
   taskEXIT_CRITICAL(&s_setup_lock);
@@ -276,6 +316,112 @@ static void legacy_line(const char *line) {
     s_legacy_password = false;
   }
 }
+// Run from the provisioning worker. Never pin a BSSID: a failed AP must
+// leave the other radios available for the next all-channel connection.
+static void mesh_tick(void) {
+  static TickType_t last, weak_at, scanned_at, requested;
+  static unsigned epoch;
+  static bool weak, scanned, queued;
+  TickType_t now = xTaskGetTickCount();
+  if (mesh_switching) {
+    if (now - mesh_start < pdMS_TO_TICKS(20000)) return;
+    mesh_switching = false;
+    mesh_state = "error";
+  }
+  if (epoch != mesh_epoch) {
+    epoch = mesh_epoch;
+    weak = false;
+    last = now;
+  }
+  if (mesh_manual && !queued) {
+    requested = now;
+    queued = true;
+  }
+  bool manual = queued && now - requested >= pdMS_TO_TICKS(800);
+  if (!manual && (!mesh_auto || now - last < pdMS_TO_TICKS(30000))) return;
+  last = now;
+  if (manual) {
+    queued = false;
+    mesh_manual = false;
+  }
+  if (!s_connected || s_pending || s_handover || mesh_busy()) {
+    weak = false;
+    if (manual) mesh_state = "busy";
+    return;
+  }
+  wifi_ap_record_t current;
+  if (esp_wifi_sta_get_ap_info(&current) != ESP_OK) {
+    if (manual) mesh_state = "error";
+    weak = false;
+    return;
+  }
+  if (!manual) {
+    if (current.rssi >= -72) { weak = false; return; }
+    if (!weak) { weak = true; weak_at = now; return; }
+    if (now - weak_at < pdMS_TO_TICKS(90000) ||
+        (scanned && now - scanned_at < pdMS_TO_TICKS(300000))) return;
+  }
+  weak = false;
+  taskENTER_CRITICAL(&s_setup_lock);
+  bool blocked = s_scanning || s_configuration_pending || mesh_switching;
+  if (!blocked) s_scanning = true;
+  taskEXIT_CRITICAL(&s_setup_lock);
+  if (blocked) { mesh_state = "busy"; return; }
+  scanned = true;
+  scanned_at = now;
+  mesh_state = "scanning";
+  wifi_scan_config_t scan = {.ssid = current.ssid};
+  esp_err_t err = esp_wifi_scan_start(&scan, true);
+  int best = -128;
+  if (err == ESP_OK) {
+    uint16_t count = 0;
+    wifi_ap_record_t ap;
+    err = esp_wifi_scan_get_ap_num(&count);
+    for (int i = 0; err == ESP_OK && i < count; i++) {
+      err = esp_wifi_scan_get_ap_record(&ap);
+      if (err == ESP_OK && !memcmp(ap.bssid, current.bssid, 6))
+        current.rssi = ap.rssi;
+      else if (err == ESP_OK && ap.authmode == current.authmode &&
+               !strcmp((char *)ap.ssid, (char *)current.ssid) && ap.rssi > best)
+        best = ap.rssi;
+    }
+    esp_wifi_clear_ap_list();
+  }
+  bool change = err == ESP_OK && s_connected && epoch == mesh_epoch &&
+      (manual || (mesh_auto && current.rssi < -72)) &&
+      best >= current.rssi + (manual ? 1 : 10);
+  if (change) {
+    mesh_start = xTaskGetTickCount();
+    mesh_switching = true;
+  }
+  taskENTER_CRITICAL(&s_setup_lock);
+  s_scanning = false;
+  taskEXIT_CRITICAL(&s_setup_lock);
+  if (!s_connected && s_has_credentials && !s_pending) {
+    mesh_switching = false;
+    mesh_state = "error";
+    esp_wifi_connect();
+    return;
+  }
+  if (!change) {
+    mesh_state = err == ESP_OK ? "stay" : "error";
+    return;
+  }
+  if (wifi_print_busy() || usb_printer_job_active() || usb_scanner_active() ||
+      cloud_update_busy() || s_pending || s_handover) {
+    mesh_switching = false;
+    mesh_state = "busy";
+    return;
+  }
+  ESP_LOGI(TAG, "Mesh: current %d dBm, candidate %d dBm, reconnecting", current.rssi, best);
+  mesh_state = "switching";
+  // The existing disconnect handler reconnects using WIFI_ALL_CHANNEL_SCAN.
+  if (esp_wifi_disconnect() != ESP_OK) {
+    mesh_switching = false;
+    mesh_state = "error";
+  }
+}
+
 static void serial_task(void *arg) {
   uint8_t byte;
   char line[100] = {0};
@@ -389,6 +535,7 @@ static void serial_task(void *arg) {
       taskEXIT_CRITICAL(&s_setup_lock);
     }
     TickType_t now = xTaskGetTickCount();
+    mesh_tick();
     if (s_force_setup) {
       s_force_setup = false;
       s_force_until = now + pdMS_TO_TICKS(600000);
@@ -426,6 +573,12 @@ esp_err_t wifi_start(const char *hostname) {
     err = nvs_flash_init();
   }
   ESP_RETURN_ON_ERROR(err, TAG, "NVS");
+  nvs_handle_t mesh_nvs;
+  if (nvs_open("wifi_mesh", NVS_READONLY, &mesh_nvs) == ESP_OK) {
+    uint8_t enabled;
+    if (nvs_get_u8(mesh_nvs, "auto", &enabled) == ESP_OK) mesh_auto = enabled != 0;
+    nvs_close(mesh_nvs);
+  }
   char ssid[33] = {0}, password[65] = {0};
   if (stored_credentials(false, ssid, password) != ESP_OK) {
     snprintf(ssid, sizeof(ssid), "%s", WIFI_SSID);
@@ -490,6 +643,8 @@ esp_err_t wifi_start(const char *hostname) {
   memcpy(cfg.sta.password, password, strlen(password));
   cfg.sta.threshold.authmode = password[0] ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN;
   cfg.sta.pmf_cfg.capable = true;
+  cfg.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+  cfg.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
   ESP_RETURN_ON_ERROR(esp_wifi_set_storage(WIFI_STORAGE_RAM), TAG,
                       "WiFi storage");
   ESP_RETURN_ON_ERROR(esp_wifi_set_mode(WIFI_MODE_STA), TAG, "WiFi mode");
@@ -523,7 +678,7 @@ esp_err_t wifi_start(const char *hostname) {
         uart_driver_install(CONFIG_ESP_CONSOLE_UART_NUM, 1024, 0, 0, NULL, 0),
         TAG, "serial provisioning");
   s_improv = (improv_serial_t){.write = serial_write, .command = command};
-  if (xTaskCreate(serial_task, "improv", 4096, NULL, 3, NULL) != pdPASS)
+  if (xTaskCreate(serial_task, "improv", 6144, NULL, 3, NULL) != pdPASS)
     return ESP_ERR_NO_MEM;
   esp_sntp_config_t sntp = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
   esp_netif_sntp_init(&sntp);
@@ -590,7 +745,7 @@ const char *wifi_setup_name(void) { return s_ap_name; }
 int wifi_setup_error(void) { return s_setup_error; }
 bool wifi_setup_pending(void) {
   taskENTER_CRITICAL(&s_setup_lock);
-  bool b = s_configuration_pending;
+  bool b = s_configuration_pending || mesh_switching;
   taskEXIT_CRITICAL(&s_setup_lock);
   return b;
 }
@@ -619,7 +774,7 @@ esp_err_t wifi_submit_setup(const char *ssid, const char *password,
                   (int32_t)(s_force_until - xTaskGetTickCount()) <= 0))))
     return ESP_ERR_INVALID_STATE;
   taskENTER_CRITICAL(&s_setup_lock);
-  bool already = s_configuration_pending || s_scanning;
+  bool already = s_configuration_pending || s_scanning || mesh_switching;
   if (!already)
     s_configuration_pending = true;
   taskEXIT_CRITICAL(&s_setup_lock);

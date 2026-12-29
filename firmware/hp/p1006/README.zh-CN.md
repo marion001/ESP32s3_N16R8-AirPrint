@@ -1,4 +1,4 @@
-**固件配置** `hp` · HP LaserJet P1102 / P1006 ESP 32 · 29/12/2026
+**固件配置** `hp` · HP LaserJet P1102 / P1006 ESP 32 · 29/12/2026.1
 
 [firmware.bin](firmware.bin) · [manifest.json](manifest.json) · [SHA256SUMS](SHA256SUMS)
 
@@ -6,11 +6,18 @@
 
 [Tiếng Việt](README.md) | [English](README.en.md) | **简体中文**
 
-**当前版本：29/12/2026（2026 年 12 月 29 日）**
+**当前版本：29/12/2026.1（2026 年 12 月 29 日）**
 
 将 USB 打印机接入 ESP32-S3，即可在局域网中通过 AirPrint、IPP 或网页打印。完成配置后，日常打印无需电脑常开。请先按打印机型号选择固件，再连接开发板。
 
 [项目主页](https://github.com/marion001/ESP32s3_N16R8-AirPrint) · [浏览器刷机工具](https://marion001.github.io/ESP32s3_N16R8-AirPrint/) · [反馈问题](https://github.com/marion001/ESP32s3_N16R8-AirPrint/issues)
+
+## 29/12/2026.1 版 · Wi-Fi Mesh
+
+- 启动或重新连接时，ESP32 会扫描 2.4 GHz 信道，优先连接同名网络中信号最强的接入点。
+- 打开 **Wi-Fi → Wi-Fi Mesh**，可查看 SSID、BSSID、信道和 RSSI。点击 **查找信号最强的接入点** 可立即检查。切换时 Wi-Fi 可能短暂中断。
+- 默认开启自动切换，每 30 秒检查一次。信号低于 −72 dBm 持续 90 秒后，设备会寻找网络名称和安全模式相同、信号至少强 10 dB 的接入点。自动扫描间隔至少 5 分钟。打印、扫描文档或 OTA 更新期间会避免切换。
+- 设置在重启后仍然有效。关闭自动切换后，重新连接时仍会优先选择信号强的接入点。DHCP 和静态 IP 设置保持不变。
 
 ## 2026 年 12 月 29 日更新
 

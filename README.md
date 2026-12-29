@@ -8,7 +8,14 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 - **Mã nguồn & bản phát hành:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **⚡ Nạp trực tiếp trên trình duyệt (1-Click Web Flasher, không cần cài phần mềm):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Phiên bản chạy trên Linux / Armbian / Raspberry Pi / Docker (đa máy in, hàng nghìn driver CUPS, hỗ trợ cầu USB OTG):** https://github.com/marion001/AirPrint-Linux-Server
-- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`29/12/2026`**.
+- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`29/12/2026.1`**.
+
+## Bản 29/12/2026.1 · Wi-Fi Mesh
+
+- Khi khởi động hoặc kết nối lại, ESP32 quét các kênh 2,4 GHz và ưu tiên điểm phát cùng tên có tín hiệu mạnh nhất.
+- Trong **Wi-Fi → Wi-Fi Mesh**, xem SSID, BSSID, kênh và RSSI. Chọn **Tìm điểm phát mạnh nhất** để kiểm tra ngay. Nếu có điểm phát mạnh hơn, Wi-Fi có thể ngắt trong giây lát khi kết nối lại.
+- Tự chuyển mặc định bật. ESP32 kiểm tra mỗi 30 giây. Khi tín hiệu dưới −72 dBm trong 90 giây, thiết bị tìm điểm phát cùng tên và chế độ bảo mật, mạnh hơn ít nhất 10 dB. Hai lần tự quét cách nhau ít nhất 5 phút. Thiết bị tránh chuyển khi in, quét tài liệu hoặc cập nhật OTA.
+- Tùy chọn được lưu sau khi khởi động lại. Nếu tắt, ESP32 vẫn ưu tiên sóng mạnh khi kết nối lại. Cấu hình DHCP hoặc IP tĩnh được giữ nguyên.
 
 ## Thay đổi ngày 29/12/2026
 

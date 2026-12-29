@@ -1,6 +1,6 @@
 {
   "name": "AirPrint ESP — HP LaserJet P1102 / P1006 ESP 32",
-  "version": "29/12/2026",
+  "version": "29/12/2026.1",
   "new_install_prompt_erase": false,
   "builds": [
     {

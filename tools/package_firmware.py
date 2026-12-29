@@ -36,7 +36,15 @@ DEFAULT_BRANDS = {
 }
 
 
-RELEASE_NOTES = {"29/12/2026": {
+RELEASE_NOTES = {"29/12/2026.1": {
+    "hp": "HP LaserJet · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát.",
+    "hp_p1008": "HP P1008 · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát.",
+    "canon": "Canon CAPT · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát.",
+    "pixma": "Canon PIXMA · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát.",
+    "standard": "Standard · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát.",
+    "thermal": "Thermal · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát."
+},
+"29/12/2026": {
     "hp": "HP P1102/P1102w: hỏi trạng thái trước khi in và mỗi 60 giây khi rảnh. Thử phục hồi cổng USB trống và chờ kết nối lại tối đa 30 giây khi nhận lệnh. Cần thử thực tế. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB.",
     "hp_p1008": "HP P1008 chuyên biệt. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB.",
     "canon": "Canon LBP CAPT. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB.",

@@ -2,9 +2,9 @@
   "profile": "standard",
   "model": "generic",
   "name": "USB Printer PCL5 PS Brother ESP 32",
-  "version": "29/12/2026",
+  "version": "29/12/2026.1",
   "file": "firmware.bin",
-  "size": 2187108,
-  "sha256": "bb37233a4dfaaccede41e78fe1b25bf95a9f63427f26f59b0bef7d58e8385144",
-  "notes": "29/12/2026 — Standard, Brother, Epson và PCL. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB."
+  "size": 2191876,
+  "sha256": "293405f0060441859eebafb27dd2e74aac933b3a020a25cb0c10a470c99250a5",
+  "notes": "29/12/2026.1 — Standard · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát."
 }

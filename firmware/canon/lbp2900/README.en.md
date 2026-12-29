@@ -1,4 +1,4 @@
-**Firmware profile** `canon` · Canon LBP CAPT ESP 32 · 29/12/2026
+**Firmware profile** `canon` · Canon LBP CAPT ESP 32 · 29/12/2026.1
 
 [firmware.bin](firmware.bin) · [manifest.json](manifest.json) · [SHA256SUMS](SHA256SUMS)
 
@@ -12,7 +12,14 @@ Turn legacy USB printers (focused on **Canon LBP2900** plus 69 additional USB pr
 - **Source & Releases:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **⚡ 1-Click Browser Web Flasher (no software required):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Linux / Armbian / Raspberry Pi / Docker Companion Edition** *(multi-printer CUPS + SANE/eSCL Scanner + USB OTG bridge)*: https://github.com/marion001/AirPrint-Linux-Server
-- **Versioning Convention:** Release date (`DD/MM/YYYY`, with an optional `.rev` for same-day revisions). The current version is **`29/12/2026`**.
+- **Versioning Convention:** Release date (`DD/MM/YYYY`, with an optional `.rev` for same-day revisions). The current version is **`29/12/2026.1`**.
+
+## Release 29/12/2026.1 · Wi-Fi Mesh
+
+- On startup and reconnection, the ESP32 scans the 2.4 GHz channels and prioritizes the strongest matching access point.
+- Open **Wi-Fi → Wi-Fi Mesh** to see the SSID, BSSID, channel and RSSI. **Find strongest access point** checks immediately. Switching can briefly interrupt Wi-Fi.
+- Automatic roaming is enabled by default. The ESP32 checks every 30 seconds. After 90 seconds below −72 dBm, it looks for an access point with the same SSID and security mode and at least 10 dB more signal strength. Automatic scans are at least five minutes apart. The device avoids switching during printing, scanning or OTA updates.
+- Your preference survives restarts. Disabling automatic roaming still allows signal-based selection on reconnect. DHCP and static IP settings are preserved.
 
 ## Changes in the 29/12/2026 release
 

@@ -5,6 +5,8 @@
 #include "usb_printer.h"
 #include "nvs.h"
 #include "esp_system.h"
+#include "esp_wifi.h"
+#include "esp_mac.h"
 #include "esp_timer.h"
 #include "esp_log.h"
 #include "cJSON.h"
@@ -94,6 +96,21 @@ static void response(airprint_http_t *h,const char *status,const char *message,c
 }
 static const char *value(cJSON *j,const char *key) { cJSON *v=cJSON_GetObjectItemCaseSensitive(j,key);return cJSON_IsString(v)?v->valuestring:NULL; }
 bool network_settings_http(airprint_http_t *h,const char *method,const char *path) {
+    if (!strcmp(path,"/api/wifi-mesh")) {
+        if (strcmp(method,"POST")) { response(h,"405 Method Not Allowed","POST",NULL); return true; }
+        char body[64];
+        int n = airprint_http_read_body(h,body,sizeof(body)-1);
+        if (n <= 0 || n >= sizeof(body)-1) { response(h,"400 Bad Request","Invalid action",NULL); return true; }
+        body[n] = 0;
+        cJSON *obj = cJSON_Parse(body);
+        const char *action = value(obj,"action");
+        esp_err_t err = action ? wifi_mesh_command(action) : ESP_ERR_INVALID_ARG;
+        cJSON_Delete(obj);
+        response(h,err == ESP_OK ? "200 OK" : err == ESP_ERR_INVALID_STATE ? "409 Conflict" :
+                 err == ESP_ERR_INVALID_ARG ? "400 Bad Request" : "500 Internal Server Error",
+                 esp_err_to_name(err),NULL);
+        return true;
+    }
     if (!strcmp(path,"/api/wifi-signal")) {
         if (strcmp(method,"GET")) { response(h,"405 Method Not Allowed","Chỉ hỗ trợ GET.",NULL); return true; }
         bool connected = wifi_connected();
@@ -105,6 +122,15 @@ bool network_settings_http(airprint_http_t *h,const char *method,const char *pat
         cJSON_AddBoolToObject(j, "connected", connected);
         cJSON_AddNumberToObject(j, "rssi", rssi);
         cJSON_AddStringToObject(j, "ssid", ssid);
+        cJSON_AddBoolToObject(j, "mesh", wifi_mesh_enabled());
+        cJSON_AddStringToObject(j, "meshState", wifi_mesh_state());
+        wifi_ap_record_t ap;
+        if (connected && esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
+            char mac[18];
+            snprintf(mac,sizeof(mac),MACSTR,MAC2STR(ap.bssid));
+            cJSON_AddStringToObject(j,"bssid",mac);
+            cJSON_AddNumberToObject(j,"channel",ap.primary);
+        }
         char *s = cJSON_PrintUnformatted(j);
         if (s) airprint_http_send_ex(h,"200 OK","application/json","Cache-Control: no-store\r\n",s,strlen(s));
         else airprint_http_send(h,"500 Internal Server Error","text/plain","No memory",9);

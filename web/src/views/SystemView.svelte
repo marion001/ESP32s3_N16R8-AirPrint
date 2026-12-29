@@ -14,6 +14,31 @@
   export type SystemTab = 'setup' | 'network' | 'update' | 'diagnostics';
   let { tab }: { tab: SystemTab } = $props();
 
+  let mesh = $state<{ connected: boolean; ssid: string; bssid?: string; channel?: number; rssi: number; mesh: boolean; meshState: string } | null>(null);
+  let meshSaving = $state(false);
+  let meshSeq = 0;
+  async function loadMesh() {
+    const seq = ++meshSeq;
+    try {
+      const r = await fetch('/api/wifi-signal', { cache: 'no-store' });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (seq === meshSeq && typeof data.mesh === 'boolean') mesh = data;
+    } catch { /* Reassociation may briefly interrupt the network. */ }
+  }
+
+  async function meshCommand(action: 'on' | 'off' | 'scan') {
+    meshSaving = true;
+    try {
+      const r = await fetch('/api/wifi-mesh', {
+        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ action }),
+      });
+      if (!r.ok) throw new Error(r.status === 409 ? t('meshBusy') : t('meshError'));
+      await loadMesh();
+    } catch (e) { toast((e as Error).message, 'error'); }
+    finally { meshSaving = false; }
+  }
+
   // --- Wi-Fi Setup state ---
   let wifiStatus = $state<{ connected: boolean; ap: boolean; busy: boolean; pending: boolean; ip: string; ap_name: string } | null>(null);
   let networks = $state<{ ssid: string; rssi: number; channel: number }[]>([]);
@@ -215,7 +240,8 @@
       void loadWifiStatus().then(() => {
         if (!networks.length) void scanWifi();
       });
-      timer = setInterval(() => void loadWifiStatus(), 4000);
+      void loadMesh();
+      timer = setInterval(() => { void loadWifiStatus(); void loadMesh(); }, 4000);
     } else if (cur === 'network') {
       void loadNetwork();
     } else if (cur === 'update') {
@@ -249,6 +275,38 @@
             : t('sysWifiStatusAp', { ap: wifiStatus.ap_name || 'AirPrint-ESP' })}
         </span>
       </div>
+    {/if}
+
+    {#if mesh}
+      {@const running = ['pending','scanning','switching'].includes(mesh.meshState)}
+      <section class="card card-pad form-grid">
+        <h2>Wi-Fi Mesh</h2>
+        {#if mesh.connected && mesh.bssid}
+          <div class="row wrap small">
+            <strong>{mesh.ssid}</strong>
+            <span class="mono">BSSID {mesh.bssid}</span>
+            <span>{t('meshChannel')} {mesh.channel}</span>
+            <span>{mesh.rssi} dBm</span>
+          </div>
+        {/if}
+        <label class="row wrap">
+          <input type="checkbox" checked={mesh.mesh} disabled={meshSaving || running}
+            onchange={(e) => { const on = e.currentTarget.checked; e.currentTarget.checked = !on; void meshCommand(on ? 'on' : 'off'); }} />
+          {t('meshAuto')}
+        </label>
+        <p class="small muted">{t('meshHint')}</p>
+        <div class="row wrap">
+          <button type="button" class="btn" onclick={() => meshCommand('scan')}
+            disabled={!mesh.connected || running || meshSaving || scanningWifi || wifiStatus?.busy || wifiStatus?.pending}>
+            <RefreshCw size={16} /> {t('meshFind')}
+          </button>
+          <span class="small" role="status">
+            {running ? t('meshRunning') : mesh.meshState === 'stay' ? t('meshStay') :
+             mesh.meshState === 'connected' ? t('meshDone') : mesh.meshState === 'busy' ? t('meshBusy') :
+             mesh.meshState === 'error' ? t('meshError') : ''}
+          </span>
+        </div>
+      </section>
     {/if}
 
     <form class="card card-pad form-grid" onsubmit={submitWifi}>
