@@ -112,6 +112,36 @@ typedef struct {
 
 static printer_t s_p;
 
+// Only remember a successfully claimed P1102/P1102w printer interface.
+// Smart Install can enumerate with the same VID/PID before printer mode.
+static atomic_uint p1102_pid;
+static atomic_bool p1102_retry;
+static TickType_t hp_probe_at, hp_detached_at, hp_retry_at;
+static bool hp_cooling, hp_port_off;
+
+bool usb_p1102_missing(void)
+{
+    return atomic_load(&p1102_pid) && !usb_printer_connected();
+}
+
+bool usb_wait_p1102(void)
+{
+    unsigned pid = atomic_load(&p1102_pid);
+    if (!pid || usb_printer_connected()) return usb_printer_connected();
+    ESP_LOGI(TAG, "HP %04x: waiting up to 30 s for USB reconnect", pid);
+    atomic_store(&p1102_retry, true);
+    TickType_t start = xTaskGetTickCount();
+    while (xTaskGetTickCount() - start < pdMS_TO_TICKS(30000)) {
+        if (atomic_load(&p1102_pid) != pid || cloud_update_busy() || wifi_setup_pending())
+            return false;
+        if (usb_printer_connected() && !usb_printer_recovering())
+            return atomic_load(&p1102_pid) == pid;
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+    ESP_LOGW(TAG, "HP %04x still offline: check power and USB cable", pid);
+    return false;
+}
+
 // ---------------------------------------------------------------------------
 // transfer callbacks (run in the client task)
 
@@ -262,7 +292,9 @@ static esp_err_t ctrl_request(uint8_t bmRequestType, uint8_t bRequest, uint16_t 
     if (wLength > CTRL_XFER_SIZE - sizeof(usb_setup_packet_t))
         return ESP_ERR_INVALID_SIZE;
     bool in_client = xTaskGetCurrentTaskHandle() == s_p.client_task;
-    xSemaphoreTake(s_p.ctrl_mutex, portMAX_DELAY);
+    // The USB client must keep servicing callbacks for other control callers.
+    if (xSemaphoreTake(s_p.ctrl_mutex, in_client ? 0 : portMAX_DELAY) != pdTRUE)
+        return ESP_ERR_INVALID_STATE;
     if (!s_p.ctrl || s_p.gone || atomic_load(&s_p.ctrl_inflight) ||
         (!in_client && (!s_p.connected || atomic_load(&s_p.recovery) != RECOVERY_IDLE))) {
         xSemaphoreGive(s_p.ctrl_mutex);
@@ -495,6 +527,10 @@ static void open_device(uint8_t addr)
     usb_host_device_info(s_p.dev, &di);
 
     usb_printer_info_t info = {.vid = dd->idVendor, .pid = dd->idProduct};
+    if (info.vid != 0x03f0 || info.pid != atomic_load(&p1102_pid)) {
+        atomic_store(&p1102_pid, 0);
+        atomic_store(&p1102_retry, false);
+    }
     str_desc_ascii(di.str_desc_manufacturer, info.manufacturer, sizeof(info.manufacturer));
     str_desc_ascii(di.str_desc_product, info.product, sizeof(info.product));
     str_desc_ascii(di.str_desc_serial_num, info.serial, sizeof(info.serial));
@@ -608,6 +644,12 @@ static void open_device(uint8_t addr)
     s_p.raw_len = 0;
     s_p.raw_error = false;
     s_p.raw_wanted = false;
+    if (driver && info.vid == 0x03f0 && (info.pid == 0x002a || info.pid == 0x092a)) {
+        atomic_store(&p1102_pid, info.pid);
+        atomic_store(&p1102_retry, false);
+        hp_probe_at = xTaskGetTickCount();
+        ESP_LOGI(TAG, "HP P1102 series online, USB status polling enabled");
+    }
     s_p.connected = true;
     if (!s_p.capt) in_submit();
     if (s_p.conn_cb)
@@ -670,6 +712,59 @@ static void recover_usb(TickType_t *since)
     }
 }
 
+// Runs only on the USB client task, after processing attach and teardown.
+// Do not reset a live printer, or race a pending enumeration or Canon recovery.
+static void service_p1102(void)
+{
+    if (hp_port_off) {
+        TickType_t elapsed = xTaskGetTickCount() - hp_retry_at;
+        if (elapsed < pdMS_TO_TICKS(300)) return;
+        esp_err_t err = usb_host_lib_set_root_port_power(true);
+        if (err == ESP_OK) {
+            hp_port_off = false;
+            ESP_LOGI(TAG, "HP USB port enabled, waiting for enumeration");
+        } else {
+            ESP_LOGE(TAG, "HP port enable failed: %s", esp_err_to_name(err));
+            hp_retry_at = xTaskGetTickCount();
+        }
+        return;
+    }
+    if (!atomic_load(&p1102_pid) || s_p.job_active || s_p.pending_addr ||
+        s_p.gone || cloud_update_busy() || wifi_setup_pending() ||
+        atomic_load(&s_p.recovery) != RECOVERY_IDLE)
+        return;
+    TickType_t now = xTaskGetTickCount();
+    if (usb_printer_connected()) {
+        if (now - hp_probe_at >= pdMS_TO_TICKS(60000)) {
+            hp_probe_at = now;
+            uint8_t status;
+            esp_err_t err = usb_printer_port_status(&status);
+            if (err != ESP_OK && err != ESP_ERR_INVALID_STATE)
+                ESP_LOGW(TAG, "HP idle status probe: %s", esp_err_to_name(err));
+        }
+        return;
+    }
+    if (s_p.dev || !atomic_load(&p1102_retry) ||
+        now - hp_detached_at < pdMS_TO_TICKS(3000))
+        return;
+    if (hp_cooling && now - hp_retry_at < pdMS_TO_TICKS(15000))
+        return;
+    // A Smart Install interface or a different USB device may now own the port.
+    uint8_t address;
+    int present = 0;
+    if (usb_host_device_addr_list_fill(1, &address, &present) != ESP_OK || present) {
+        atomic_store(&p1102_retry, false);
+        ESP_LOGW(TAG, "HP recovery skipped: USB port not confirmed empty");
+        return;
+    }
+    hp_cooling = true;
+    hp_retry_at = now;
+    atomic_store(&p1102_retry, false);
+    esp_err_t err = usb_host_lib_set_root_port_power(false);
+    ESP_LOGW(TAG, "HP offline: USB root port restart: %s", esp_err_to_name(err));
+    hp_port_off = err == ESP_OK;
+}
+
 static void client_task(void *arg)
 {
     bool teardown = false;
@@ -688,6 +783,11 @@ static void client_task(void *arg)
         if (s_p.gone && !teardown) {
             ESP_LOGW(TAG, "printer disconnected");
             teardown = true;
+            if (atomic_load(&p1102_pid)) {
+                hp_detached_at = xTaskGetTickCount();
+                atomic_store(&p1102_retry, true);
+                ESP_LOGW(TAG, "HP USB lost, waiting for automatic re-enumeration");
+            }
             s_p.connected = false;
             s_p.cancel = true;
             if (s_p.conn_cb)
@@ -710,6 +810,7 @@ static void client_task(void *arg)
             }
         }
         recover_usb(&recovery_since);
+        service_p1102();
     }
 }
 
@@ -843,6 +944,16 @@ esp_err_t usb_printer_job_begin(void)
     if (!claim_device())
         return ESP_ERR_INVALID_STATE;
     if(cloud_update_busy()||wifi_setup_pending()){s_p.job_active=false;return ESP_ERR_INVALID_STATE;}
+    if (atomic_load(&p1102_pid)) {
+        uint8_t status = 0;
+        esp_err_t probe = usb_printer_port_status(&status);
+        ESP_LOGI(TAG, "HP wake probe: %s, port=0x%02x", esp_err_to_name(probe), status);
+        if (!usb_printer_connected()) {
+            s_p.job_active = false;
+            return ESP_ERR_INVALID_STATE;
+        }
+        // Some printers do not answer class requests. Let the job itself wake them.
+    }
     if (s_p.capt && s_p.in_inflight) {
         abort_endpoint(s_p.ep_in);
         for (int i = 0; i < 200 && s_p.in_inflight; i++) vTaskDelay(pdMS_TO_TICKS(10));

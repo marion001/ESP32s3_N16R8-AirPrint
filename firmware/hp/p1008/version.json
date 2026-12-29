@@ -2,9 +2,9 @@
   "profile": "hp_p1008",
   "model": "p1008",
   "name": "HP LaserJet P1008 TEST ESP 32",
-  "version": "28/12/2026",
+  "version": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2198845,
-  "sha256": "036a80fdc8f3c23bd0179c3663a9087a34ee4427f44c94e3612a92a6df2a5d3a",
-  "notes": "28/12/2026 — Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản thử nghiệm dành riêng cho HP LaserJet P1008. Máy M1005 dùng bản hp."
+  "size": 2201598,
+  "sha256": "003f726e96e469d2303fc58fc22bc7a221cfab9aa192a76d1981acf8b9a8b139",
+  "notes": "29/12/2026 — HP P1008 chuyên biệt. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB."
 }

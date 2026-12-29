@@ -33,6 +33,8 @@ typedef void (*usb_printer_conn_cb_t)(bool connected, const usb_printer_info_t *
 
 esp_err_t usb_printer_start(usb_printer_conn_cb_t cb);
 bool usb_printer_connected(void);
+bool usb_p1102_missing(void);
+bool usb_wait_p1102(void);
 bool usb_printer_get_info(usb_printer_info_t *out);
 bool usb_printer_get_status(usb_printer_status_t *out);
 bool usb_printer_job_active(void);      // a job (AirPrint or test page) holds the printer

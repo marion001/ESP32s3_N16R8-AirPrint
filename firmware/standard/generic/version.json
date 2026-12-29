@@ -2,9 +2,9 @@
   "profile": "standard",
   "model": "generic",
   "name": "USB Printer PCL5 PS Brother ESP 32",
-  "version": "28/12/2026",
+  "version": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2184371,
-  "sha256": "90f5d34a53701f2c1c2083c71398d74bf18826a58eec3003d23d2ce4f636c95a",
-  "notes": "28/12/2026 — Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản văn phòng gồm Brother brlaser, Epson L3210 đen trắng, Epson LQ, HP P2035 và các driver phổ thông."
+  "size": 2187108,
+  "sha256": "bb37233a4dfaaccede41e78fe1b25bf95a9f63427f26f59b0bef7d58e8385144",
+  "notes": "29/12/2026 — Standard, Brother, Epson và PCL. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB."
 }

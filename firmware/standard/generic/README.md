@@ -1,8 +1,8 @@
-# USB Printer PCL5 PS Brother ESP 32 — 28/12/2026
+# USB Printer PCL5 PS Brother ESP 32 — 29/12/2026
 
 **Profile** `standard` · **Model** `generic`
 
-28/12/2026 — Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản văn phòng gồm Brother brlaser, Epson L3210 đen trắng, Epson LQ, HP P2035 và các driver phổ thông.
+29/12/2026 — Standard, Brother, Epson và PCL. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.
 
@@ -18,7 +18,13 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 - **Mã nguồn & bản phát hành:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **⚡ Nạp trực tiếp trên trình duyệt (1-Click Web Flasher, không cần cài phần mềm):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Phiên bản chạy trên Linux / Armbian / Raspberry Pi / Docker (đa máy in, hàng nghìn driver CUPS, hỗ trợ cầu USB OTG):** https://github.com/marion001/AirPrint-Linux-Server
-- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`28/12/2026`**.
+- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`29/12/2026`**.
+
+## Thay đổi ngày 29/12/2026
+
+- **HP LaserJet P1102 / P1102w** — Dùng bản `hp`. Sau khi nhận diện máy in qua USB (`03f0:002a` hoặc `03f0:092a`), ESP32 hỏi trạng thái mỗi 60 giây khi rảnh và trước khi in. Việc hỏi trạng thái có thể ảnh hưởng đến chế độ tiết kiệm điện.
+- **Mất kết nối** — ESP32 chờ máy tự kết nối lại trong 3 giây trước khi thử khởi động lại cổng USB trống. Lệnh in mới có thể chờ tối đa 30 giây. Không tự gửi lại tài liệu đã truyền dở. Nếu máy đã tắt hẳn hoặc vẫn ngoại tuyến, kiểm tra nguồn, cáp và nhật ký `/diagnostics`. Cần thử trên máy thật.
+- **Tất cả cấu hình** — Tăng stack của `web_reboot` từ 2 lên 6 KB để giảm nguy cơ tràn stack. Chẩn đoán không còn báo máy in đang được hỗ trợ khi USB đã ngắt.
 
 ## Thay đổi ngày 28/12/2026
 

@@ -1,7 +1,7 @@
 {
   "chip": "esp32s3",
   "board": "ESP32-S3 N16R8",
-  "version": "28/12/2026",
+  "version": "29/12/2026",
   "physical_printer_tested": false,
   "flash_size": "16MB",
   "flash_mode": "dio",

@@ -1,4 +1,4 @@
-**Firmware profile** `hp_p1008` · HP LaserJet P1008 TEST ESP 32 · 28/12/2026
+**Firmware profile** `hp_p1008` · HP LaserJet P1008 TEST ESP 32 · 29/12/2026
 
 [firmware.bin](firmware.bin) · [manifest.json](manifest.json) · [SHA256SUMS](SHA256SUMS)
 
@@ -12,7 +12,13 @@ Turn legacy USB printers (focused on **Canon LBP2900** plus 69 additional USB pr
 - **Source & Releases:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **⚡ 1-Click Browser Web Flasher (no software required):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Linux / Armbian / Raspberry Pi / Docker Companion Edition** *(multi-printer CUPS + SANE/eSCL Scanner + USB OTG bridge)*: https://github.com/marion001/AirPrint-Linux-Server
-- **Versioning Convention:** Release date (`DD/MM/YYYY`, with an optional `.rev` for same-day revisions). The current version is **`28/12/2026`**.
+- **Versioning Convention:** Release date (`DD/MM/YYYY`, with an optional `.rev` for same-day revisions). The current version is **`29/12/2026`**.
+
+## Changes in the 29/12/2026 release
+
+- **HP LaserJet P1102 / P1102w** — Select `hp`. Once the printer interface is detected (`03f0:002a` or `03f0:092a`), the ESP32 queries USB status every 60 seconds while idle and before printing. Polling may affect power saving.
+- **USB recovery** — After a disconnect, the ESP32 allows 3 seconds for reconnection before attempting to restart an empty USB port. New jobs can wait up to 30 seconds. Partial jobs are never replayed automatically. If the printer is powered off or stays offline, check power, cabling and `/diagnostics`. Physical verification is pending.
+- **All profiles** — Increased the `web_reboot` stack from 2 to 6 KB to reduce overflow risk. Diagnostics now clear the supported flag when USB disconnects.
 
 ## Changes in the 28/12/2026 release
 

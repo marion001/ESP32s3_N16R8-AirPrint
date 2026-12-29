@@ -2,9 +2,9 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "28/12/2026",
+  "version": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2191050,
-  "sha256": "51d4327219f6ae40b1b2f84198f3dbacaeea8327dd6f942815cb1741f3d582ae",
-  "notes": "28/12/2026 — Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản CAPT dành cho Canon LBP2900 và các máy LBP tương thích."
+  "size": 2193819,
+  "sha256": "a5573813c0bd15efdc9b7e8c20cc85864f69eb1b2a47866d1db770d744c2fe0d",
+  "notes": "29/12/2026 — Canon LBP CAPT. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB."
 }

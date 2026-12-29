@@ -1,4 +1,4 @@
-AirPrint ESP - 28/12/2026
+AirPrint ESP - 29/12/2026
 Giao dien co tieng Viet, Anh va Trung gian the. HP M1005 dung ban hp, Windows RAW TCP 9100.
 
 Epson L3210: chon Standard, chi in den trang. HP LaserJet P2035: chon HP hoac Standard, khong can file .dl.

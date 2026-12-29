@@ -90,8 +90,11 @@ static void get_status(void *ctx, airprint_status_t *st)
         return;
     }
     st->connected = usb_printer_connected() && print_job_supported();
-    if (!st->connected)
+    if (!st->connected) {
+        if (usb_p1102_missing())
+            snprintf(st->message, sizeof(st->message), "HP P1102 USB offline. Check power and USB cable.");
         return;
+    }
     st->busy = (usb_printer_job_active() && !s_job_running) || cloud_update_busy() || wifi_setup_pending();     // local test page or scan
     bool scanning = usb_scanner_active();
     if (scanning)
@@ -122,6 +125,7 @@ static int job_open(void *ctx)
     TickType_t start = xTaskGetTickCount();
     while (usb_printer_recovering() && xTaskGetTickCount() - start < pdMS_TO_TICKS(7500))
         vTaskDelay(pdMS_TO_TICKS(50));
+    if (usb_p1102_missing() && !usb_wait_p1102()) return -1;
     debug_memory("IPP job begin");
     if (!print_job_supported()) { ESP_LOGE(TAG,"no supported USB printer attached"); return -1; }
     esp_err_t err = usb_printer_job_begin();
@@ -416,7 +420,7 @@ static bool reboot_http(airprint_http_t *h, const char *method, const char *path
     static bool s_rebooting = false;
     if (!s_rebooting) {
         s_rebooting = true;
-        if (xTaskCreate(reboot_task, "web_reboot", 2048, NULL, 5, NULL) != pdPASS) {
+        if (xTaskCreate(reboot_task, "web_reboot", 6144, NULL, 5, NULL) != pdPASS) {
             s_rebooting = false;
             const char *msg = "{\"ok\":false,\"message\":\"Không thể khởi tạo tác vụ khởi động lại.\"}";
             airprint_http_send_ex(h, "500 Internal Server Error", "application/json",
@@ -698,6 +702,7 @@ esp_err_t airprint_esp_start(const char *hostname, void (*on_job_state)(bool pri
         .port = IPP_PORT,
         .web_port = WEB_PORT,
         .get_status = get_status,
+        .wait_printer = usb_wait_p1102,
         .job_open = job_open,
         .job_write = job_write,
         .job_read = job_read,
@@ -724,6 +729,7 @@ esp_err_t airprint_esp_start(const char *hostname, void (*on_job_state)(bool pri
     if (strcmp(MODE, "dev") == 0) {
         ESP_LOGW(TAG, "MODE=dev: AirPrint jobs are converted but NOT printed, scans come from an emulated scanner");
         s_cfg.get_status = dev_get_status;
+        s_cfg.wait_printer = NULL;
         s_cfg.job_open = dev_job_open;
         s_cfg.job_write = dev_job_write;
         s_cfg.job_sync = dev_job_sync;

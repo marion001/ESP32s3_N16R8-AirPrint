@@ -2,9 +2,9 @@
   "profile": "pixma",
   "model": "pixma",
   "name": "Canon PIXMA USB ESP 32",
-  "version": "28/12/2026",
+  "version": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2186184,
-  "sha256": "9ab62711e6791d25c499c44e2a74cd8a146f2500c3a2e99ff4a1fed3c10a57c1",
-  "notes": "28/12/2026 — Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản Canon PIXMA hỗ trợ in và quét trên các mẫu tương thích. G1000 và G1010 vẫn đang thử nghiệm."
+  "size": 2188953,
+  "sha256": "601fb20dba76aab1d64f88985ac32addea4afd475b200a5612fe33f34cc22a36",
+  "notes": "29/12/2026 — Canon PIXMA. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB."
 }

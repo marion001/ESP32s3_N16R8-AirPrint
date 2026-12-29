@@ -89,7 +89,7 @@ static void forward_job(int fd, uint8_t *buffer)
     }
 
     usb_printer_info_t printer;
-    if (!usb_printer_get_info(&printer)) {
+    if ((usb_p1102_missing() && !usb_wait_p1102()) || !usb_printer_get_info(&printer)) {
         ESP_LOGW(TAG, "RAW 9100 rejected: no USB printer connected");
         return;
     }

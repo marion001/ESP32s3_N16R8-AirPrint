@@ -36,7 +36,15 @@ DEFAULT_BRANDS = {
 }
 
 
-RELEASE_NOTES = {"28/12/2026": {
+RELEASE_NOTES = {"29/12/2026": {
+    "hp": "HP P1102/P1102w: hỏi trạng thái trước khi in và mỗi 60 giây khi rảnh. Thử phục hồi cổng USB trống và chờ kết nối lại tối đa 30 giây khi nhận lệnh. Cần thử thực tế. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB.",
+    "hp_p1008": "HP P1008 chuyên biệt. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB.",
+    "canon": "Canon LBP CAPT. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB.",
+    "standard": "Standard, Brother, Epson và PCL. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB.",
+    "thermal": "Máy in tem và hóa đơn. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB.",
+    "pixma": "Canon PIXMA. Tăng stack web_reboot lên 6 KB và sửa trạng thái hỗ trợ khi mất USB."
+},
+"28/12/2026": {
     "hp": "Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản HP hỗ trợ sửa lỗi XQX khi Windows gửi RAW 9100 tới M1005 (03f0:3b17). Cần thử trên máy thật.",
     "hp_p1008": "Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản thử nghiệm dành riêng cho HP LaserJet P1008. Máy M1005 dùng bản hp.",
     "canon": "Thêm tiếng Trung giản thể (中文) và lưu lựa chọn ngôn ngữ trong trình duyệt. Bản CAPT dành cho Canon LBP2900 và các máy LBP tương thích.",

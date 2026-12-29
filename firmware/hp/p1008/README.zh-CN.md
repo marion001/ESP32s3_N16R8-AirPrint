@@ -1,4 +1,4 @@
-**固件配置** `hp_p1008` · HP LaserJet P1008 TEST ESP 32 · 28/12/2026
+**固件配置** `hp_p1008` · HP LaserJet P1008 TEST ESP 32 · 29/12/2026
 
 [firmware.bin](firmware.bin) · [manifest.json](manifest.json) · [SHA256SUMS](SHA256SUMS)
 
@@ -6,11 +6,17 @@
 
 [Tiếng Việt](README.md) | [English](README.en.md) | **简体中文**
 
-**当前版本：28/12/2026（2026 年 12 月 28 日）**
+**当前版本：29/12/2026（2026 年 12 月 29 日）**
 
 将 USB 打印机接入 ESP32-S3，即可在局域网中通过 AirPrint、IPP 或网页打印。完成配置后，日常打印无需电脑常开。请先按打印机型号选择固件，再连接开发板。
 
 [项目主页](https://github.com/marion001/ESP32s3_N16R8-AirPrint) · [浏览器刷机工具](https://marion001.github.io/ESP32s3_N16R8-AirPrint/) · [反馈问题](https://github.com/marion001/ESP32s3_N16R8-AirPrint/issues)
+
+## 2026 年 12 月 29 日更新
+
+- **惠普 LaserJet P1102 / P1102w**：请选择 `hp` 固件。识别到打印接口（`03f0:002a` 或 `03f0:092a`）后，ESP32 在空闲时每 60 秒及打印前查询 USB 状态。轮询可能影响节能模式。
+- **USB 恢复**：断开后先等待 3 秒，确认端口空闲后尝试重启 USB 端口。新任务可等待最多 30 秒，不会自动重发已部分传输的文档。如果打印机已关机或仍然离线，请检查电源、数据线和 `/diagnostics` 日志。此功能仍需实机验证。
+- **所有固件**：将 `web_reboot` 任务的栈空间从 2 KB 增至 6 KB，以降低栈溢出风险。USB 断开后，诊断报告不再将设备显示为已支持。
 
 ## 2026 年 12 月 28 日更新
 

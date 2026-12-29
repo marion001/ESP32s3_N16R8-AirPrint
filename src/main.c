@@ -80,7 +80,13 @@ static void print_task(void *arg)
     print_stats_t st;
     show_idle_state();
     debug_memory("test-page begin");
-    esp_err_t err = print_job_test_page(dry_run, print_job_default_dpi(), &st);
+    esp_err_t err;
+    if (!dry_run && usb_p1102_missing() && !usb_wait_p1102()) {
+        st = (print_stats_t){0};
+        err = ESP_ERR_TIMEOUT;
+    } else {
+        err = print_job_test_page(dry_run, print_job_default_dpi(), &st);
+    }
     if (dry_run)
         ESP_LOGI(TAG, "dry run done: %lu bytes, crc32 %08lx, %lu ms (%s)", (unsigned long)st.bytes,
                  (unsigned long)st.crc32, (unsigned long)st.ms, esp_err_to_name(err));
@@ -127,7 +133,7 @@ static void on_double_press(void)
         ESP_LOGI(TAG, "busy; hold BOOT for 2 s to cancel");
         return;
     }
-    bool dry_run = !usb_printer_connected();
+    bool dry_run = !usb_printer_connected() && !usb_p1102_missing();
     if (dry_run)
         ESP_LOGI(TAG, "no printer attached: dry run (generate the job, discard it, log its CRC)");
     s_busy = true;

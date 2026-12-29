@@ -2133,6 +2133,8 @@ static void handle_ipp(conn_t *c)
             if (status)
                 break;
             get_status(&st);
+            if (!st.connected && s_cfg->wait_printer && s_cfg->wait_printer())
+                get_status(&st);
             if (!st.connected) {
                 status = IPP_NOT_ACCEPTING_JOBS;
                 message = st.message[0] ? st.message : "Printer not connected";
@@ -2167,8 +2169,11 @@ static void handle_ipp(conn_t *c)
             break;
 
         case IPP_OP_SEND_DOCUMENT:
-            if (hp)
+            if (hp) {
                 get_status(&st);
+                if (!st.connected && s_cfg->wait_printer && s_cfg->wait_printer())
+                    get_status(&st);
+            }
             pthread_mutex_lock(&s_lock);
             expire_pending();
             j = job_find(job_id);

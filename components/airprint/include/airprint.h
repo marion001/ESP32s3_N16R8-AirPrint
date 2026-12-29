@@ -48,6 +48,7 @@ typedef struct {
 
     // platform hooks; all optional except job_write
     void (*get_status)(void *ctx, airprint_status_t *st);
+    bool (*wait_printer)(void); // optional, only on job submission outside the job lock
     int (*job_open)(void *ctx);                 // claim the printer, 0 = ok
     int (*job_write)(void *ctx, const uint8_t *data, size_t len);  // < 0 aborts
     int (*job_read)(void *ctx, uint8_t *data, size_t len, unsigned timeout_ms);

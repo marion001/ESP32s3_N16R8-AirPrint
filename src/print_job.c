@@ -57,7 +57,7 @@ const printer_driver_t *print_job_driver(void)
     return d ? d : configured_driver();
 }
 
-bool print_job_supported(void) { return s_attached != NULL; }
+bool print_job_supported(void) { return s_attached != NULL && usb_printer_connected(); }
 
 bool print_job_set_printer(const usb_printer_info_t *info)
 {
