@@ -36,7 +36,15 @@ DEFAULT_BRANDS = {
 }
 
 
-RELEASE_NOTES = {"29/12/2026.1": {
+RELEASE_NOTES = {"31/12/2026": {
+    "hp": "hp | Tự nhận lại máy in sau khi tắt và bật nguồn. Kiểm tra USB sau 3 giây rồi mỗi 2 giây, khởi động lại cổng trống mỗi 30 giây khi vẫn mất kết nối. Tạm dừng khi in, quét hoặc OTA. Xử lý Smart Install trên P1102/P1102w sau 20 giây.",
+    "hp_p1008": "hp_p1008 | Tự nhận lại máy in sau khi tắt và bật nguồn. Kiểm tra USB sau 3 giây rồi mỗi 2 giây, khởi động lại cổng trống mỗi 30 giây khi vẫn mất kết nối. Tạm dừng khi in, quét hoặc OTA.",
+    "canon": "canon | Tự nhận lại máy in sau khi tắt và bật nguồn. Kiểm tra USB sau 3 giây rồi mỗi 2 giây, khởi động lại cổng trống mỗi 30 giây khi vẫn mất kết nối. Tạm dừng khi in, quét hoặc OTA.",
+    "pixma": "pixma | Tự nhận lại máy in sau khi tắt và bật nguồn. Kiểm tra USB sau 3 giây rồi mỗi 2 giây, khởi động lại cổng trống mỗi 30 giây khi vẫn mất kết nối. Tạm dừng khi in, quét hoặc OTA.",
+    "standard": "standard | Tự nhận lại máy in sau khi tắt và bật nguồn. Kiểm tra USB sau 3 giây rồi mỗi 2 giây, khởi động lại cổng trống mỗi 30 giây khi vẫn mất kết nối. Tạm dừng khi in, quét hoặc OTA.",
+    "thermal": "thermal | Tự nhận lại máy in sau khi tắt và bật nguồn. Kiểm tra USB sau 3 giây rồi mỗi 2 giây, khởi động lại cổng trống mỗi 30 giây khi vẫn mất kết nối. Tạm dừng khi in, quét hoặc OTA."
+},
+"29/12/2026.1": {
     "hp": "HP LaserJet · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát.",
     "hp_p1008": "HP P1008 · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát.",
     "canon": "Canon CAPT · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát.",

@@ -8,7 +8,11 @@ Turn legacy USB printers (focused on **Canon LBP2900** plus 69 additional USB pr
 - **Source & Releases:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **⚡ 1-Click Browser Web Flasher (no software required):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Linux / Armbian / Raspberry Pi / Docker Companion Edition** *(multi-printer CUPS + SANE/eSCL Scanner + USB OTG bridge)*: https://github.com/marion001/AirPrint-Linux-Server
-- **Versioning Convention:** Release date (`DD/MM/YYYY`, with an optional `.rev` for same-day revisions). The current version is **`29/12/2026.1`**.
+- **Versioning Convention:** Release date (`DD/MM/YYYY`, with an optional `.rev` for same-day revisions). The current version is **`31/12/2026`**.
+
+## Release 31/12/2026 · Automatic USB reconnection
+
+All six profiles check for a previously detected printer 3 seconds after disconnection and every 2 seconds thereafter. If the port is empty, the ESP32 restarts it and retries every 30 seconds. Recovery pauses during printing, scanning and OTA updates. HP P1102/P1102w also have a 20-second Smart Install timeout.
 
 ## Release 29/12/2026.1 · Wi-Fi Mesh
 

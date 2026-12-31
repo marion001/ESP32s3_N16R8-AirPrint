@@ -1,4 +1,4 @@
-**固件配置** `hp_p1008` · HP LaserJet P1008 TEST ESP 32 · 29/12/2026.1
+**固件配置** `hp_p1008` · HP LaserJet P1008 TEST ESP 32 · 31/12/2026
 
 [firmware.bin](firmware.bin) · [manifest.json](manifest.json) · [SHA256SUMS](SHA256SUMS)
 
@@ -6,11 +6,15 @@
 
 [Tiếng Việt](README.md) | [English](README.en.md) | **简体中文**
 
-**当前版本：29/12/2026.1（2026 年 12 月 29 日）**
+**当前版本：31/12/2026（2026 年 12 月 31 日）**
 
 将 USB 打印机接入 ESP32-S3，即可在局域网中通过 AirPrint、IPP 或网页打印。完成配置后，日常打印无需电脑常开。请先按打印机型号选择固件，再连接开发板。
 
 [项目主页](https://github.com/marion001/ESP32s3_N16R8-AirPrint) · [浏览器刷机工具](https://marion001.github.io/ESP32s3_N16R8-AirPrint/) · [反馈问题](https://github.com/marion001/ESP32s3_N16R8-AirPrint/issues)
+
+## 31/12/2026 版 · USB 自动重连
+
+所有六种固件都会在已识别的打印机断开 3 秒后检查 USB，随后每 2 秒检查一次。若端口为空，ESP32 将重启端口，并每隔 30 秒重试。打印、扫描或 OTA 更新期间暂停恢复。HP P1102/P1102w 还支持 20 秒的 Smart Install 超时处理。
 
 ## 29/12/2026.1 版 · Wi-Fi Mesh
 

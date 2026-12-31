@@ -2,9 +2,9 @@
   "profile": "hp_p1008",
   "model": "p1008",
   "name": "HP LaserJet P1008 TEST ESP 32",
-  "version": "29/12/2026.1",
+  "version": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2206318,
-  "sha256": "5d61d65a34979b24ad3a0dbdaf849fe2748fde1a6db6b23442e0e7b879074403",
-  "notes": "29/12/2026.1 — HP P1008 · Wi-Fi Mesh: ưu tiên điểm phát cùng tên có sóng mạnh khi kết nối lại. Xem BSSID, kênh và RSSI, bật/tắt tự chuyển hoặc tìm thủ công trong mục Wi-Fi. Chuyển điểm phát có thể ngắt mạng trong giây lát."
+  "size": 2207109,
+  "sha256": "77444be18d340341f6867df8dbdcd5e80b789dae2f46f890938865c7de5465f8",
+  "notes": "31/12/2026 — hp_p1008 | Tự nhận lại máy in sau khi tắt và bật nguồn. Kiểm tra USB sau 3 giây rồi mỗi 2 giây, khởi động lại cổng trống mỗi 30 giây khi vẫn mất kết nối. Tạm dừng khi in, quét hoặc OTA."
 }

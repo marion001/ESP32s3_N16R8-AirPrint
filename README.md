@@ -8,7 +8,11 @@ Biến máy in USB truyền thống (trọng tâm **Canon LBP2900** cùng nhiề
 - **Mã nguồn & bản phát hành:** https://github.com/marion001/ESP32s3_N16R8-AirPrint
 - **⚡ Nạp trực tiếp trên trình duyệt (1-Click Web Flasher, không cần cài phần mềm):** https://marion001.github.io/ESP32s3_N16R8-AirPrint/
 - **Phiên bản chạy trên Linux / Armbian / Raspberry Pi / Docker (đa máy in, hàng nghìn driver CUPS, hỗ trợ cầu USB OTG):** https://github.com/marion001/AirPrint-Linux-Server
-- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`29/12/2026.1`**.
+- **Quy ước phiên bản:** Theo ngày phát hành (`DD/MM/YYYY`, kèm hậu tố `.rev` khi phát hành nhiều bản trong ngày). Phiên bản hiện tại là **`31/12/2026`**.
+
+## Bản 31/12/2026 · Tự kết nối lại USB
+
+Khi máy in đã nhận diện bị ngắt, cả 6 cấu hình bắt đầu kiểm tra USB sau 3 giây, sau đó mỗi 2 giây. Nếu cổng trống, ESP32 thử khởi động lại cổng và thử lại mỗi 30 giây. Tạm dừng khi đang in, quét hoặc cập nhật OTA. Riêng HP P1102/P1102w có thêm xử lý Smart Install sau 20 giây.
 
 ## Bản 29/12/2026.1 · Wi-Fi Mesh
 
